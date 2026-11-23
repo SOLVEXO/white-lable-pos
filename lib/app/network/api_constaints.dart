@@ -18,6 +18,8 @@ class ApiConstants {
   // role: 'seller'.
   static const String socialLogin = '$apiPrefix/auth/social-login';
   static const String login = '$apiPrefix/auth/login';
+  /// Second sign-in step for a seller with two-factor on (challenge + authenticator/recovery code).
+  static const String sellerTwoFactorVerify = '$apiPrefix/auth/seller/2fa/verify';
   static const String register = '$apiPrefix/auth/register';
   static const String verifyOtp = '$apiPrefix/auth/verifyOtp';
   static const String getMe = "$apiPrefix/auth/getprofile";

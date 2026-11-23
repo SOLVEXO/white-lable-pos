@@ -35,6 +35,7 @@ export 'components/receipt_panel.dart';
 export 'components/brand_logo.dart';
 export 'components/ink_scope.dart';
 export 'components/gate_header.dart';
+export 'components/two_factor_code_form.dart';
 export 'components/google_sign_in_button.dart';
 export 'components/brand_panel.dart';
 export 'components/app_page.dart';

@@ -17,9 +17,11 @@ import 'package:solvexo_pos/app/routes/app_pages.dart';
 /// Either path then routes to [Routes.sellerStores], which sends a seller
 /// with no store yet into [Routes.sellerOnboarding] to create one.
 class PosLoginController extends GetxController {
-  PosLoginController({AuthRepository? authRepository, SocialAuthService? socialAuth})
-      : _authRepository = authRepository ?? AuthRepository(),
-        _socialAuth = socialAuth ?? SocialAuthService();
+  PosLoginController({
+    AuthRepository? authRepository,
+    SocialAuthService? socialAuth,
+  }) : _authRepository = authRepository ?? AuthRepository(),
+       _socialAuth = socialAuth ?? SocialAuthService();
 
   final AuthRepository _authRepository;
   final SocialAuthService _socialAuth;
@@ -36,7 +38,12 @@ class PosLoginController extends GetxController {
   // returning seller never sees a flash of the login screen.
   final RxBool isCheckingSession = true.obs;
 
-  bool get isBusy => isEmailLoading.value || isGoogleLoading.value || isAppleLoading.value;
+  /// Set once the password / Google / Apple step passed but the owner has two-factor on: the view then shows the code
+  /// step instead of the form. Cleared by [cancelTwoFactor] or on success.
+  final Rxn<String> twoFactorChallenge = Rxn<String>();
+
+  bool get isBusy =>
+      isEmailLoading.value || isGoogleLoading.value || isAppleLoading.value;
 
   @override
   void onInit() {
@@ -54,7 +61,11 @@ class PosLoginController extends GetxController {
   Future<void> _restoreSession() async {
     final token = await AppPreferences.getAccessTokenAsync();
     if (token != null && token.isNotEmpty) {
-      Get.offAllNamed(AppPreferences.cachedDeviceMode ? Routes.posPinLogin : Routes.sellerStores);
+      Get.offAllNamed(
+        AppPreferences.cachedDeviceMode
+            ? Routes.posPinLogin
+            : Routes.sellerStores,
+      );
       return;
     }
     // The device lost its registration (revoked by the owner): say so, and that its unsynced sales are safe.
@@ -65,7 +76,8 @@ class PosLoginController extends GetxController {
     isCheckingSession.value = false;
   }
 
-  void toggleObscurePassword() => obscurePassword.value = !obscurePassword.value;
+  void toggleObscurePassword() =>
+      obscurePassword.value = !obscurePassword.value;
 
   Future<void> loginWithEmail() async {
     if (isBusy) return;
@@ -79,12 +91,17 @@ class PosLoginController extends GetxController {
 
     isEmailLoading.value = true;
     try {
-      final auth = await _authRepository.login(email: email, password: password);
+      final auth = await _authRepository.login(
+        email: email,
+        password: password,
+      );
       if (auth == null) {
         // AuthRepository already surfaced its own error toast.
         return;
       }
       Get.offAllNamed(Routes.sellerStores);
+    } on TwoFactorRequiredException catch (e) {
+      twoFactorChallenge.value = e.challengeToken;
     } finally {
       isEmailLoading.value = false;
     }
@@ -107,6 +124,8 @@ class PosLoginController extends GetxController {
       }
 
       Get.offAllNamed(Routes.sellerStores);
+    } on TwoFactorRequiredException catch (e) {
+      twoFactorChallenge.value = e.challengeToken;
     } catch (e) {
       debugPrint('❌ Google sign in error: $e');
       ToastUtil.showToast('Google sign in failed. Please try again.');
@@ -129,12 +148,49 @@ class PosLoginController extends GetxController {
         return;
       }
       Get.offAllNamed(Routes.sellerStores);
+    } on TwoFactorRequiredException catch (e) {
+      twoFactorChallenge.value = e.challengeToken;
     } catch (e) {
       debugPrint('❌ Apple sign in error: ${e.runtimeType}');
       ToastUtil.showToast('Apple sign in failed. Please try again.');
     } finally {
       isAppleLoading.value = false;
     }
+  }
+
+  /// Second step. Returns null on success (already routed on), else the message for the code field. An expired
+  /// challenge (or one the server no longer accepts) sends the user back to the password step with a notice.
+  Future<String?> verifyTwoFactor(String code) async {
+    final challenge = twoFactorChallenge.value;
+    if (challenge == null) {
+      return 'Your sign-in step expired. Enter your email and password again.';
+    }
+    try {
+      final auth = await _authRepository.completeTwoFactor(
+        challengeToken: challenge,
+        code: code,
+      );
+      if (auth == null) return 'Could not verify the code. Please try again.';
+      twoFactorChallenge.value = null;
+      passwordController.clear();
+      Get.offAllNamed(Routes.sellerStores);
+      return null;
+    } on TwoFactorFailure catch (e) {
+      if (e.challengeExpired) {
+        cancelTwoFactor();
+        CustomAppSnackbar.warning(e.message);
+        return null;
+      }
+      return e.message;
+    } catch (e) {
+      debugPrint('❌ Two-factor verify error: ${e.runtimeType}');
+      return 'Could not verify the code. Please try again.';
+    }
+  }
+
+  void cancelTwoFactor() {
+    twoFactorChallenge.value = null;
+    passwordController.clear();
   }
 
   @override

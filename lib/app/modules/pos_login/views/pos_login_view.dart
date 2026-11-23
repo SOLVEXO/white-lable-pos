@@ -79,11 +79,42 @@ class _FormPane extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: _LoginForm(c: c, showLogo: showLogo),
+              child: Obx(
+                () => c.twoFactorChallenge.value == null
+                    ? _LoginForm(c: c, showLogo: showLogo)
+                    : _TwoFactorStep(c: c, showLogo: showLogo),
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _TwoFactorStep extends StatelessWidget {
+  const _TwoFactorStep({required this.c, required this.showLogo});
+  final PosLoginController c;
+  final bool showLogo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showLogo) ...[
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: BrandLogo(size: 72),
+          ),
+          const SizedBox(height: Space.s6),
+        ],
+        TwoFactorCodeForm(
+          onVerify: c.verifyTwoFactor,
+          onCancel: c.cancelTwoFactor,
+        ),
+      ],
     );
   }
 }

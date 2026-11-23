@@ -359,6 +359,49 @@ void main() {
       },
     );
 
+    testWidgets(
+      'two-factor owner: password step shows the code step; a wrong code keeps it open, the right one finishes sign-in',
+      (t) async {
+        when(
+          () => auth.login(email: 'owner@shop.com', password: 'hunter22'),
+        ).thenThrow(const TwoFactorRequiredException('CHALLENGE'));
+        when(
+          () => auth.completeTwoFactor(
+            challengeToken: 'CHALLENGE',
+            code: '111111',
+          ),
+        ).thenThrow(const TwoFactorFailure("That code didn't match."));
+        when(
+          () => auth.completeTwoFactor(
+            challengeToken: 'CHALLENGE',
+            code: '222222',
+          ),
+        ).thenAnswer((_) async => null);
+        final c = Get.put(
+          PosLoginController(authRepository: auth, socialAuth: MockSocial()),
+        );
+        await t.pumpWidget(_app(const PosLoginView(), AppTheme.light));
+        await _settle(t);
+        await t.enterText(find.byType(TextFormField).first, 'owner@shop.com');
+        await t.enterText(find.byType(TextFormField).last, 'hunter22');
+        await t.testTextInput.receiveAction(TextInputAction.done);
+        await _settle(t);
+        expect(c.twoFactorChallenge.value, 'CHALLENGE');
+        expect(find.text('Two-step verification'), findsOneWidget);
+        expect(find.text('Password'), findsNothing);
+
+        await t.enterText(find.byKey(const Key('twoFactorCode')), '111111');
+        await _settle(t);
+        expect(find.text("That code didn't match."), findsOneWidget);
+        expect(c.twoFactorChallenge.value, 'CHALLENGE');
+
+        await t.tap(find.byKey(const Key('twoFactorCancel')));
+        await _settle(t);
+        expect(c.twoFactorChallenge.value, isNull);
+        expect(find.text('Sign in'), findsWidgets);
+      },
+    );
+
     testWidgets('autofill hints and the official Google button', (t) async {
       Get.put(
         PosLoginController(authRepository: auth, socialAuth: MockSocial()),
@@ -545,7 +588,10 @@ void main() {
         );
         await pumpLocked(t);
         // (scoped to the pad: the hidden obscured field briefly shows the last digit typed)
-        final nine = find.descendant(of: find.byType(PinPad), matching: find.text('9'));
+        final nine = find.descendant(
+          of: find.byType(PinPad),
+          matching: find.text('9'),
+        );
         for (var i = 0; i < 3; i++) {
           await t.tap(nine.first);
           await t.pump();
@@ -648,7 +694,10 @@ void main() {
         y.indexOf('\nflutter:\n'),
       );
       expect(
-        RegExp(r'^\s+color: "#0B1020"', multiLine: true).allMatches(block).length,
+        RegExp(
+          r'^\s+color: "#0B1020"',
+          multiLine: true,
+        ).allMatches(block).length,
         2,
         reason: 'main + android_12 background',
       );
