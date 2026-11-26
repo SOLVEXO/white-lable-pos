@@ -153,12 +153,7 @@ Bump the build number (`+N`) on every upload. Bump the name for a user-visible r
   - No local API URL in the bundle.
   - The certificate's owner fields are all "Unknown": the keystore was created with default names. That's valid for Play, but confirm it is the intended upload key.
   - Only warnings were Java "source/target value 8 is obsolete" from plugins.
-- **Release build 1.0.3 (106) (2026-11-26, G6.5 login-only), the one to upload next:** `flutter build appbundle --release --dart-define-from-file=config/env/prod.json`, 71.2 MB AAB (Gradle 338 s), **not uploaded**. It replaces 1.0.2 (105).
-    - Version `1.0.3` / `106` (from the AAB manifest). `APPLE_SIGN_IN_ENABLED` is `false` in `prod.json`: no Apple button.
-    - Built from the working tree on `feature/jamibranch` that included the owner's uncommitted local edits (see PROGRESS_LOG, G6.5), so rebuild from the pushed commit before uploading if a reproducible artefact is needed.
-    - File SHA-256 `5cdd4db84b613d111d2bd017cf2d5ffa7f98b90df2eca768598bc914e624d1e8`, file SHA-1 `2005bff3f27c5fa16f566095592f203a8313e13f`
-    - Signing certificate (unchanged): SHA-1 `4F:78:DA:13:86:82:CC:0D:B6:B2:CE:A8:42:C5:BC:D1:4F:98:D1:58`, SHA-256 `2C:1F:C1:BE:3E:22:EB:E7:0F:D3:27:B7:6D:EF:06:CC:D1:58:58:07:EF:ED:8F:A8:8C:93:7E:4E:71:25:76:E1`
-    - It also works against today's older server (b.8: a session the old server just created for an unknown Google identity is refused), so it does not have to wait for backend release #2.
+- **Release build 1.0.3 (106) (2026-11-26, G6.5): DELETED (G6.6).** It had been built from a working tree with uncommitted edits, so the file was removed to keep it from being uploaded. The local edits are now committed on `feature/jamibranch`. The version in `pubspec.yaml` (`1.0.3+106`) is a placeholder: the owner decides the version when a build is asked for, and the next AAB is rebuilt from a pushed commit.
 - **Release build 1.0.2 (105) (2026-11-16), the one to upload next:** from `feature/jamibranch` at `a8e2380` (the next commit changes tests and docs only), same command, 71.2 MB AAB, **not uploaded**.
   - **versionName `1.0.2`, versionCode `105`** (read from the bundle's manifest).
   - **Signed with the same release key:**
