@@ -707,8 +707,9 @@ class PosHomeController extends GetxController {
       _loadProducts();
       _loadSettings();
       unawaited(_loadPricing());
+      // After the context: the store's own categories are only returned when the store id is sent.
+      unawaited(_loadCategoryNames());
     });
-    _loadCategoryNames();
     unawaited(loadRecentSearches());
     PosRole.isCurrentEmployeeManager().then((v) => isManager.value = v);
 
@@ -896,7 +897,7 @@ class PosHomeController extends GetxController {
 
   Future<void> _loadCategoryNames() async {
     try {
-      final categories = await _categoryRepo.getCategories();
+      final categories = await _categoryRepo.getCategories(storeId: storeId.value);
       if (categories == null) return;
       final map = <String, String>{};
       void flatten(List<CategoryModel> nodes) {

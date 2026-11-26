@@ -255,7 +255,7 @@ class SaleHarness {
     stubQuote(
       () => (quote: null, message: null, code: null),
     ); // server unreachable → price locally
-    when(() => cats.getCategories()).thenAnswer((_) async => null);
+    when(() => cats.getCategories(storeId: any(named: 'storeId'))).thenAnswer((_) async => null);
     c = PosHomeController(posRepository: repo, categoryRepository: cats, paymentsRepository: payments, pendingQrStore: qrStore);
     Get.put<PosHomeController>(c);
   }

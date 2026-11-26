@@ -26,7 +26,7 @@ import 'support/sale_harness.dart';
 
 MockCategoryRepository _noCats() {
   final c = MockCategoryRepository();
-  when(() => c.getCategories()).thenAnswer((_) async => null);
+  when(() => c.getCategories(storeId: any(named: 'storeId'))).thenAnswer((_) async => null);
   return c;
 }
 
@@ -138,7 +138,7 @@ void main() {
     PosCatalogItemController make({bool manager = true}) {
       repo = MockPosRepository();
       final cats = MockCategoryRepository();
-      when(() => cats.getCategories()).thenAnswer((_) async => null);
+      when(() => cats.getCategories(storeId: any(named: 'storeId'))).thenAnswer((_) async => null);
       final c = PosCatalogItemController(product: product, variant: variant, repository: repo, categories: cats, storeId: 'store-1', isManager: manager);
       Get.put(c, tag: 'v1');
       return c;

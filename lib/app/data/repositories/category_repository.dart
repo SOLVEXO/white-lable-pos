@@ -12,17 +12,27 @@ class CategoryRepository {
   // ─────────────────────────────────────────
   // 1. GET ALL CATEGORY TREES (Full Hierarchy)
   // ─────────────────────────────────────────
-  /// Get all categories
-  Future<List<CategoryModel>?> getCategories() async {
+  /// Get all categories.
+  ///
+  /// The public tree WITHOUT a `storeId` only holds the platform's global (admin) categories. A store's own categories —
+  /// which is what most products point at — are returned only when `?storeId=` is sent, so a till that asks for the
+  /// global tree alone can't resolve those ids to names (the sale screen then showed raw ids). Pass [storeId] to get both
+  /// trees, the store's own first. Null only when neither tree could be loaded.
+  Future<List<CategoryModel>?> getCategories({String? storeId}) async {
+    final own = (storeId == null || storeId.isEmpty) ? null : await _fetchTree(queryParameters: {'storeId': storeId});
+    final global = await _fetchTree();
+    if (own == null) return global;
+    return [...own, ...?global];
+  }
+
+  Future<List<CategoryModel>?> _fetchTree({Map<String, dynamic>? queryParameters}) async {
     try {
-      final response = await _baseClient.get(ApiConstants.categories);
+      final response = await _baseClient.get(ApiConstants.categories, queryParameters: queryParameters);
 
       debugPrint("Get Categories Response --> ${response.data}");
 
       if (response.statusCode == 200 && response.data['success'] == true) {
-        return (response.data['data'] as List)
-            .map((category) => CategoryModel.fromJson(category))
-            .toList();
+        return (response.data['data'] as List).map((category) => CategoryModel.fromJson(category)).toList();
       }
 
       return null;

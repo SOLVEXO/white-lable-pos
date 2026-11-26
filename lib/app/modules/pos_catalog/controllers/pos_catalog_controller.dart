@@ -103,7 +103,7 @@ class PosCatalogItemController extends GetxController {
 
   Future<void> _loadCategories() async {
     try {
-      final tree = await _categories.getCategories();
+      final tree = await _categories.getCategories(storeId: await _store());
       final out = <({String id, String name})>[];
       void walk(List<CategoryModel> nodes) {
         for (final c in nodes) {
