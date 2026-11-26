@@ -4,14 +4,16 @@ import 'package:solvexo_pos/app/network/api_constaints.dart';
 import 'package:solvexo_pos/app/network/base_client.dart';
 import 'package:solvexo_pos/app/network/dio_exception_handler.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
+import 'package:solvexo_pos/utils/toast_util.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 /// Two ways in, both ending at the same place (tokens + user saved via
 /// [AppPreferences], role forced to 'seller' since this app is seller-only):
 ///
-/// - [socialLogin] — Google Sign-In, same endpoint the buyer app uses. A
-///   first-time sign-in creates the account server-side (that's "signup").
+/// - [socialLogin] — Google (or Apple) sign-in, same endpoint the buyer app uses, but sent with the POS client header so
+///   the server refuses to create an account (login-only: ACCOUNT_NOT_FOUND). An older server without that mode would
+///   create one, so a response that says `isNewUser` is treated as "no account" and its session is never kept.
 /// - [login] — email/password. The buyer app dropped its UI for this
 ///   (Google Sign-In only, Phase 10), but the backend endpoint is still
 ///   live — verified directly against staging, not assumed from a comment.
@@ -37,6 +39,43 @@ class TwoFactorFailure implements Exception {
   final bool challengeExpired;
   @override
   String toString() => 'TwoFactorFailure($message)';
+}
+
+/// Why a sign-in did not complete. [message] is plain, final user-facing wording; nothing here leads to a creation flow.
+enum SignInProblem { accountNotFound, accountBlocked, wrongPassword, network, other }
+
+class SignInFailure implements Exception {
+  const SignInFailure(this.problem, this.message);
+  final SignInProblem problem;
+  final String message;
+
+  static const noAccountMessage =
+      'No Solvexo account found for this sign-in. This app is for existing Solvexo store owners: create your account and store on Solvexo first, then sign in here.';
+
+  static const accountNotFound = SignInFailure(SignInProblem.accountNotFound, noAccountMessage);
+
+  /// Maps a failed sign-in request. [password] = the email/password request (a 401 there means wrong credentials).
+  factory SignInFailure.fromDio(DioException e, {required bool password}) {
+    final res = e.response;
+    if (res == null) {
+      return const SignInFailure(SignInProblem.network, 'No internet connection. Check your network and try again.');
+    }
+    final data = res.data;
+    final code = data is Map ? data['code']?.toString() : null;
+    final raw = data is Map ? data['message'] : null;
+    final msg = (raw is List ? raw.join(', ') : raw?.toString()) ?? '';
+    if (code == 'ACCOUNT_NOT_FOUND') return accountNotFound;
+    final lower = msg.toLowerCase();
+    final blocked = lower.contains('suspend') || lower.contains('deactivat') || lower.contains('inactive') || lower.contains('has been deleted') || lower.contains('disabled');
+    if (blocked && msg.isNotEmpty) return SignInFailure(SignInProblem.accountBlocked, msg);
+    if (res.statusCode == 401 && password) return const SignInFailure(SignInProblem.wrongPassword, 'Wrong email or password. Check them and try again.');
+    if (res.statusCode == 429) return const SignInFailure(SignInProblem.other, 'Too many attempts. Wait a minute and try again.');
+    if ((res.statusCode ?? 0) >= 500) return const SignInFailure(SignInProblem.other, 'Solvexo is having a problem right now. Try again in a moment.');
+    return const SignInFailure(SignInProblem.other, 'Could not sign in. Please try again.');
+  }
+
+  @override
+  String toString() => 'SignInFailure($problem)';
 }
 
 class AuthRepository {
@@ -106,7 +145,21 @@ class AuthRepository {
     }
   }
 
+  /// Email + password. Back-compat wrapper over [loginOrThrow]: shows the failure as a toast and returns null.
   Future<AuthResponseModel?> login({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      return await loginOrThrow(email: email, password: password);
+    } on SignInFailure catch (f) {
+      ToastUtil.showToast(f.message);
+      return null;
+    }
+  }
+
+  /// Email + password. Throws [TwoFactorRequiredException] (code step) or [SignInFailure]; null only on an unexpected body.
+  Future<AuthResponseModel?> loginOrThrow({
     required String email,
     required String password,
   }) async {
@@ -130,8 +183,7 @@ class AuthRepository {
     } on TwoFactorRequiredException {
       rethrow;
     } on DioException catch (e) {
-      DioExceptionHandler.handleDioException(e);
-      return null;
+      throw SignInFailure.fromDio(e, password: true);
     } catch (e) {
       debugPrint('❌ Login error: $e');
       return null;
@@ -168,19 +220,27 @@ class AuthRepository {
     }
   }
 
+  /// Google / Apple sign-in, login-only. Throws [TwoFactorRequiredException] or [SignInFailure]; never creates an account.
   Future<AuthResponseModel?> socialLogin(SocialLoginModel dto) async {
     try {
-      debugPrint('🔄 Social login: ${dto.authProvider} - ${dto.email}');
+      debugPrint('🔄 Social login: ${dto.authProvider}');
 
       final response = await _baseClient.post(
         ApiConstants.socialLogin,
         data: dto.toJson(),
+        requiresAuth: false,
       );
 
       final challenge = challengeFrom(response.data);
       if (challenge != null) throw TwoFactorRequiredException(challenge);
 
       if (response.data['success'] == true) {
+        // A server that predates login-only mode creates the account on first sign-in and says so. This app never signs
+        // such an identity in (nothing is saved), and the user is told to create their account on Solvexo.
+        if (isNewAccountResponse(response.data)) {
+          debugPrint('⚠️ Server created a new account for a social sign-in; refusing the session');
+          throw SignInFailure.accountNotFound;
+        }
         final auth = AuthResponseModel.fromJson(response.data);
         await _persistAuth(auth);
         if ((dto.image ?? '').isNotEmpty) {
@@ -192,10 +252,16 @@ class AuthRepository {
       }
 
       return null;
-    } catch (e) {
-      debugPrint('❌ Social login error: $e');
-      rethrow;
+    } on DioException catch (e) {
+      throw SignInFailure.fromDio(e, password: false);
     }
+  }
+
+  /// True when a social-login response says the account was created by this very request (`data.isNewUser`).
+  static bool isNewAccountResponse(dynamic body) {
+    if (body is! Map) return false;
+    final data = body['data'];
+    return data is Map && data['isNewUser'] == true;
   }
 
   /// Re-verifies the current user's role against a fresh server call

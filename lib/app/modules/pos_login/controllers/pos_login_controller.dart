@@ -1,22 +1,25 @@
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
 import 'package:solvexo_pos/app/data/repositories/auth_repository.dart';
+import 'package:solvexo_pos/app/data/models/common_models/social_login_model.dart';
 import 'package:solvexo_pos/app/data/services/pos_device_service.dart';
 import 'package:solvexo_pos/app/data/services/social_auth_service.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
-import 'package:solvexo_pos/utils/toast_util.dart';
+import 'package:solvexo_pos/config/app_env.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 
-/// Entry point for the standalone POS app. Two fully-integrated ways in —
-/// email/password and Google Sign-In — both hitting the same backend the
-/// main Solvexo app uses, both always as role 'seller' (this app is
-/// seller-only; see AuthRepository's doc comment for why that's forced
-/// locally on every login regardless of what the server echoes back).
+/// Entry point for the standalone POS app — LOGIN ONLY. The app is for people who already have a Solvexo account and store:
+/// email/password and Google (plus Apple when `AppEnv.appleSignInEnabled`), always as role 'seller'. There is no sign-up, no
+/// store creation and no seller onboarding here. Every way a sign-in can fail ends in one plain message on this screen
+/// ([notice]); nothing leads to a creation flow.
 ///
-/// Either path then routes to [Routes.sellerStores], which sends a seller
-/// with no store yet into [Routes.sellerOnboarding] to create one.
+/// A successful sign-in routes to [Routes.sellerStores], which signs an account with no store out again (see
+/// [pendingNotice]).
 class PosLoginController extends GetxController {
+  /// A message to show on the next visit to this screen — set by whatever signed the user out (e.g. "no store yet").
+  static String? pendingNotice;
+
   PosLoginController({
     AuthRepository? authRepository,
     SocialAuthService? socialAuth,
@@ -42,12 +45,19 @@ class PosLoginController extends GetxController {
   /// step instead of the form. Cleared by [cancelTwoFactor] or on success.
   final Rxn<String> twoFactorChallenge = Rxn<String>();
 
+  /// The one message shown above the form after a failed (or refused) sign-in. Null = nothing to say.
+  final Rxn<String> notice = Rxn<String>();
+
+  bool get showApple => AppEnv.appleSignInEnabled;
+
   bool get isBusy =>
       isEmailLoading.value || isGoogleLoading.value || isAppleLoading.value;
 
   @override
   void onInit() {
     super.onInit();
+    notice.value = pendingNotice;
+    pendingNotice = null;
     _restoreSession();
   }
 
@@ -85,23 +95,26 @@ class PosLoginController extends GetxController {
     final email = emailController.text.trim();
     final password = passwordController.text;
     if (email.isEmpty || password.isEmpty) {
-      ToastUtil.showToast('Please enter your email and password');
+      notice.value = 'Enter your email and password.';
       return;
     }
 
+    notice.value = null;
     isEmailLoading.value = true;
     try {
-      final auth = await _authRepository.login(
+      final auth = await _authRepository.loginOrThrow(
         email: email,
         password: password,
       );
       if (auth == null) {
-        // AuthRepository already surfaced its own error toast.
+        notice.value = 'Could not sign in. Please try again.';
         return;
       }
       Get.offAllNamed(Routes.sellerStores);
     } on TwoFactorRequiredException catch (e) {
       twoFactorChallenge.value = e.challengeToken;
+    } on SignInFailure catch (f) {
+      notice.value = f.message;
     } finally {
       isEmailLoading.value = false;
     }
@@ -109,6 +122,7 @@ class PosLoginController extends GetxController {
 
   Future<void> continueWithGoogle() async {
     if (isBusy) return;
+    notice.value = null;
     isGoogleLoading.value = true;
     try {
       final dto = await _socialAuth.signInWithGoogle();
@@ -116,45 +130,44 @@ class PosLoginController extends GetxController {
         // User cancelled — no error to show.
         return;
       }
-
-      final auth = await _authRepository.socialLogin(dto);
-      if (auth == null) {
-        ToastUtil.showToast('Google sign in failed. Please try again.');
-        return;
-      }
-
-      Get.offAllNamed(Routes.sellerStores);
-    } on TwoFactorRequiredException catch (e) {
-      twoFactorChallenge.value = e.challengeToken;
+      await _finishSocial(dto, 'Google');
     } catch (e) {
-      debugPrint('❌ Google sign in error: $e');
-      ToastUtil.showToast('Google sign in failed. Please try again.');
+      debugPrint('❌ Google sign in error: ${e.runtimeType}');
+      notice.value = 'Google sign in failed. Please try again.';
     } finally {
       isGoogleLoading.value = false;
     }
   }
 
-  /// Sign in with Apple (iOS). Same account-linking as Google happens on the server: the verified email decides.
+  /// Sign in with Apple (iOS; only reachable when `AppEnv.appleSignInEnabled`). Login-only, like Google.
   Future<void> continueWithApple() async {
     if (isBusy) return;
+    notice.value = null;
     isAppleLoading.value = true;
     try {
       final dto = await _socialAuth.signInWithApple();
       if (dto == null) return; // cancelled
+      await _finishSocial(dto, 'Apple');
+    } catch (e) {
+      debugPrint('❌ Apple sign in error: ${e.runtimeType}');
+      notice.value = 'Apple sign in failed. Please try again.';
+    } finally {
+      isAppleLoading.value = false;
+    }
+  }
 
+  Future<void> _finishSocial(SocialLoginModel dto, String provider) async {
+    try {
       final auth = await _authRepository.socialLogin(dto);
       if (auth == null) {
-        ToastUtil.showToast('Apple sign in failed. Please try again.');
+        notice.value = '$provider sign in failed. Please try again.';
         return;
       }
       Get.offAllNamed(Routes.sellerStores);
     } on TwoFactorRequiredException catch (e) {
       twoFactorChallenge.value = e.challengeToken;
-    } catch (e) {
-      debugPrint('❌ Apple sign in error: ${e.runtimeType}');
-      ToastUtil.showToast('Apple sign in failed. Please try again.');
-    } finally {
-      isAppleLoading.value = false;
+    } on SignInFailure catch (f) {
+      notice.value = f.message;
     }
   }
 

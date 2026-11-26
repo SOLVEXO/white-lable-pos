@@ -107,7 +107,6 @@ void main() {
       ('sellerPosManagement', Routes.sellerPosManagement, null),
       ('sellerPosLocations', Routes.sellerPosLocations, null),
       ('sellerStores', Routes.sellerStores, null),
-      ('sellerOnboarding', Routes.sellerOnboarding, null),
       ('onboarding', Routes.onboarding, null),
       ('posOpenRegister', Routes.posOpenRegister, {'employee': till.employee, 'registerId': s.registerId, 'registerName': 'Front counter', 'storeId': s.storeId}),
       ('posPinLogin', Routes.posPinLogin, null),

@@ -33,8 +33,6 @@ import '../modules/onboarding/bindings/onboarding_binding.dart';
 import '../modules/onboarding/views/onboarding_view.dart';
 import '../modules/pos_login/bindings/pos_login_binding.dart';
 import '../modules/pos_login/views/pos_login_view.dart';
-import '../modules/seller_onboarding/bindings/seller_onboarding_binding.dart';
-import '../modules/seller_onboarding/views/seller_onboarding_view.dart';
 import '../modules/seller_stores/bindings/seller_stores_binding.dart';
 import '../modules/seller_stores/views/seller_stores_view.dart';
 import '../modules/pos/bindings/pos_binding.dart';
@@ -147,11 +145,6 @@ class AppPages {
       name: Routes.posLogin,
       page: () => const PosLoginView(),
       binding: PosLoginBinding(),
-    ),
-    GetPage(
-      name: Routes.sellerOnboarding,
-      page: () => SellerOnboardingView(),
-      binding: SellerOnboardingBinding(),
     ),
     GetPage(
       name: Routes.sellerStores,

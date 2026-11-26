@@ -4,9 +4,9 @@ import 'package:solvexo_pos/app/modules/pos_login/controllers/pos_login_controll
 import 'package:solvexo_pos/config/app_brand.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
-/// Owner sign-in: email/password or Google (both as role 'seller' — see
-/// [PosLoginController]). Tablet / landscape: brand panel + form side by side;
-/// phone: one column. Apple sign-in is not offered here (it isn't today).
+/// Owner sign-in — login only: email/password or Google (both as role 'seller' — see [PosLoginController]), plus Sign in
+/// with Apple when the build flag `AppEnv.appleSignInEnabled` is on. No sign-up. Tablet / landscape: brand panel + form side
+/// by side; phone: one column.
 class PosLoginView extends StatelessWidget {
   const PosLoginView({super.key});
 
@@ -193,7 +193,20 @@ class _LoginFormState extends State<_LoginForm> {
             'Use your store owner account to continue.',
             style: t.body.copyWith(color: p.textSecondary),
           ),
-          const SizedBox(height: Space.s8),
+          const SizedBox(height: Space.s6),
+          Obx(() {
+            final msg = c.notice.value;
+            if (msg == null) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(bottom: Space.s4),
+              child: AppBanner(
+                key: const Key('signInNotice'),
+                message: msg,
+                icon: Icons.error_outline_rounded,
+                tone: StatusTone.danger,
+              ),
+            );
+          }),
           AppTextField(
             label: 'Email',
             controller: c.emailController,
@@ -251,9 +264,21 @@ class _LoginFormState extends State<_LoginForm> {
                   : c.continueWithGoogle,
             ),
           ),
+          if (c.showApple) ...[
+            const SizedBox(height: Space.s3),
+            Obx(
+              () => AppleSignInButton(
+                loading: c.isAppleLoading.value,
+                onPressed: c.isBusy && !c.isAppleLoading.value
+                    ? null
+                    : c.continueWithApple,
+              ),
+            ),
+          ],
           const SizedBox(height: Space.s6),
           Text(
-            'New store owners: signing up with Google creates your account automatically.',
+            'No Solvexo account yet? Create your account and store on Solvexo first, then sign in here.',
+            key: const Key('noAccountHint'),
             textAlign: TextAlign.center,
             style: t.caption.copyWith(color: p.textMuted),
           ),

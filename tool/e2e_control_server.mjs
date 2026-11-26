@@ -42,6 +42,12 @@ async function handle(path, q) {
       if (r.err) throw new Error(r.errOut.slice(-400));
       return JSON.parse(lastLine(r.out));
     }
+    // G6.5: an owner with NO store, and the number of accounts (a refused sign-in must not change it)
+    case '/storeless-owner': case '/account-count': {
+      const r = await sh('node_modules/.bin/ts-node', ['--transpile-only', 'dev/e2e-owner.ts', path === '/account-count' ? '--count' : '--no-store']);
+      if (r.err) throw new Error(r.errOut.slice(-400));
+      return JSON.parse(lastLine(r.out));
+    }
     case '/last-otp': {
       const f = resolve(api, 'dev/.logs/mail.log');
       const lines = existsSync(f) ? readFileSync(f, 'utf8').trim().split('\n').reverse() : [];

@@ -39,6 +39,8 @@ class DioService {
     dio.options.headers = {
       'Accept': 'application/json',
       'Platform': Util.deviceType(),
+      // Identifies this app to the API: the POS app is login-only (a Google/Apple sign-in never creates an account).
+      'X-Solvexo-Client': 'pos',
       if (headers != null) ...headers,
     };
 

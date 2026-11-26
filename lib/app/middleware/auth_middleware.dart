@@ -5,9 +5,7 @@ import 'package:get/get.dart';
 
 /// Guards the POS terminal screens. Every POS backend endpoint requires the
 /// store owner's own `seller` JWT — there is no separate "pos" account role,
-/// so this checks for `role == 'seller'` (the locally-cached role; see
-/// SellerOnboardingController.complete() for how a brand-new signup gets
-/// flipped to 'seller' after creating their first store).
+/// so this checks for `role == 'seller'` (the locally-cached role; every sign-in in this app is a seller sign-in).
 ///
 /// [requireActiveSession] additionally requires a PIN-logged-in employee with
 /// an open register session (tracked locally via [AppPreferences] POS keys).

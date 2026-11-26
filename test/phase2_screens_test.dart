@@ -307,7 +307,7 @@ void main() {
     setUp(() {
       auth = MockAuthRepo();
       when(
-        () => auth.login(
+        () => auth.loginOrThrow(
           email: any(named: 'email'),
           password: any(named: 'password'),
         ),
@@ -330,7 +330,7 @@ void main() {
         await t.pump();
         expect(find.text('Enter a valid email address'), findsOneWidget);
         verifyNever(
-          () => auth.login(
+          () => auth.loginOrThrow(
             email: any(named: 'email'),
             password: any(named: 'password'),
           ),
@@ -354,7 +354,7 @@ void main() {
         await t.testTextInput.receiveAction(TextInputAction.done);
         await t.pump();
         verify(
-          () => auth.login(email: 'owner@shop.com', password: 'hunter22'),
+          () => auth.loginOrThrow(email: 'owner@shop.com', password: 'hunter22'),
         ).called(1);
       },
     );
@@ -363,7 +363,7 @@ void main() {
       'two-factor owner: password step shows the code step; a wrong code keeps it open, the right one finishes sign-in',
       (t) async {
         when(
-          () => auth.login(email: 'owner@shop.com', password: 'hunter22'),
+          () => auth.loginOrThrow(email: 'owner@shop.com', password: 'hunter22'),
         ).thenThrow(const TwoFactorRequiredException('CHALLENGE'));
         when(
           () => auth.completeTwoFactor(
@@ -425,7 +425,7 @@ void main() {
         t.getSize(find.byType(GoogleSignInButton)).height,
         greaterThanOrEqualTo(40),
       );
-      // No Apple button (it isn't shown today).
+      // No Apple button while the build flag is off (the default).
       expect(find.textContaining('Apple'), findsNothing);
     });
 

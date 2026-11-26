@@ -15,31 +15,27 @@ class SellerStoresView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border(top: BorderSide(color: p.border)),
-        ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            Space.s4,
-            Space.s3,
-            Space.s4,
-            Space.s3 + bottomInset,
-          ),
-          child: AppButton(
-            onPressed: controller.createNewStore,
-            label: 'Create New Store',
-            icon: Icons.add_rounded,
-            size: AppButtonSize.lg,
-          ),
-        ),
-      ),
       backgroundColor: p.background,
       body: Obx(() {
         if (controller.isLoading.value) return const StoresShimmer();
+        final err = controller.loadError.value;
+        if (err != null) {
+          return RefreshIndicator(
+            onRefresh: controller.refreshStores,
+            color: p.accent,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(Space.s6),
+              children: [
+                const SizedBox(height: Space.s12),
+                Text(err, key: const Key('storesLoadError'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
+                const SizedBox(height: Space.s5),
+                AppButton(label: 'Try again', onPressed: controller.refreshStores),
+              ],
+            ),
+          );
+        }
         return RefreshIndicator(
           onRefresh: controller.refreshStores,
           color: p.accent,

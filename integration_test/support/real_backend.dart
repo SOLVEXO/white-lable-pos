@@ -49,6 +49,13 @@ class Control {
   static Future<void> stopApi() => call('/api/stop');
   static Future<void> startApi() => call('/api/start');
   static Future<Map<String, dynamic>> throwawayOwner() => call('/throwaway-owner');
+
+  /// G6.5: a seller account with NO store, and the number of seller / buyer accounts in the dev database.
+  static Future<Map<String, dynamic>> storelessOwner() => call('/storeless-owner');
+  static Future<({int sellers, int users})> accountCount() async {
+    final r = await call('/account-count');
+    return (sellers: r['sellers'] as int, users: r['users'] as int);
+  }
 }
 
 /// Independent reads/writes straight against the API with an owner JWT (not through the app's classes).

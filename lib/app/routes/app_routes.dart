@@ -9,7 +9,6 @@ abstract class Routes {
   static const posLogin = '/pos/login';
 
   // Seller setup — store-picker + first-store creation flow.
-  static const sellerOnboarding = '/seller/onboarding';
   static const sellerStores = '/seller/stores';
 
   // Role-based home — seller-management dashboard was removed upstream

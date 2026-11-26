@@ -20,8 +20,6 @@ class ApiConstants {
   static const String login = '$apiPrefix/auth/login';
   /// Second sign-in step for a seller with two-factor on (challenge + authenticator/recovery code).
   static const String sellerTwoFactorVerify = '$apiPrefix/auth/seller/2fa/verify';
-  static const String register = '$apiPrefix/auth/register';
-  static const String verifyOtp = '$apiPrefix/auth/verifyOtp';
   static const String getMe = "$apiPrefix/auth/getprofile";
   static const String logout = "$apiPrefix/auth/logout";
 
@@ -212,17 +210,9 @@ class ApiConstants {
   static String manualTransferReupload(String proofId) =>
       "$apiPrefix/payment/manual-transfer/$proofId/reupload";
   // ============ Seller / Store Endpoints ============
-  static const String createStore = "$apiPrefix/store/create-store";
   static const String updateStore = "$apiPrefix/store/update-store";
   static const String myStores = "$apiPrefix/store/my-stores";
   static String getStoreById(String id) => "$apiPrefix/store/getStoreById/$id";
-  // Admin-configurable currencies a store's baseCurrency may be set to —
-  // replaces the old hardcoded PKR/USD list.
-  static const String enabledCurrencies =
-      "$apiPrefix/store/public/enabled-currencies";
-  // IP-detected country + a suggested (never enforced) currency, used to
-  // pre-fill Onboarding's currency step before a store exists yet.
-  static const String suggestLocation = "$apiPrefix/store/suggest-location";
 
   // ============ Store Verification (KYC) Endpoints — seller ============
   static String storeVerification(String storeId) =>

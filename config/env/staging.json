@@ -1,1 +1,1 @@
-{ "APP_ENV": "staging", "API_BASE_URL": "" }
+{ "APP_ENV": "staging", "API_BASE_URL": "", "APPLE_SIGN_IN_ENABLED": false }

@@ -13,6 +13,16 @@ class AppEnv {
 
   static bool get isProd => name == 'prod';
 
+  /// Build-time switch for the "Sign in with Apple" button (`--dart-define=APPLE_SIGN_IN_ENABLED=true`). Off in every config:
+  /// the Android app and the closed-testing build never show it. App Store Guideline 4.8: an iOS release that offers Google
+  /// sign-in must also offer Sign in with Apple, so turn this on for that release (see RELEASE_PLAN.md).
+  static const bool _appleSignInFlag = bool.fromEnvironment('APPLE_SIGN_IN_ENABLED', defaultValue: false);
+
+  /// Tests only: forces the flag on or off for the current test (set back to null afterwards).
+  static bool? debugAppleSignInOverride;
+
+  static bool get appleSignInEnabled => debugAppleSignInOverride ?? _appleSignInFlag;
+
   /// The production API's host. Only config/env/prod.json may point at it (test/env_configs_test.dart).
   static const String productionApiHost = 'api.solvexo.store';
 

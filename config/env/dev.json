@@ -1,1 +1,1 @@
-{ "APP_ENV": "dev", "API_BASE_URL": "http://localhost:3000" }
+{ "APP_ENV": "dev", "API_BASE_URL": "http://localhost:3000", "APPLE_SIGN_IN_ENABLED": false }

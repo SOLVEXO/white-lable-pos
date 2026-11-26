@@ -174,10 +174,8 @@ class AppPreferences {
   }
 
   /// Sets the locally-cached role only (doesn't touch the server on its
-  /// own). Used to flip a freshly-signed-up seller to 'seller' right after
-  /// their first store is created — see SellerOnboardingController.complete()
-  /// — and to write back a freshly-fetched role from AuthRepository.getProfile()
-  /// at boot (main.dart, Phase 4). PosAccessMiddleware reads this local
+  /// own). Used to write back a freshly-fetched role from
+  /// AuthRepository.getProfile() at boot (main.dart, Phase 4). PosAccessMiddleware reads this local
   /// value synchronously on every navigation and only gets a fresh one at
   /// the next cold start's background getProfile() call — it does not
   /// re-verify against the server on every navigation, so this is still a

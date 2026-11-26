@@ -1,1 +1,1 @@
-{ "APP_ENV": "prod", "API_BASE_URL": "https://api.solvexo.store" }
+{ "APP_ENV": "prod", "API_BASE_URL": "https://api.solvexo.store", "APPLE_SIGN_IN_ENABLED": false }

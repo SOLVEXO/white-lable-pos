@@ -49,4 +49,11 @@ void main() {
     expect(v('dev.json', release: false), isNull);
     expect(v('local.json', release: false), isNull);
   });
+
+  test('appleSignInEnabled is false in every config (Apple button hidden until a release turns it on; RELEASE_PLAN, Guideline 4.8)', () {
+    for (final f in configs) {
+      expect(_read(f)['APPLE_SIGN_IN_ENABLED'], false, reason: f.path);
+    }
+    expect(AppEnv.appleSignInEnabled, isFalse);
+  });
 }

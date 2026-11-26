@@ -131,8 +131,8 @@ API keys created in the meantime simply stop working while the routes are gone.
 ### b.1 Version
 | | Now | Next |
 |---|---|---|
-| `pubspec.yaml` | **`1.0.2+105`** (staging guard; G6.4 built `+104`, G6.3 `+103`, G6.2 `1.0.1+102`, G6.1 `+101`, none uploaded; the closed-testing build was `1.0.0+100`) | `+106` and up for each later upload |
-| `lib/config/app_version.dart` | `1.0.2` / `105` (a test fails if it differs from the pubspec) | bumped together |
+| `pubspec.yaml` | **`1.0.3+106`** (G6.5 login-only; `1.0.2+105` staging guard; G6.4 built `+104`, G6.3 `+103`, G6.2 `1.0.1+102`, G6.1 `+101`, none uploaded; the closed-testing build was `1.0.0+100`) | `+107` and up for each later upload |
+| `lib/config/app_version.dart` | `1.0.3` / `106` (a test fails if it differs from the pubspec) | bumped together |
 | Android | `versionName` / `versionCode` come from the pubspec | — |
 | iOS | `CFBundleShortVersionString` / `CFBundleVersion` come from the pubspec | — |
 
@@ -153,6 +153,12 @@ Bump the build number (`+N`) on every upload. Bump the name for a user-visible r
   - No local API URL in the bundle.
   - The certificate's owner fields are all "Unknown": the keystore was created with default names. That's valid for Play, but confirm it is the intended upload key.
   - Only warnings were Java "source/target value 8 is obsolete" from plugins.
+- **Release build 1.0.3 (106) (2026-11-26, G6.5 login-only), the one to upload next:** `flutter build appbundle --release --dart-define-from-file=config/env/prod.json`, 71.2 MB AAB (Gradle 338 s), **not uploaded**. It replaces 1.0.2 (105).
+    - Version `1.0.3` / `106` (from the AAB manifest). `APPLE_SIGN_IN_ENABLED` is `false` in `prod.json`: no Apple button.
+    - Built from the working tree on `feature/jamibranch` that included the owner's uncommitted local edits (see PROGRESS_LOG, G6.5), so rebuild from the pushed commit before uploading if a reproducible artefact is needed.
+    - File SHA-256 `5cdd4db84b613d111d2bd017cf2d5ffa7f98b90df2eca768598bc914e624d1e8`, file SHA-1 `2005bff3f27c5fa16f566095592f203a8313e13f`
+    - Signing certificate (unchanged): SHA-1 `4F:78:DA:13:86:82:CC:0D:B6:B2:CE:A8:42:C5:BC:D1:4F:98:D1:58`, SHA-256 `2C:1F:C1:BE:3E:22:EB:E7:0F:D3:27:B7:6D:EF:06:CC:D1:58:58:07:EF:ED:8F:A8:8C:93:7E:4E:71:25:76:E1`
+    - It also works against today's older server (b.8: a session the old server just created for an unknown Google identity is refused), so it does not have to wait for backend release #2.
 - **Release build 1.0.2 (105) (2026-11-16), the one to upload next:** from `feature/jamibranch` at `a8e2380` (the next commit changes tests and docs only), same command, 71.2 MB AAB, **not uploaded**.
   - **versionName `1.0.2`, versionCode `105`** (read from the bundle's manifest).
   - **Signed with the same release key:**
@@ -290,6 +296,36 @@ The closed-testing app talks to production, which still runs the G5.1 backend (`
 - **Falls back:** send receipt (share and WhatsApp only), the card terminal (switch absent), fiscal (nothing printed), and connector wording.
 
 **Proven against a real G5.1 stack** (`tool/run_older_backend_e2e.sh`): 8 core flow files and 29 tests, all passed. Mocked tests: `test/older_backend_test.dart` and `test/g62_capabilities_test.dart`.
+
+### b.8 Sign-in: the POS app is login-only (G6.5)
+**Product rule:** the POS app is only for people who already have a Solvexo account and store. It signs in with email + password or Google. It never creates an account, a store or a seller profile, and has no seller onboarding.
+
+**In the app:** no sign-up, seller-onboarding or create-store screen, route, button or API call exists (`test/g65_login_only_test.dart` fails if one comes back). The sign-in screen says, in text only, that people without an account create one on Solvexo first (no link: the app config defines no sign-up URL).
+
+**Outcomes the sign-in screen shows (one message, never a creation flow):**
+
+| Case | Message / behaviour |
+|---|---|
+| Google / Apple identity with no Solvexo account | "No Solvexo account found for this sign-in…" (backend `ACCOUNT_NOT_FOUND`). Nothing is created or saved |
+| Same, against **today's production** (no login-only mode) | Production creates the account and answers `isNewUser: true`. The app refuses that response, saves no session, and shows the same message |
+| Wrong password / unknown email | "Wrong email or password…" |
+| Suspended / deleted account | The server's wording ("This account has been suspended…") |
+| Account with no store | Signed in, then "No store found on this account. Create your store on Solvexo first…", signed out, back on sign-in |
+| Account whose stores it cannot open (403) | "This account can't open any store here…", signed out |
+| Inactive POS plan | Unchanged: the plan-inactive screen (restricted mode) |
+| No network / server error | "No internet connection…" / "Solvexo is having a problem right now…"; nobody is signed out |
+
+**Backend (G6.5, `feature/jamibranch`):** `X-Solvexo-Client: pos` makes Google / Apple sign-in login-only (`ACCOUNT_NOT_FOUND`, nothing written). Details and tests: `G6_5_LOGIN_ONLY_API.md`. Other clients are unchanged. It reaches production with backend release #2.
+
+**What today's production (`c889af0`) does with a POS Google / Apple sign-in for an unknown identity:** `POST /api/auth/social-login` with `role: 'seller'` runs `AuthService.finishSocialLogin`, finds no seller and **creates one**: `role: seller`, `isVerified: true`, `authProvider` google / apple, `providerId` = the provider id, the provider-verified email, the display name, profile image, FCM token, no password, **no store**. It also emails the admins "new seller". The app (up to 1.0.2) then sent that person to store creation. The closed-testing build (1.0.0, `+100`) still does. **To find such accounts** (read-only, for the owner to decide): sellers with `authProvider` in (`google`, `apple`), no `password`, and no store whose `sellerId` is theirs, created since closed testing began. Nothing was touched.
+
+**Apple sign-in and App Store Guideline 4.8:** the Apple code stays, behind the build flag `APPLE_SIGN_IN_ENABLED` (`AppEnv.appleSignInEnabled`, default `false` in every `config/env/*.json`). The button is never shown while it is off. **An iOS release that offers Google sign-in must also offer Sign in with Apple** (Guideline 4.8), so before the iOS submission either (a) turn the flag on for that build (`--dart-define=APPLE_SIGN_IN_ENABLED=true`) and make sure the Apple sign-in is also login-only (it is: same endpoint, same header, same `ACCOUNT_NOT_FOUND`), or (b) hide Google on iOS. Android is unaffected. The Android build keeps the flag off.
+
+**Store listing / data safety impact of no in-app account creation:**
+- Play "Account creation" question for the account-deletion policy: the app **does not allow creating an account** (accounts are made on Solvexo web). Deletion stays in the app (Settings → delete account) and on the web URL.
+- Data safety / privacy labels: no new data types. Name, email and the Google or Apple identifier are still collected at sign-in, linked to the user, for app functionality and account management.
+- Store description and screenshots must not mention "sign up" or "create your store" in the app. Say "for existing Solvexo store owners".
+- Reviewer notes: give a ready account with a store (see b.6, reviewer demo store). An account without a store cannot get past sign-in, by design.
 
 ## c. Production data steps: order and timing
 

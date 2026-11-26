@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:solvexo_pos/app/data/models/common_models/store_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_subscription_status_model.dart';
+import 'package:solvexo_pos/app/data/repositories/auth_repository.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_subscription_repository.dart';
+import 'package:solvexo_pos/app/modules/pos_login/controllers/pos_login_controller.dart';
 import 'package:solvexo_pos/app/data/repositories/seller_repository.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
@@ -82,14 +84,25 @@ class SellerStoresController extends GetxController {
   SellerStoresController({
     SellerRepository? sellerRepository,
     PosSubscriptionRepository? posSubscriptionRepository,
-  }) : _repo = sellerRepository ?? SellerRepository(),
+    AuthRepository? authRepository,
+  }) : _auth = authRepository,
+       _repo = sellerRepository ?? SellerRepository(),
        _subscriptionRepo =
            posSubscriptionRepository ?? PosSubscriptionRepository();
 
   final SellerRepository _repo;
+  final AuthRepository? _auth;
   final PosSubscriptionRepository _subscriptionRepo;
 
+  static const noStoreMessage =
+      'No store found on this account. Create your store on Solvexo first, then sign in here.';
+  static const noAccessMessage =
+      'This account can\'t open any store here. Ask the store owner to give you access on Solvexo, or sign in with the owner account.';
+
   final RxBool isLoading = true.obs;
+
+  /// Set when the store list could not be loaded (network / server); the view shows it with a retry.
+  final Rxn<String> loadError = Rxn<String>();
   final RxList<SellerStore> stores = <SellerStore>[].obs;
 
   // Profile — populated from preferences first, enriched from API response
@@ -137,13 +150,27 @@ class SellerStoresController extends GetxController {
   Future<void> _loadStores() async {
     isLoading.value = true;
 
-    final models = await _repo.getMyStores();
+    final result = await _repo.fetchMyStores();
+    final models = result.stores;
 
     if (models.isEmpty) {
       isLoading.value = false;
-      Get.offAllNamed(Routes.sellerOnboarding);
+      switch (result.failure) {
+        case null:
+          // A real account with no store. This app never creates one: say where to do it, and sign out.
+          await _signOutWith(noStoreMessage);
+        case MyStoresFailure.forbidden:
+          await _signOutWith(noAccessMessage);
+        case MyStoresFailure.unauthorized:
+          break; // DioService already ended the session and routed to sign-in
+        case MyStoresFailure.network:
+          loadError.value = 'No internet connection. Check your network, then pull down to try again.';
+        case MyStoresFailure.other:
+          loadError.value = 'Could not load your stores. Pull down to try again.';
+      }
       return;
     }
+    loadError.value = null;
 
     stores.assignAll(models.map(SellerStore.fromModel));
 
@@ -199,5 +226,11 @@ class SellerStoresController extends GetxController {
     Get.toNamed(Routes.sellerHome);
   }
 
-  void createNewStore() => Get.toNamed(Routes.sellerOnboarding);
+  /// Ends the session and returns to sign-in with [message] on it. The sales-on-device guard does not apply: an account
+  /// with no accessible store has no till on this device.
+  Future<void> _signOutWith(String message) async {
+    PosLoginController.pendingNotice = message;
+    await (_auth ?? AuthRepository()).logout();
+    Get.offAllNamed(Routes.posLogin);
+  }
 }
