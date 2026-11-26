@@ -66,6 +66,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "707145385701-0igrrbs74q81l67btueh5uljc063otrk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.solvexo.solvexo_pos",
+            "certificate_hash": "3a888d944a36c6aa38ac63699252053f4e9a2e08"
+          }
+        },
+        {
+          "client_id": "707145385701-1l0oo5btnk5fn1odl3noe453efnej8o2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.solvexo.solvexo_pos",
+            "certificate_hash": "4f78da138682cc0db6b2cea842c5bcd14f98d158"
+          }
+        },
+        {
           "client_id": "707145385701-fd2nfbjmhln0at4iadcu5j0s1g4rjf01.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
