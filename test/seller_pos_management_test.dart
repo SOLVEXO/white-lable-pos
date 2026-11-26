@@ -20,6 +20,9 @@ import 'package:solvexo_pos/app/data/repositories/seller_repository.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_subscription_repository.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_subscription_status_model.dart';
 import 'package:solvexo_pos/app/modules/seller_pos_management/controllers/seller_pos_management_controller.dart';
+import 'package:solvexo_pos/app/modules/seller_pos_management/views/seller_pos_management_view.dart';
+import 'package:solvexo_pos/app/routes/app_pages.dart';
+import 'package:solvexo_pos/core/design/design.dart';
 
 class MockPosRepository extends Mock implements PosRepository {}
 
@@ -103,6 +106,40 @@ void main() {
     Get.to(() => const Scaffold(body: SizedBox.shrink()));
     await tester.pumpAndSettle();
   }
+
+  group('dashboard app bar after a cold start (no back stack)', () {
+    testWidgets('the account menu offers All stores, and it leads to the store list', (tester) async {
+      Get.put(c);
+      await tester.pumpWidget(
+        ResponsiveSizer(
+          builder: (context, orientation, screenType) => GetMaterialApp(
+            theme: AppTheme.light,
+            getPages: [GetPage(name: Routes.sellerStores, page: () => const Scaffold(body: Text('stores-screen')))],
+            home: SellerPosManagementView(),
+          ),
+        ),
+      );
+      await tester.pump();
+      // Nothing to go back to — the platform back icon is absent, so the menu is the only way out.
+      expect(find.byType(BackButton), findsNothing);
+      expect(find.byKey(const Key('accountMenu')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('accountMenu')));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('All stores'), findsOneWidget);
+      expect(find.text('Log out'), findsOneWidget);
+
+      await tester.tap(find.text('All stores'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(seconds: 1));
+      expect(Get.currentRoute, Routes.sellerStores);
+      expect(find.text('stores-screen'), findsOneWidget);
+    });
+  });
 
   group('addEmployee', () {
     testWidgets('rejects an incomplete form without calling the repository', (tester) async {

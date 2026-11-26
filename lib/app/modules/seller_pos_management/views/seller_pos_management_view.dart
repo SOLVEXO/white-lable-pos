@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
 import 'package:solvexo_pos/app/components/custom_confirm_dialog.dart';
 import 'package:solvexo_pos/app/data/models/common_models/store_model.dart';
+import 'package:solvexo_pos/app/data/repositories/auth_repository.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_employee_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_session_model.dart';
 import 'package:solvexo_pos/app/modules/pos_plan/views/plan_expiry_banner.dart';
@@ -12,7 +13,9 @@ import 'package:solvexo_pos/app/modules/seller_pos_management/controllers/seller
 import 'package:solvexo_pos/app/modules/seller_pos_management/widgets/seller_pos_management_shimmer.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/core/design/design.dart';
+import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:solvexo_pos/utils/money.dart';
+import 'package:solvexo_pos/utils/unsynced_guard.dart';
 
 // ── Responsive breakpoints ────────────────────────────────────────────────────
 // This screen is used on phones as well as larger tablet / foldable / desktop
@@ -36,12 +39,13 @@ class SellerPosManagementView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // This screen is always reached via Get.offAllNamed (from the store
-    // picker or right after onboarding creates a store); the app bar keeps
-    // the platform's default leading behaviour, as before.
+    // This screen is reached two ways: pushed from the store picker (a back stack exists, so the platform back icon
+    // shows) and as the first screen after a cold start (no back stack — nothing to go back
+    // to). The menu below covers both: it is the only way out to the store list or to sign out in the second case.
     return Obx(
       () => AppPage(
         title: c.storeName.value.isEmpty ? 'POS Management' : c.storeName.value,
+        actions: AppPreferences.cachedDeviceMode ? null : const [_AccountMenu()],
         maxWidth: _Bp.maxContent,
         body: Obx(() {
           if (c.isLoading.value) {
@@ -89,6 +93,67 @@ class SellerPosManagementView extends StatelessWidget {
           );
         }),
       ),
+    );
+  }
+}
+
+enum _AccountAction { stores, logout }
+
+/// Owner-only overflow menu: back to the store list, or sign out. Hidden on a registered till (shared device), where
+/// leaving the store is the till's own lock / owner-gate flow, not a sign-out.
+class _AccountMenu extends StatelessWidget {
+  const _AccountMenu();
+
+  Future<void> _onSelected(BuildContext context, _AccountAction a) async {
+    switch (a) {
+      case _AccountAction.stores:
+        Get.offAllNamed(Routes.sellerStores);
+      case _AccountAction.logout:
+        final ok = await AppDialog.confirm(
+          context,
+          title: 'Logout',
+          message: 'Are you sure you want to logout?',
+          confirmLabel: 'Logout',
+          destructive: true,
+        );
+        if (!ok) return;
+        // Sales still on this device are the only copy of that money — never sign out over them.
+        if (await UnsyncedGuard.blockIfUnsynced(action: 'sign out')) return;
+        await AuthRepository().logout();
+        Get.offAllNamed(Routes.posLogin);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return PopupMenuButton<_AccountAction>(
+      key: const Key('accountMenu'),
+      tooltip: 'Account',
+      icon: Icon(Icons.more_vert_rounded, color: p.textPrimary),
+      onSelected: (a) => _onSelected(context, a),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: _AccountAction.stores,
+          child: Row(
+            children: [
+              Icon(Icons.storefront_outlined, size: IconSizes.md, color: p.textSecondary),
+              const SizedBox(width: Space.s3),
+              const Text('All stores'),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: _AccountAction.logout,
+          child: Row(
+            children: [
+              Icon(Icons.logout_rounded, size: IconSizes.md, color: p.danger),
+              const SizedBox(width: Space.s3),
+              Text('Log out', style: context.type.body.copyWith(color: p.danger)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
