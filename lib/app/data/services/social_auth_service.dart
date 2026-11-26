@@ -17,26 +17,36 @@ class SocialAuthService {
 
   /// Random nonce; Apple gets its SHA-256, the identity token then carries that hash so a stolen token can't be replayed.
   static String generateNonce([int length = 32]) {
-    const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-._';
+    const chars =
+        '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-._';
     final r = Random.secure();
     return List.generate(length, (_) => chars[r.nextInt(chars.length)]).join();
   }
 
-  static String sha256Of(String input) => sha256.convert(utf8.encode(input)).toString();
+  static String sha256Of(String input) =>
+      sha256.convert(utf8.encode(input)).toString();
 
   /// Returns null when the user cancels; throws on a real failure (the controller shows one plain message).
   Future<SocialLoginModel?> signInWithApple() async {
     final rawNonce = generateNonce();
     try {
       final credential = await SignInWithApple.getAppleIDCredential(
-        scopes: const [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
+        scopes: const [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
         nonce: sha256Of(rawNonce),
       );
       final token = credential.identityToken;
       final id = credential.userIdentifier;
-      if (token == null || id == null) throw StateError('Apple returned no identity token');
+      if (token == null || id == null) {
+        throw StateError('Apple returned no identity token');
+      }
       // Name/email are only supplied on the FIRST authorisation; the backend reads the verified email from the token itself.
-      final name = [credential.givenName, credential.familyName].whereType<String>().where((e) => e.isNotEmpty).join(' ');
+      final name = [
+        credential.givenName,
+        credential.familyName,
+      ].whereType<String>().where((e) => e.isNotEmpty).join(' ');
       return SocialLoginModel(
         authProvider: 'apple',
         socialId: id,
@@ -61,7 +71,8 @@ class SocialAuthService {
       // needed so GoogleSignInAccount.authentication returns an idToken whose
       // audience the server accepts.
       await _googleSignIn.initialize(
-        serverClientId: '707145385701-quuhmj7p5tgvr1jjuuqgb0h0t2r7rqk2.apps.googleusercontent.com',
+        serverClientId:
+            '707145385701-quuhmj7p5tgvr1jjuuqgb0h0t2r7rqk2.apps.googleusercontent.com',
       );
 
       final GoogleSignInAccount account = await _googleSignIn.authenticate();
@@ -75,9 +86,13 @@ class SocialAuthService {
         image: account.photoUrl,
         token: auth.idToken,
       );
-    } catch (e) {
-      debugPrint('❌ Google Sign In error: $e');
-      return null;
+    } on GoogleSignInException catch (e) {
+      // Only a deliberate cancel is silent. Anything else (e.g. clientConfigurationError when the installed build's
+      // signing certificate isn't registered for this package) must reach the controller and show a message —
+      // returning null here made real failures look like "the user cancelled" and nothing was shown.
+      debugPrint('❌ Google Sign In error: ${e.code} ${e.description}');
+      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      rethrow;
     }
   }
 
