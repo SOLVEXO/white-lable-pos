@@ -324,6 +324,9 @@ The closed-testing app talks to production, which still runs the G5.1 backend (`
 - Store description and screenshots must not mention "sign up" or "create your store" in the app. Say "for existing Solvexo store owners".
 - Reviewer notes: give a ready account with a store (see b.6, reviewer demo store). An account without a store cannot get past sign-in, by design.
 
+### b.9 Owner access for Google sign-in accounts (G6.7)
+Owners who sign in with Google/Apple have no password, so the owner unlock could never work for them. The unlock prompt now offers only the methods the account has (password, "Continue with Google", Apple behind `APPLE_SIGN_IN_ENABLED`). **Needs backend release #2 on production:** the backend feature `owner-reauth-google` (listed by `GET /api/pos/capabilities`) and the new `used_reauth_tokens` collection (indexes must exist). Against today's production (`c889af0`/hotfix) a Google-only owner sees "Owner access with Google needs the latest server version…" (no crash, no endless prompt); password owners work as today. API details: `G6_7_OWNER_REAUTH_API.md`. Post-deploy check: `GET /api/pos/capabilities` contains `owner-reauth-google`; a Google-only owner unlocks on a till; the same ID token used twice fails; a `pos_audit_logs` row `owner_unlock_success` appears.
+
 ## c. Production data steps: order and timing
 
 The commands, checks and rollbacks for each step are in `G1B_RUNBOOK.md` (section numbers below). Nothing here has been run on production yet (deploy log, 2026-11-12).

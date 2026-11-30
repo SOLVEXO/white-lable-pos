@@ -1,4 +1,5 @@
 import 'package:solvexo_pos/app/data/models/common_models/auth_response_model.dart';
+import 'package:solvexo_pos/app/data/services/owner_reauth.dart';
 import 'package:solvexo_pos/app/data/models/common_models/social_login_model.dart';
 import 'package:solvexo_pos/app/network/api_constaints.dart';
 import 'package:solvexo_pos/app/network/base_client.dart';
@@ -171,10 +172,14 @@ class AuthRepository {
       );
 
       final challenge = challengeFrom(response.data);
-      if (challenge != null) throw TwoFactorRequiredException(challenge);
+      if (challenge != null) {
+        await AppPreferences.setSignInMethod('password');
+        throw TwoFactorRequiredException(challenge);
+      }
 
       if (response.data['success'] == true) {
         final auth = AuthResponseModel.fromJson(response.data);
+        await AppPreferences.setSignInMethod('password');
         await _persistAuth(auth);
         return auth;
       }
@@ -232,7 +237,10 @@ class AuthRepository {
       );
 
       final challenge = challengeFrom(response.data);
-      if (challenge != null) throw TwoFactorRequiredException(challenge);
+      if (challenge != null) {
+        await AppPreferences.setSignInMethod(dto.authProvider);
+        throw TwoFactorRequiredException(challenge);
+      }
 
       if (response.data['success'] == true) {
         // A server that predates login-only mode creates the account on first sign-in and says so. This app never signs
@@ -242,6 +250,7 @@ class AuthRepository {
           throw SignInFailure.accountNotFound;
         }
         final auth = AuthResponseModel.fromJson(response.data);
+        await AppPreferences.setSignInMethod(dto.authProvider);
         await _persistAuth(auth);
         if ((dto.image ?? '').isNotEmpty) {
           await AppPreferences.saveProfileImage(dto.image!);
@@ -316,5 +325,59 @@ class AuthRepository {
       email: auth.user.email,
       role: 'seller',
     );
+    await AppPreferences.setOwnerReauthMethods(auth.reauthMethods);
+  }
+
+  /// G6.7: owner unlock with a FRESH Google/Apple ID token instead of the password — the same endpoint the password goes to, answered with the same
+  /// owner session (or the same two-factor challenge). Persists nothing; the JWT goes into the in-memory [OwnerSession] by the caller.
+  /// Never throws for a server/network answer: the outcome says what happened ([OwnerReauthProblem]).
+  Future<OwnerReauthResult> verifyOwnerProvider({
+    required SocialLoginModel credential,
+    required String storeId,
+    String? deviceId,
+  }) async {
+    try {
+      final response = await _baseClient.post(
+        ApiConstants.login,
+        data: {
+          'authProvider': credential.authProvider,
+          'token': credential.token,
+          'ownerStoreId': storeId,
+          'role': 'seller',
+          if (deviceId != null && deviceId.isNotEmpty) 'deviceId': deviceId,
+        },
+        requiresAuth: false,
+      );
+      final challenge = challengeFrom(response.data);
+      if (challenge != null) return OwnerReauthResult.challenge(challenge);
+      if (response.data['success'] == true) {
+        return OwnerReauthResult.session(AuthResponseModel.fromJson(response.data).token.accessToken);
+      }
+      return const OwnerReauthResult.failed(OwnerReauthProblem.other);
+    } on DioException catch (e) {
+      final offline = e.response == null;
+      return OwnerReauthResult.failed(
+        offline ? OwnerReauthProblem.network : OwnerReauth.classify(e.response?.statusCode, e.response?.data),
+      );
+    } catch (e) {
+      debugPrint('❌ verifyOwnerProvider: ${e.runtimeType}');
+      return const OwnerReauthResult.failed(OwnerReauthProblem.other);
+    }
+  }
+
+  /// G6.7: asks the server (device token) how the owner of this till's store can unlock owner access. Null when it cannot say (offline, or a server
+  /// that predates the field). Caches a definite answer.
+  Future<List<String>?> refreshOwnerReauthMethods() async {
+    try {
+      final response = await _baseClient.get(ApiConstants.posDeviceMe, requiresAuth: true);
+      final d = response.data is Map ? (response.data as Map)['data'] : null;
+      final m = d is Map ? d['ownerReauthMethods'] : null;
+      if (m is! List) return null;
+      final list = [for (final x in m) '$x'];
+      await AppPreferences.setOwnerReauthMethods(list);
+      return list;
+    } catch (_) {
+      return null;
+    }
   }
 }

@@ -149,6 +149,36 @@ class AppPreferences {
     await prefs.setString(_userRoleKey, role);
   }
 
+  // ── G6.7: how the owner can unlock owner access ───────────────────────────────────────────────────────────
+  static const String _ownerReauthMethodsKey = 'owner_reauth_methods';
+  static const String _signInMethodKey = 'sign_in_method';
+
+  /// What the server said at sign-in (`password` / `google` / `apple`); null clears it (a server that does not send the field).
+  static Future<void> setOwnerReauthMethods(List<String>? methods) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (methods == null) {
+      await prefs.remove(_ownerReauthMethodsKey);
+    } else {
+      await prefs.setStringList(_ownerReauthMethodsKey, methods);
+    }
+  }
+
+  static Future<List<String>?> getOwnerReauthMethods() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getStringList(_ownerReauthMethodsKey);
+  }
+
+  /// How this owner signed in on this device; the fallback when the server does not list [getOwnerReauthMethods].
+  static Future<void> setSignInMethod(String method) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_signInMethodKey, method);
+  }
+
+  static Future<String?> getSignInMethod() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_signInMethodKey);
+  }
+
   // Get user ID
   static Future<String?> getUserId() async {
     final prefs = await SharedPreferences.getInstance();
