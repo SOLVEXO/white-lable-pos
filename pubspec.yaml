@@ -2,7 +2,7 @@ name: solvexo_pos
 description: "Solvexo POS — standalone point-of-sale app for sellers."
 publish_to: 'none'
 
-version: 1.0.3+106
+version: 1.0.3+109
 
 environment:
   sdk: ^3.9.2
@@ -89,29 +89,23 @@ dev_dependencies:
   flutter_native_splash: ^2.4.6
   sqflite_common_ffi: ^2.3.7+1
 
-# Icons + native splash are generated from ONE source: assets/icon/app_icon.png (1024x1024, opaque, full-bleed).
-# To rebrand: replace assets/icon/app_icon.png (and app_icon_foreground.png for the Android adaptive icon), then run
-#   dart run flutter_launcher_icons && dart run flutter_native_splash:create
-flutter_launcher_icons:
-  android: true
-  ios: true
-  image_path: "assets/icon/app_icon.png"
-  remove_alpha_ios: true       # App Store icons must have no transparency
-  min_sdk_android: 24
-  adaptive_icon_background: "#F06839"
-  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+# App icons are the FINAL Solvexo POS brand set (Solvexo_POS_icon_FINAL), placed as-is (only down-scaled, never edited):
+#   assets/icon/app_icon.png (1024 opaque) -> iOS; app_icon_foreground.png (432) -> Android adaptive foreground.
+# Android/iOS launcher icons are hand-placed, so flutter_launcher_icons is intentionally NOT configured
+# (it would regenerate the adaptive icon with the wrong inset/background). The native splash is still generated:
+#   dart run flutter_native_splash:create
 
 flutter_native_splash:
-  # Always dark ink (#0B1020) with the logo tile: identical to the Flutter splash's first frame
+  # Always dark ink (#140E0D) with the logo tile: identical to the Flutter splash's first frame
   # (lib/app/modules/splash_screen), so there is no flash and no colour jump on hand-off.
   # splash_logo.png is a 480px tile (treated as @4x => 120 logical px); the Android 12 variant
   # is a 960px canvas with the tile drawn at 400px (=> 120dp inside the 288dp icon area).
-  color: "#0B1020"
+  color: "#140E0D"
   image: assets/icon/splash_logo.png
   android_12:
-    color: "#0B1020"
+    color: "#140E0D"
     image: assets/icon/splash_logo_android12.png
-    icon_background_color: "#0B1020"
+    icon_background_color: "#140E0D"
   fullscreen: false
 
 flutter:

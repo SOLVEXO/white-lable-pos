@@ -7,7 +7,7 @@ import 'package:solvexo_pos/config/app_brand.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
 /// Always dark ink, whatever the app theme. Frame 0 is the native splash, pixel
-/// for pixel: #0B1020 and the 120-logical-px logo tile dead centre (the same PNG
+/// for pixel: #140E0D and the 120-logical-px logo tile dead centre (the same PNG
 /// the native splash uses). From there: an accent ring traces the tile, a soft
 /// glow breathes behind it, the wordmark rises in, and a receipt-ticker line
 /// runs underneath. 1.0 s (about 1.45 s to the next screen on a simulator, debug build). Reduced motion: wordmark fade only.

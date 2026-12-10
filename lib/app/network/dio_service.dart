@@ -1,4 +1,5 @@
 import 'package:solvexo_pos/app/data/services/owner_session.dart';
+import 'package:solvexo_pos/app/network/api_constaints.dart';
 import 'package:solvexo_pos/config/telemetry.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:solvexo_pos/utils/util.dart';
@@ -22,9 +23,59 @@ class DioService {
 
   /// Which credential a request carries: an owner-only route uses the (short-lived, in-memory) owner session when there
   /// is one, everything else the stored access token — the device token once the terminal is registered.
-  static String? tokenFor(String method, String path, String? storedToken, {bool deviceMode = false}) {
-    if (deviceMode && OwnerRoutes.requiresOwner(method, path)) return OwnerSession.token ?? storedToken;
+  static String? tokenFor(
+    String method,
+    String path,
+    String? storedToken, {
+    bool deviceMode = false,
+  }) {
+    if (deviceMode && OwnerRoutes.requiresOwner(method, path))
+      return OwnerSession.token ?? storedToken;
     return storedToken;
+  }
+
+  static Future<bool>? _refreshing;
+
+  /// Silently renews the owner's access token from the stored refresh token (one call shared by every request that
+  /// 401s at the same time). Returns false when there is nothing to refresh with or the server refuses it.
+  static Future<bool> _refreshAccessToken() {
+    return _refreshing ??= () async {
+      try {
+        final refresh = await AppPreferences.getRefreshToken();
+        if (refresh == null || refresh.isEmpty) return false;
+        final res =
+            await Dio(
+              BaseOptions(
+                connectTimeout: const Duration(seconds: 20),
+                receiveTimeout: const Duration(seconds: 20),
+                headers: {
+                  'Accept': 'application/json',
+                  'X-Solvexo-Client': 'pos',
+                },
+              ),
+            ).post(
+              '${ApiConstants.apiPrefix}/auth/refresh',
+              data: {'refreshToken': refresh},
+            );
+        final token = (res.data is Map ? res.data['data'] : null)?['token'];
+        final access = token is Map ? token['accessToken'] as String? : null;
+        final newRefresh = token is Map
+            ? token['refreshToken'] as String?
+            : null;
+        if (access == null || access.isEmpty) return false;
+        await AppPreferences.setTokens(
+          accessToken: access,
+          refreshToken: (newRefresh == null || newRefresh.isEmpty)
+              ? refresh
+              : newRefresh,
+        );
+        return true;
+      } catch (_) {
+        return false;
+      } finally {
+        Future.microtask(() => _refreshing = null);
+      }
+    }();
   }
 
   static Future<Dio> getDio({Map<String, dynamic>? headers}) async {
@@ -59,6 +110,11 @@ class DioService {
             if (token != null && token.isNotEmpty) {
               options.headers['Authorization'] = 'Bearer $token';
             }
+            // Sliding owner session: every owner-screen request keeps it alive while the owner is working.
+            if (AppPreferences.cachedDeviceMode &&
+                OwnerRoutes.requiresOwner(options.method, options.path)) {
+              OwnerSession.touch();
+            }
           }
 
           // ✅ Let Dio manage Content-Type — only log, never override here.
@@ -78,14 +134,22 @@ class DioService {
           // like login/register just means "wrong credentials" and must be
           // returned to the caller normally, not treated as a session drop.
           final status = e.response?.statusCode;
-          if (status == null || status >= 500) Telemetry.recordHttp(e.requestOptions.method, e.requestOptions.path, status);
+          if (status == null || status >= 500)
+            Telemetry.recordHttp(
+              e.requestOptions.method,
+              e.requestOptions.path,
+              status,
+            );
           final requiresAuth = e.requestOptions.extra['requiresAuth'] ?? false;
           final body = e.response?.data;
-          if (e.response?.statusCode == 403 && body is Map && body['code'] == 'POS_LEGACY_AUTH_DISABLED') {
+          if (e.response?.statusCode == 403 &&
+              body is Map &&
+              body['code'] == 'POS_LEGACY_AUTH_DISABLED') {
             onLegacyAuthDisabled?.call();
           }
           // (Only a request that actually carried a credential can mean "your credential is bad".)
-          final sentCredential = e.requestOptions.headers['Authorization'] != null;
+          final sentCredential =
+              e.requestOptions.headers['Authorization'] != null;
           if (e.response?.statusCode == 401 && requiresAuth && sentCredential) {
             final data = e.response?.data;
             final code = data is Map ? data['code'] as String? : null;
@@ -94,6 +158,19 @@ class DioService {
               await AppPreferences.clearDeviceCredentials();
               OwnerSession.end();
               onDeviceRevoked?.call(code!);
+            } else if (!AppPreferences.cachedDeviceMode &&
+                e.requestOptions.extra['authRetried'] != true &&
+                await _refreshAccessToken()) {
+              // Access token expired but the refresh token is good: renew silently and replay the request once.
+              final req = e.requestOptions;
+              req.extra['authRetried'] = true;
+              req.headers['Authorization'] =
+                  'Bearer ${await AppPreferences.getAccessTokenAsync()}';
+              try {
+                return handler.resolve(await dio.fetch(req));
+              } on DioException catch (retryError) {
+                return handler.next(retryError);
+              }
             } else if (AppPreferences.cachedDeviceMode) {
               // A 401 from the owner's short-lived session (expired) — not a reason to sign the whole device out.
               OwnerSession.end();

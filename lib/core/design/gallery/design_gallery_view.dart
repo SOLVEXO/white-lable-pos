@@ -352,7 +352,7 @@ class _PaneState extends State<_Pane> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           option(
-            '(a) #DC7758 + dark ink',
+            '(a) #E2684F + dark ink',
             'brand coral, 5.8:1',
             AppButtonVariant.primaryBright,
             p.accent,
@@ -361,7 +361,7 @@ class _PaneState extends State<_Pane> {
           Space.gap3,
           option(
             '(b) accentFill + white (default)',
-            '#B4553A, 4.9:1',
+            '#C4442F, 4.9:1',
             AppButtonVariant.primary,
             p.accentFill,
             p.onAccentFill,

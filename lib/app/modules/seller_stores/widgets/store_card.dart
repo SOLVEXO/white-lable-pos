@@ -87,7 +87,7 @@ class StoreCard extends StatelessWidget {
                 const SizedBox(width: Space.s5),
                 _StatItem(
                   icon: Icons.trending_up_rounded,
-                  value: Money.format(store.totalSales),
+                  value: Money.format(store.totalSales, currency: store.baseCurrency), // each store's own currency
                   label: 'Sales',
                 ),
                 const Spacer(),

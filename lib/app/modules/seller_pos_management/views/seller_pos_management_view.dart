@@ -45,7 +45,9 @@ class SellerPosManagementView extends StatelessWidget {
     return Obx(
       () => AppPage(
         title: c.storeName.value.isEmpty ? 'POS Management' : c.storeName.value,
-        actions: AppPreferences.cachedDeviceMode ? null : const [_AccountMenu()],
+        actions: AppPreferences.cachedDeviceMode
+            ? null
+            : const [_AccountMenu()],
         maxWidth: _Bp.maxContent,
         body: Obx(() {
           if (c.isLoading.value) {
@@ -64,7 +66,10 @@ class SellerPosManagementView extends StatelessWidget {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(hPad, Space.s4, hPad, Space.s8),
                   children: [
-                    PlanExpiryBanner(status: c.planStatus.value, onTap: () => Get.toNamed(Routes.posPlanStatus)),
+                    PlanExpiryBanner(
+                      status: c.planStatus.value,
+                      onTap: () => Get.toNamed(Routes.posPlanStatus),
+                    ),
                     _OpenPosHeroCard(c: c, isWide: isTablet),
                     const SizedBox(height: Space.s4),
                     _StatsRow(c: c, isWide: isTablet),
@@ -74,7 +79,7 @@ class SellerPosManagementView extends StatelessWidget {
                     _ResponsiveSectionGrid(
                       isDesktop: isDesktop,
                       children: [
-                        _EmployeesSection(c: c),
+                        _ShiftsSection(c: c),
                         _RegistersSection(c: c),
                       ],
                     ),
@@ -82,7 +87,7 @@ class SellerPosManagementView extends StatelessWidget {
                     _ResponsiveSectionGrid(
                       isDesktop: isDesktop,
                       children: [
-                        _ShiftsSection(c: c),
+                        _EmployeesSection(c: c),
                         _SessionsSection(c: c),
                       ],
                     ),
@@ -137,7 +142,11 @@ class _AccountMenu extends StatelessWidget {
           value: _AccountAction.stores,
           child: Row(
             children: [
-              Icon(Icons.storefront_outlined, size: IconSizes.md, color: p.textSecondary),
+              Icon(
+                Icons.storefront_outlined,
+                size: IconSizes.md,
+                color: p.textSecondary,
+              ),
               const SizedBox(width: Space.s3),
               const Text('All stores'),
             ],
@@ -149,7 +158,10 @@ class _AccountMenu extends StatelessWidget {
             children: [
               Icon(Icons.logout_rounded, size: IconSizes.md, color: p.danger),
               const SizedBox(width: Space.s3),
-              Text('Log out', style: context.type.body.copyWith(color: p.danger)),
+              Text(
+                'Log out',
+                style: context.type.body.copyWith(color: p.danger),
+              ),
             ],
           ),
         ),
@@ -172,7 +184,11 @@ class _ResponsiveSectionGrid extends StatelessWidget {
     if (!isDesktop) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [children[0], const SizedBox(height: Space.s5), children[1]],
+        children: [
+          children[0],
+          const SizedBox(height: Space.s5),
+          children[1],
+        ],
       );
     }
     return Row(
@@ -202,13 +218,20 @@ class _OpenPosHeroCard extends StatelessWidget {
       final icon = Container(
         padding: const EdgeInsets.all(Space.s3),
         decoration: BoxDecoration(color: p.accentSoft, borderRadius: Radii.rMd),
-        child: Icon(Icons.point_of_sale_rounded, color: p.accentFg, size: IconSizes.lg),
+        child: Icon(
+          Icons.point_of_sale_rounded,
+          color: p.accentFg,
+          size: IconSizes.lg,
+        ),
       );
       final texts = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Open POS Terminal', style: t.title.copyWith(color: p.textPrimary)),
+          Text(
+            'Open POS Terminal',
+            style: t.title.copyWith(color: p.textPrimary),
+          ),
           const SizedBox(height: Space.s1),
           Text(
             'Start a new sales session on this device',
@@ -284,7 +307,13 @@ class _StatsRow extends StatelessWidget {
       if (large) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [employees, const SizedBox(height: Space.s2), registers, const SizedBox(height: Space.s2), sales],
+          children: [
+            employees,
+            const SizedBox(height: Space.s2),
+            registers,
+            const SizedBox(height: Space.s2),
+            sales,
+          ],
         );
       }
       if (isWide) {
@@ -349,7 +378,11 @@ class _ReportsLinksRow extends StatelessWidget {
         children: [
           for (var i = 0; i < links.length; i++) ...[
             if (i > 0) const SizedBox(height: Space.s2),
-            AppListRow(icon: links[i].icon, title: links[i].label, onTap: links[i].onTap),
+            AppListRow(
+              icon: links[i].icon,
+              title: links[i].label,
+              onTap: links[i].onTap,
+            ),
           ],
         ],
       );
@@ -382,7 +415,10 @@ class _LinkChip extends StatelessWidget {
       onTap: onTap,
       semanticLabel: label,
       radius: Radii.rMd,
-      padding: const EdgeInsets.symmetric(vertical: Space.s3, horizontal: Space.s2),
+      padding: const EdgeInsets.symmetric(
+        vertical: Space.s3,
+        horizontal: Space.s2,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Space.minTouch - Space.s3),
         child: Column(
@@ -426,7 +462,12 @@ class _ManageRow extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s2, Space.s2),
+      padding: const EdgeInsets.fromLTRB(
+        Space.s4,
+        Space.s2,
+        Space.s2,
+        Space.s2,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Space.minTouch),
         child: Row(
@@ -443,16 +484,25 @@ class _ManageRow extends StatelessWidget {
                     runSpacing: Space.s1,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(title, style: t.subtitle.copyWith(color: p.textPrimary)),
+                      Text(
+                        title,
+                        style: t.subtitle.copyWith(color: p.textPrimary),
+                      ),
                       ?titleBadge,
                     ],
                   ),
                   if (subtitle != null)
-                    Text(subtitle!, style: t.bodySmall.copyWith(color: p.textSecondary)),
+                    Text(
+                      subtitle!,
+                      style: t.bodySmall.copyWith(color: p.textSecondary),
+                    ),
                 ],
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: Space.s2), trailing!],
+            if (trailing != null) ...[
+              const SizedBox(width: Space.s2),
+              trailing!,
+            ],
           ],
         ),
       ),
@@ -472,8 +522,15 @@ class _IconTile extends StatelessWidget {
     return Container(
       width: 40,
       height: 40,
-      decoration: BoxDecoration(color: muted ? p.fill : p.accentSoft, borderRadius: Radii.rMd),
-      child: Icon(icon, size: IconSizes.md, color: muted ? p.textSecondary : p.accentFg),
+      decoration: BoxDecoration(
+        color: muted ? p.fill : p.accentSoft,
+        borderRadius: Radii.rMd,
+      ),
+      child: Icon(
+        icon,
+        size: IconSizes.md,
+        color: muted ? p.textSecondary : p.accentFg,
+      ),
     );
   }
 }
@@ -512,7 +569,11 @@ class _RowMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return PopupMenuButton<String>(
-      icon: Icon(Icons.more_vert_rounded, color: p.textSecondary, size: IconSizes.sm),
+      icon: Icon(
+        Icons.more_vert_rounded,
+        color: p.textSecondary,
+        size: IconSizes.sm,
+      ),
       color: p.surface,
       shape: RoundedRectangleBorder(borderRadius: Radii.rMd),
       onSelected: onSelected,
@@ -522,7 +583,9 @@ class _RowMenu extends StatelessWidget {
             value: value,
             child: Text(
               label,
-              style: context.type.body.copyWith(color: danger ? p.dangerFg : p.textPrimary),
+              style: context.type.body.copyWith(
+                color: danger ? p.dangerFg : p.textPrimary,
+              ),
             ),
           ),
       ],
@@ -600,7 +663,10 @@ class _EmployeeTile extends StatelessWidget {
         leading: CircleAvatar(
           radius: 20,
           backgroundColor: p.accentSoft,
-          child: Text(emp.initials, style: context.type.label.copyWith(color: p.accentFg)),
+          child: Text(
+            emp.initials,
+            style: context.type.label.copyWith(color: p.accentFg),
+          ),
         ),
         title: emp.name,
         subtitle: '${emp.role.capitalizeFirst ?? emp.role}  ·  ${emp.email}',
@@ -631,7 +697,10 @@ class _EmployeeTile extends StatelessWidget {
   }
 
   void _showEditEmployeeSheet(BuildContext context, PosEmployeeModel emp) {
-    AppBottomSheet.showGet(_EditEmployeeSheet(c: c, emp: emp), title: 'Edit Employee');
+    AppBottomSheet.showGet(
+      _EditEmployeeSheet(c: c, emp: emp),
+      title: 'Edit Employee',
+    );
   }
 
   void _showResetPinDialog(BuildContext context, PosEmployeeModel emp) {
@@ -715,7 +784,10 @@ class _AddEmployeeSheet extends StatelessWidget {
             initialValue: c.empRole.value,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Role'),
-            icon: Icon(Icons.keyboard_arrow_down_rounded, color: p.textSecondary),
+            icon: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: p.textSecondary,
+            ),
             dropdownColor: p.surface,
             onChanged: (v) {
               if (v != null) c.empRole.value = v;
@@ -724,7 +796,10 @@ class _AddEmployeeSheet extends StatelessWidget {
                 .map(
                   (r) => DropdownMenuItem(
                     value: r,
-                    child: Text(r.capitalizeFirst ?? r, style: t.body.copyWith(color: p.textPrimary)),
+                    child: Text(
+                      r.capitalizeFirst ?? r,
+                      style: t.body.copyWith(color: p.textPrimary),
+                    ),
                   ),
                 )
                 .toList(),
@@ -737,10 +812,18 @@ class _AddEmployeeSheet extends StatelessWidget {
               : Padding(
                   padding: const EdgeInsets.only(top: Space.s3),
                   child: DropdownButtonFormField<String>(
-                    initialValue: c.empShiftId.value.isNotEmpty ? c.empShiftId.value : null,
-                    hint: Text('Assign Shift (optional)', style: t.body.copyWith(color: p.textMuted)),
+                    initialValue: c.empShiftId.value.isNotEmpty
+                        ? c.empShiftId.value
+                        : null,
+                    hint: Text(
+                      'Assign Shift (optional)',
+                      style: t.body.copyWith(color: p.textMuted),
+                    ),
                     isExpanded: true,
-                    icon: Icon(Icons.keyboard_arrow_down_rounded, color: p.textSecondary),
+                    icon: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: p.textSecondary,
+                    ),
                     dropdownColor: p.surface,
                     onChanged: (v) {
                       if (v != null) c.empShiftId.value = v;
@@ -749,7 +832,10 @@ class _AddEmployeeSheet extends StatelessWidget {
                         .map(
                           (s) => DropdownMenuItem(
                             value: s.id,
-                            child: Text(s.name, style: t.body.copyWith(color: p.textPrimary)),
+                            child: Text(
+                              s.name,
+                              style: t.body.copyWith(color: p.textPrimary),
+                            ),
                           ),
                         )
                         .toList(),
@@ -784,6 +870,10 @@ class _EditEmployeeSheetState extends State<_EditEmployeeSheet> {
     text: widget.emp.name,
   );
   late String _role = widget.emp.role;
+  late String? _shiftId =
+      widget.c.shifts.any((s) => widget.emp.shiftIds.contains(s.id))
+      ? widget.c.shifts.firstWhere((s) => widget.emp.shiftIds.contains(s.id)).id
+      : null;
   bool _saving = false;
 
   static const _roles = ['cashier', 'manager'];
@@ -821,11 +911,41 @@ class _EditEmployeeSheetState extends State<_EditEmployeeSheet> {
               .map(
                 (r) => DropdownMenuItem(
                   value: r,
-                  child: Text(r.capitalizeFirst ?? r, style: t.body.copyWith(color: p.textPrimary)),
+                  child: Text(
+                    r.capitalizeFirst ?? r,
+                    style: t.body.copyWith(color: p.textPrimary),
+                  ),
                 ),
               )
               .toList(),
         ),
+        if (widget.c.shifts.isNotEmpty) ...[
+          const SizedBox(height: Space.s3),
+          DropdownButtonFormField<String>(
+            initialValue: _shiftId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Shift'),
+            hint: Text('No shift', style: t.body.copyWith(color: p.textMuted)),
+            icon: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: p.textSecondary,
+            ),
+            dropdownColor: p.surface,
+            onChanged: (v) => setState(() => _shiftId = v),
+            items: widget.c.shifts
+                .map(
+                  (s) => DropdownMenuItem(
+                    value: s.id,
+                    child: Text(
+                      '${s.name} (${s.startTime} – ${s.endTime})',
+                      overflow: TextOverflow.ellipsis,
+                      style: t.body.copyWith(color: p.textPrimary),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
         const SizedBox(height: Space.s5),
         AppButton(
           label: 'Save Changes',
@@ -838,6 +958,9 @@ class _EditEmployeeSheetState extends State<_EditEmployeeSheet> {
                     widget.emp,
                     name: _nameCtrl.text.trim(),
                     role: _role,
+                    shiftIds: widget.c.shifts.isEmpty
+                        ? null
+                        : (_shiftId == null ? <String>[] : [_shiftId!]),
                   );
                   if (context.mounted) Navigator.pop(context);
                 },
@@ -938,10 +1061,8 @@ class _RegisterTile extends StatelessWidget {
       context,
       title: 'Rename Register',
       confirmLabel: 'Save',
-      contentBuilder: (_) => AppTextField(
-        label: 'Register Name',
-        controller: ctrl,
-      ),
+      contentBuilder: (_) =>
+          AppTextField(label: 'Register Name', controller: ctrl),
       onConfirm: () {
         final name = ctrl.text.trim();
         if (name.isNotEmpty) c.updateRegister(reg, name: name);
@@ -1199,13 +1320,21 @@ class _SessionsSection extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: Space.s3),
           child: Row(
             children: [
-              const Flexible(child: SectionHeader('Recent Sessions', padding: EdgeInsets.zero)),
+              const Flexible(
+                child: SectionHeader(
+                  'Recent Sessions',
+                  padding: EdgeInsets.zero,
+                ),
+              ),
               Obx(() {
                 final active = c.activeSessionCount;
                 if (active == 0) return const SizedBox.shrink();
                 return Padding(
                   padding: const EdgeInsets.only(left: Space.s2),
-                  child: StatusBadge('$active active', tone: StatusTone.success),
+                  child: StatusBadge(
+                    '$active active',
+                    tone: StatusTone.success,
+                  ),
                 );
               }),
             ],
@@ -1241,7 +1370,10 @@ class _SessionTile extends StatelessWidget {
     ).format(session.openedAt.toLocal());
 
     return _ManageRow(
-      leading: _IconTile(isOpen ? Icons.lock_open_rounded : Icons.lock_rounded, muted: !isOpen),
+      leading: _IconTile(
+        isOpen ? Icons.lock_open_rounded : Icons.lock_rounded,
+        muted: !isOpen,
+      ),
       title: 'Session',
       titleBadge: StatusBadge(
         isOpen ? 'Open' : 'Closed',
@@ -1286,7 +1418,10 @@ class _EmptyCard extends StatelessWidget {
           _IconTile(icon, muted: true),
           const SizedBox(width: Space.s3),
           Expanded(
-            child: Text(message, style: context.type.bodySmall.copyWith(color: p.textSecondary)),
+            child: Text(
+              message,
+              style: context.type.bodySmall.copyWith(color: p.textSecondary),
+            ),
           ),
         ],
       ),

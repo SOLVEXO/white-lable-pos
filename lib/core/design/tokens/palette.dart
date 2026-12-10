@@ -73,12 +73,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Accent usable as *text/icon* on [surface] (≥ 4.5:1 in both modes).
   final Color accentFg;
 
-  /// Label colour on an [accent] fill. White only reaches 3.08:1 on #DC7758,
-  /// so this is the brand ink (5.78:1).
+  /// Label colour on an [accent] fill. White only reaches 2.9:1 on #E2684F,
+  /// so this is the brand ink (5.0:1).
   final Color onAccent;
 
   /// Darker coral for the BACKGROUND of filled primary buttons, paired with
-  /// white [onAccentFill] labels (#B4553A → 4.88:1). [accent] stays #DC7758 for
+  /// white [onAccentFill] labels (#C4442F → 4.98:1). [accent] stays #E2684F for
   /// icons, highlights, selected states, focus rings and the splash.
   final Color accentFill;
   final Color onAccentFill;
@@ -119,33 +119,33 @@ class AppPalette extends ThemeExtension<AppPalette> {
   bool get isDark => brightness == Brightness.dark;
 
   // Brand coral from the Solvexo POS blueprint (design-tokens.json). Used for icons, highlights, selected states, focus
-  // rings and illustrations — NEVER as a text colour or a white-label button fill (white on it is only 3.08:1).
-  /// The native launch screen's colour (flutter_native_splash in pubspec, #0B1020): the Flutter splash's first frame must match it
+  // rings and illustrations — NEVER as a text colour or a white-label button fill (white on it is only 2.9:1).
+  /// The native launch screen's colour (flutter_native_splash in pubspec, #140E0D): the Flutter splash's first frame must match it
   /// pixel for pixel, in both modes, so it is a fixed constant rather than a light / dark token (G6.3).
-  static const Color nativeSplash = Color(0xFF0B1020);
+  static const Color nativeSplash = Color(0xFF140E0D);
 
-  static const Color _accent = Color(0xFFDC7758);
-  static const Color _accentLight = Color(0xFFF39072);
-  static const Color _ink = Color(0xFF15181D);
+  static const Color _accent = Color(0xFFE2684F);
+  static const Color _accentLight = Color(0xFFEE7A62);
+  static const Color _ink = Color(0xFF1A1514);
 
-  /// Dark mode keeps the blueprint's brand ink (#15181D) as its surface — the blueprint itself is light-only, so these dark
+  /// Dark mode keeps the blueprint's brand ink (#1A1514) as its surface — the blueprint itself is light-only, so these dark
   /// values are ours, re-based on the same warm-neutral ink instead of the earlier navy.
   static const AppPalette dark = AppPalette(
     brightness: Brightness.dark,
-    background: Color(0xFF0F1114),
+    background: Color(0xFF120D0C),
     surface: _ink,
-    surfaceRaised: Color(0xFF1D2127),
-    fill: Color(0xFF1D2127),
-    border: Color(0xFF2C313A),
+    surfaceRaised: Color(0xFF241D1B),
+    fill: Color(0xFF241D1B),
+    border: Color(0xFF352B28),
     textPrimary: Color(0xFFF4F1EE),
     textSecondary: Color(0xFFB9BEC6),
     textMuted: Color(0xFF9298A2),
     accent: _accent,
     accentStrong: _accentLight,
-    accentSoft: Color(0x24DC7758),
+    accentSoft: Color(0x24E2684F),
     accentFg: _accentLight,
     onAccent: _ink,
-    accentFill: Color(0xFFB4553A),
+    accentFill: Color(0xFFC4442F),
     onAccentFill: Color(0xFFFFFFFF),
     success: Color(0xFF20976B),
     successSoft: Color(0x2920976B),
@@ -160,9 +160,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     info: Color(0xFF5B82E8),
     infoSoft: Color(0x334D72DB),
     infoFg: Color(0xFF8FAEFF),
-    scrim: Color(0xB3080A0D),
-    heroStart: Color(0xFF2A2F37),
-    heroEnd: Color(0xFF1D2127),
+    scrim: Color(0xB3090605),
+    heroStart: Color(0xFF332A27),
+    heroEnd: Color(0xFF241D1B),
     onHero: Color(0xFFFFFFFF),
     onHeroMuted: Color(0xFFB9BEC6),
     qrLight: Color(0xFFFFFFFF),
@@ -177,17 +177,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     background: Color(0xFFF4F1EE),
     surface: Color(0xFFFFFFFF),
     surfaceRaised: Color(0xFFFFFFFF),
-    fill: Color(0xFFEDE9E4),
+    fill: Color(0xFFF0E8E3),
     border: Color(0xFFE8E9EC),
     textPrimary: _ink,
     textSecondary: Color(0xFF4B515A),
     textMuted: Color(0xFF5F666E),
     accent: _accent,
     accentStrong: _accentLight,
-    accentSoft: Color(0xFFFFF0EB),
-    accentFg: Color(0xFFA84B31),
+    accentSoft: Color(0xFFFFEFEA),
+    accentFg: Color(0xFFB83E2B),
     onAccent: _ink,
-    accentFill: Color(0xFFB4553A),
+    accentFill: Color(0xFFC4442F),
     onAccentFill: Color(0xFFFFFFFF),
     success: Color(0xFF20976B),
     successSoft: Color(0xFFE7F7F0),
@@ -202,8 +202,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     info: Color(0xFF4D72DB),
     infoSoft: Color(0xFFEDF2FF),
     infoFg: Color(0xFF3A5BC0),
-    scrim: Color(0x66101215),
-    heroStart: Color(0xFF252A31),
+    scrim: Color(0x66120C0B),
+    heroStart: Color(0xFF2C2421),
     heroEnd: _ink,
     onHero: Color(0xFFFFFFFF),
     onHeroMuted: Color(0xFFB9BEC6),

@@ -1,5 +1,6 @@
 import 'package:solvexo_pos/app/data/models/pos/store_location_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/store_locations_overview_model.dart';
+import 'package:solvexo_pos/app/data/repositories/seller_repository.dart';
 import 'package:solvexo_pos/app/data/repositories/store_locations_repository.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,10 @@ class SellerPosLocationsController extends GetxController {
   final StoreLocationsRepository _repo;
 
   String storeId = '';
+
+  /// This store's own currency (`Store.baseCurrency`); every branch's sales are in it, so the "all branches" total is one currency.
+  /// Null until loaded (or if the store has none) — amounts then fall back to the app's current currency.
+  final RxnString currency = RxnString();
 
   final RxBool isLoading = true.obs;
   final RxBool isSaving = false.obs;
@@ -45,6 +50,11 @@ class SellerPosLocationsController extends GetxController {
   /// Reload without toggling the full-screen loader (used by pull-to-refresh).
   Future<void> refreshData() async {
     if (storeId.isEmpty) return;
+    if (currency.value == null) {
+      try {
+        currency.value = (await SellerRepository().getStoreById(storeId))?.baseCurrency?.toUpperCase();
+      } catch (_) {}
+    }
     locations.assignAll(await _repo.getLocations(storeId));
     overview.value = await _repo.getOverview(storeId);
   }

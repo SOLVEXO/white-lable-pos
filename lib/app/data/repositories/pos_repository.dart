@@ -712,6 +712,7 @@ class PosRepository {
     String? from,
     String? to,
   }) async {
+    await ensureStoreCurrency(storeId);
     try {
       final res = await _client.get(
         ApiConstants.posSessionsHistory,
@@ -1058,6 +1059,7 @@ class PosRepository {
     required String storeId,
     String? sessionId,
   }) async {
+    await ensureStoreCurrency(storeId);
     try {
       final res = await _client.get(
         ApiConstants.posSalesHeld,
@@ -1573,7 +1575,18 @@ class PosRepository {
 
   // ── Reports ──────────────────────────────────────────────────────────────
 
+  /// Makes sure [Money] carries THIS store's currency before any amount is formatted. Screens that never load POS
+  /// settings themselves (dashboard, reports, session history, held sales) would otherwise render the `USD` default.
+  /// Once per store per app run; a failed lookup is retried next time.
+  static String? _moneyStoreId;
+  Future<void> ensureStoreCurrency(String storeId) async {
+    if (storeId.isEmpty || _moneyStoreId == storeId) return;
+    final s = await getPosSettings(storeId);
+    if (s != null) _moneyStoreId = storeId;
+  }
+
   Future<PosDailyReportModel?> getDailyReport(String storeId, {String? date, String? registerId}) async {
+    await ensureStoreCurrency(storeId);
     try {
       final res = await _client.get(
         ApiConstants.posReportsDaily,
@@ -1598,6 +1611,7 @@ class PosRepository {
   }
 
   Future<PosRangeReportModel?> getRangeReport(String storeId, {required String from, required String to}) async {
+    await ensureStoreCurrency(storeId);
     try {
       final res = await _client.get(
         ApiConstants.posReportsRange,

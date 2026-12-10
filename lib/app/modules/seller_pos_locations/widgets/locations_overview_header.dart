@@ -7,7 +7,9 @@ import 'package:solvexo_pos/utils/money.dart';
 /// (defaults to the last 30 days on the backend).
 class LocationsOverviewHeader extends StatelessWidget {
   final StoreLocationsOverviewModel overview;
-  const LocationsOverviewHeader({super.key, required this.overview});
+  /// The store's own currency code (all branches share it).
+  final String? currency;
+  const LocationsOverviewHeader({super.key, required this.overview, this.currency});
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +19,7 @@ class LocationsOverviewHeader extends StatelessWidget {
     final sales = _OverviewStat(
       label: 'Total Sales',
       value: AmountText(
-        Money.format(overview.combinedTotalSales),
+        Money.format(overview.combinedTotalSales, currency: currency),
         style: t.amountLg,
         color: p.textPrimary,
         animate: false,

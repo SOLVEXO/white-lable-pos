@@ -6,6 +6,7 @@ import 'package:solvexo_pos/app/data/repositories/account_repository.dart';
 import 'package:solvexo_pos/app/data/services/owner_session.dart';
 import 'package:solvexo_pos/app/data/services/pos_device_service.dart';
 import 'package:solvexo_pos/app/data/services/social_auth_service.dart';
+import 'package:solvexo_pos/config/app_env.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
@@ -131,7 +132,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
         AppTextField(key: const Key('deletePassword'), controller: _password, obscureText: true, onChanged: (_) => setState(() {}), label: 'Enter your owner password to confirm')
       else
         Text(
-          m.canUseApple ? 'You sign in with Apple, so you will confirm with Apple.' : m.canUseGoogle ? 'You sign in with Google, so you will confirm with Google.' : 'This account has no password and no supported sign-in on this device.',
+          m.canUseApple ? 'This account has no password. Delete it from your account settings on the web.' : m.canUseGoogle ? 'You sign in with Google, so you will confirm with Google.' : 'This account has no password and no supported sign-in on this device.',
           key: const Key('deleteNoPassword'),
           style: context.type.body.copyWith(color: p.textPrimary),
         ),
@@ -140,7 +141,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
     ];
   }
 
-  bool _canUse(String provider) => provider == 'apple' ? SocialAuthService.appleSupported : true;
+  bool _canUse(String provider) => provider == 'apple' ? (AppEnv.appleSignInEnabled && SocialAuthService.appleSupported) : true;
 
   List<Widget> _actions(BuildContext context) {
     final m = _methods;
@@ -171,7 +172,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
       if (!m.hasPassword && m.hasProvider && !_canUse(m.authProvider!))
         Padding(
           padding: const EdgeInsets.only(top: Space.s2),
-          child: Text('Apple sign-in is only available on iPhone/iPad. Use one, or delete your account from your account settings on the web.', style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
+          child: Text('This account cannot be confirmed from this app. Delete it from your account settings on the web.', style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
         ),
     ];
   }

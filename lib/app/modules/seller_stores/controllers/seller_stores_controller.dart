@@ -24,6 +24,9 @@ class SellerStore {
   final int productCount;
   final double totalSales;
 
+  /// The store's own currency (`Store.baseCurrency`); [totalSales] is in it.
+  final String? baseCurrency;
+
   /// Null until `PosSubscriptionRepository.getStatus` returns for this
   /// store (fetched separately, after the store list itself renders — see
   /// SellerStoresController._loadSubscriptionStatuses). Not to be confused
@@ -42,6 +45,7 @@ class SellerStore {
     this.status = '',
     this.productCount = 0,
     this.totalSales = 0,
+    this.baseCurrency,
     this.posSubscriptionStatus,
   });
 
@@ -58,6 +62,7 @@ class SellerStore {
     status: m.status,
     productCount: m.productCount,
     totalSales: m.totalSalesUSD,
+    baseCurrency: m.baseCurrency,
   );
 
   SellerStore copyWith({PosSubscriptionStatusValue? posSubscriptionStatus}) =>
@@ -73,6 +78,7 @@ class SellerStore {
         status: status,
         productCount: productCount,
         totalSales: totalSales,
+        baseCurrency: baseCurrency,
         posSubscriptionStatus:
             posSubscriptionStatus ?? this.posSubscriptionStatus,
       );

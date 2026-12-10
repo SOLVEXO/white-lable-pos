@@ -16,6 +16,7 @@ class PosPinLoginView extends StatelessWidget {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: Obx(() {
           if (c.isLoadingStore.value) return const _LoadingSkeleton();
@@ -44,68 +45,55 @@ class PosPinLoginView extends StatelessWidget {
                   ),
                 ),
               );
-              return SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.s6,
-                  vertical: Space.s6,
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: box.maxHeight - Space.s12,
-                  ),
-                  child: Center(
-                    child: wide
-                        ? ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 960),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    Expanded(
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          right: Space.s8,
-                                        ),
-                                        child: identity,
-                                      ),
-                                    ),
-                                    Container(
-                                      width: 1,
-                                      height: 420,
-                                      color: p.border,
-                                    ),
-                                    Expanded(
-                                      child: Padding(
-                                        padding: const EdgeInsets.only(
-                                          left: Space.s8,
-                                        ),
-                                        child: Center(child: pin),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: Space.s4),
-                                owner,
-                              ],
+              // No scrolling: the whole screen is scaled down to fit any
+              // viewport (phone, tablet, landscape). SafeArea above keeps it
+              // clear of the Android system bars.
+              final contentWidth = wide
+                  ? 960.0
+                  : (box.maxWidth - Space.s6 * 2).clamp(0.0, 420.0);
+              final content = wide
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: Space.s8),
+                                child: identity,
+                              ),
                             ),
-                          )
-                        : ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 420),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                identity,
-                                const SizedBox(height: Space.s8),
-                                pin,
-                                const SizedBox(height: Space.s4),
-                                owner,
-                              ],
+                            Container(width: 1, height: 420, color: p.border),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: Space.s8),
+                                child: Center(child: pin),
+                              ),
                             ),
-                          ),
+                          ],
+                        ),
+                        const SizedBox(height: Space.s4),
+                        owner,
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        identity,
+                        const SizedBox(height: Space.s8),
+                        pin,
+                        const SizedBox(height: Space.s4),
+                        owner,
+                      ],
+                    );
+              return Padding(
+                padding: const EdgeInsets.all(Space.s4),
+                child: SizedBox.expand(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.center,
+                    child: SizedBox(width: contentWidth, child: content),
                   ),
                 ),
               );

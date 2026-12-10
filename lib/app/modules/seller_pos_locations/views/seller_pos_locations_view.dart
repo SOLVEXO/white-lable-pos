@@ -46,7 +46,7 @@ class SellerPosLocationsView extends StatelessWidget {
             // Bottom room so the floating button never covers the last card.
             padding: const EdgeInsets.fromLTRB(Space.s4, Space.s4, Space.s4, Space.s16 + Space.s6),
             children: [
-              LocationsOverviewHeader(overview: controller.overview.value),
+              LocationsOverviewHeader(overview: controller.overview.value, currency: controller.currency.value),
               const SizedBox(height: Space.s5),
               ...controller.locations.map(
                 (location) => Padding(
@@ -54,6 +54,7 @@ class SellerPosLocationsView extends StatelessWidget {
                   child: LocationCard(
                     location: location,
                     stat: controller.statFor(location.id),
+                    currency: controller.currency.value,
                     onEdit: () => LocationFormSheet.show(context, controller, existing: location),
                     onArchive: () => _confirmArchive(context, location),
                   ),

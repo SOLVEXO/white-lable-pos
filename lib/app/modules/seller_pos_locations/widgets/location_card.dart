@@ -7,6 +7,7 @@ import 'package:solvexo_pos/utils/money.dart';
 class LocationCard extends StatelessWidget {
   final StoreLocationModel location;
   final LocationOverviewStat? stat;
+  final String? currency; // the store's own currency
   final VoidCallback onEdit;
   final VoidCallback onArchive;
 
@@ -14,6 +15,7 @@ class LocationCard extends StatelessWidget {
     super.key,
     required this.location,
     this.stat,
+    this.currency,
     required this.onEdit,
     required this.onArchive,
   });
@@ -88,7 +90,7 @@ class LocationCard extends StatelessWidget {
                     Icon(Icons.payments_outlined, size: IconSizes.xxs, color: p.successFg),
                     const SizedBox(width: Space.s1),
                     AmountText(
-                      Money.format(stat!.totalSales),
+                      Money.format(stat!.totalSales, currency: currency),
                       style: t.amountSm,
                       color: p.textPrimary,
                       animate: false,

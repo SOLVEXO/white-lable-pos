@@ -7,7 +7,7 @@ enum AppButtonVariant {
   /// Filled brand button: [AppPalette.accentFill] with a white label (≥ 4.5:1).
   primary,
 
-  /// Alternative fill: the brand coral #DC7758 with a dark-ink label (5.78:1).
+  /// Alternative fill: the brand coral #E2684F with a dark-ink label (5.78:1).
   /// Kept for the design-gallery comparison; not the default.
   primaryBright,
   secondary,

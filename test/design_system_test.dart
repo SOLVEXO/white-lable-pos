@@ -76,16 +76,16 @@ void main() {
       });
       test('$name: the secondary text colours the app really draws on the accent / danger fills', () {
         // the accent fill is the one place white text sits on coral; it must be the darker coral, never the brand coral
-        expect(p.accentFill, const Color(0xFFB4553A));
-        expect(p.accent, const Color(0xFFDC7758));
+        expect(p.accentFill, const Color(0xFFC4442F));
+        expect(p.accent, const Color(0xFFE2684F));
       });
     }
-    test('white would NOT pass on the brand coral (why filled buttons use #B4553A and icons use #DC7758)', () {
+    test('white would NOT pass on the brand coral (why filled buttons use #C4442F and icons use #E2684F)', () {
       expect(_contrast(Colors.white, AppPalette.light.accent), lessThan(4.5));
       expect(_contrast(Colors.white, AppPalette.light.accentFill), greaterThanOrEqualTo(4.5));
     });
     test('the blueprint\'s own semantic hues are NOT used as text (they fail on white) — only their darker "fg" shades are', () {
-      for (final c in [const Color(0xFF20976B), const Color(0xFFE8A22B), const Color(0xFFD94C5C), const Color(0xFF4D72DB), const Color(0xFFDC7758)]) {
+      for (final c in [const Color(0xFF20976B), const Color(0xFFE8A22B), const Color(0xFFD94C5C), const Color(0xFF4D72DB), const Color(0xFFE2684F)]) {
         expect(_contrast(c, Colors.white), lessThan(4.5), reason: '$c');
       }
     });

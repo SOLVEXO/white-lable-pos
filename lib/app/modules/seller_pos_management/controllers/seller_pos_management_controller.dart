@@ -95,6 +95,8 @@ class SellerPosManagementController extends GetxController {
       storeId.value = sid;
       if (sid.isEmpty) return;
 
+      await _posRepo.ensureStoreCurrency(sid); // amounts below must render in the store's currency, not the USD default
+
       final results = await Future.wait([
         _posRepo.getEmployees(sid),
         _sellerRepo.getStoreById(sid),

@@ -215,7 +215,7 @@ void main() {
         await AppPreferences.setHasSeenOnboarding(true);
         await pumpSplash(t);
         final scaffold = t.widget<Scaffold>(find.byType(Scaffold));
-        expect(scaffold.backgroundColor, const Color(0xFF0B1020));
+        expect(scaffold.backgroundColor, const Color(0xFF140E0D));
         final logo = find.byType(BrandLogo);
         expect(t.getSize(logo), const Size(120, 120));
         expect(t.getCenter(logo), t.getCenter(find.byType(Scaffold)));
@@ -695,22 +695,22 @@ void main() {
       );
       expect(
         RegExp(
-          r'^\s+color: "#0B1020"',
+          r'^\s+color: "#140E0D"',
           multiLine: true,
         ).allMatches(block).length,
         2,
         reason: 'main + android_12 background',
       );
-      expect(block, contains('icon_background_color: "#0B1020"'));
+      expect(block, contains('icon_background_color: "#140E0D"'));
       expect(block, isNot(contains('F06839')));
       // the in-app splash pins the native colour explicitly (the dark palette moved to the blueprint ink in G1a)
-      expect(SplashScreenView.nativeSplashInk, const Color(0xFF0B1020));
+      expect(SplashScreenView.nativeSplashInk, const Color(0xFF140E0D));
       // Generated Android 12 resources carry the same colour.
       for (final f in [
         'android/app/src/main/res/values-v31/styles.xml',
         'android/app/src/main/res/values-night-v31/styles.xml',
       ]) {
-        expect(File(f).readAsStringSync(), contains('#0B1020'));
+        expect(File(f).readAsStringSync(), contains('#140E0D'));
       }
     },
   );
