@@ -62,7 +62,6 @@ class ReceiptLogo {
   static int widthFor(int paperMm) => paperMm == 58 ? 256 : 384;
 
   /// Pure: RGBA pixels → dithered 1-bit bitmap. Transparent pixels count as white (paper).
-  @visibleForTesting
   static LogoBitmap dither(Uint8List rgba, int width, int height) {
     final w8 = (width + 7) & ~7;
     final lum = Float32List(w8 * height)..fillRange(0, w8 * height, 255);

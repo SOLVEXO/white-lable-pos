@@ -1,0 +1,10 @@
+SIZE 50 mm,30 mm\r\n
+GAP 2 mm,0 mm\r\n
+DIRECTION 1\r\n
+DENSITY 8\r\n
+SPEED 4\r\n
+CLS\r\n
+TEXT 10,8,"3",0,1,1,"Tea 'Gold' 250g"\r\n
+BARCODE 10,50,"EAN13",60,1,0,2,4,"2000000000015"\r\n
+BARCODE 10,130,"128",40,1,0,2,4,"SKU-123"\r\n
+PRINT 1,2\r\n

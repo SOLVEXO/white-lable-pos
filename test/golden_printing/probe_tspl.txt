@@ -1,0 +1,8 @@
+SIZE 50 mm,30 mm\r\n
+GAP 2 mm,0 mm\r\n
+DIRECTION 1\r\n
+DENSITY 8\r\n
+SPEED 4\r\n
+CLS\r\n
+TEXT 20,20,"3",0,1,1,"TSPL OK"\r\n
+PRINT 1,1\r\n

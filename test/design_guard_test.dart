@@ -20,7 +20,12 @@ const Map<String, String> allowlist = {
   'lib/utils/report_export.dart|font-size': _pdf, 'lib/utils/report_export.dart|ad-hoc-textstyle': _pdf,
   'lib/utils/tax_document_pdf.dart|font-size': _pdf, 'lib/utils/tax_document_pdf.dart|ad-hoc-textstyle': _pdf,
   'lib/utils/team_report_pdf.dart|font-size': _pdf, 'lib/utils/team_report_pdf.dart|ad-hoc-textstyle': _pdf,
+  // Printer bitmaps (labels / receipts drawn black-on-white into dots with dart:ui): pixel sizes for paper, no theme, never shown in the app UI.
+  'lib/app/printing/raster/label_rasterizer.dart|raw-color': _bitmap, 'lib/app/printing/raster/label_rasterizer.dart|font-size': _bitmap,
+  'lib/app/printing/raster/label_rasterizer.dart|ad-hoc-textstyle': _bitmap, 'lib/app/printing/raster/label_rasterizer.dart|font-family': _bitmap,
 };
+
+const _bitmap = 'Drawn into a 1-bit printer bitmap (dots on paper), not app UI: pure black on white by definition, sizes in printer dots, no theme or BuildContext.';
 
 const _pdf = 'A PDF document built with the pdf package (pw.TextStyle in print points for paper); not app UI, no theme or BuildContext.';
 

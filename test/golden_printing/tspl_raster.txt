@@ -1,0 +1,8 @@
+SIZE 50 mm,30 mm\r\n
+GAP 2 mm,0 mm\r\n
+DIRECTION 1\r\n
+DENSITY 8\r\n
+SPEED 4\r\n
+CLS\r\n
+BITMAP 0,0,2,3,0,\x7f\xfe\xbf\xfd\x00\x00\r\n
+PRINT 1,1\r\n

@@ -1,0 +1,187 @@
+import 'dart:convert';
+
+/// What a printer is used for on this device.
+enum PrinterRole { receipt, label, kitchen }
+
+/// HOW the bytes reach the printer (the transport layer).
+enum PrinterRoute { network, bluetoothClassic, ble, usb, systemPrint, vendorSdk }
+
+/// WHAT the printer understands (the driver layer).
+enum PrinterLanguage { escpos, tspl, zpl, cpcl }
+
+/// Native = the language's own text/barcode commands. Raster = the job is drawn as a 1-bit bitmap and sent with the language's image
+/// command (compatibility default for labels and any non-Latin text).
+enum PrintMode { native, raster }
+
+T _enumByName<T extends Enum>(List<T> values, Object? name, T fallback) {
+  for (final v in values) {
+    if (v.name == name) return v;
+  }
+  return fallback;
+}
+
+/// One printer as set up on THIS device. Stored locally; several per device (e.g. a receipt printer and a label printer).
+class PrinterProfile {
+  const PrinterProfile({
+    required this.id,
+    required this.name,
+    this.role = PrinterRole.receipt,
+    this.route = PrinterRoute.bluetoothClassic,
+    this.address = '',
+    this.language = PrinterLanguage.escpos,
+    this.mode = PrintMode.native,
+    this.widthMm = 80,
+    this.heightMm = 0,
+    this.dpi = 203,
+    this.gapMm = 2,
+    this.blackMark = false,
+    this.cutter = true,
+    this.drawerKick = false,
+    this.copies = 1,
+    this.darkness = 8,
+    this.speed = 4,
+    this.codePage = 'CP437',
+    this.presetId,
+  });
+
+  final String id;
+  final String name;
+  final PrinterRole role;
+  final PrinterRoute route;
+
+  /// MAC / BLE id / `ip:port` / USB id — meaning depends on [route]. Empty for system print.
+  final String address;
+  final PrinterLanguage language;
+  final PrintMode mode;
+
+  /// Paper (receipt) or label width in mm.
+  final int widthMm;
+
+  /// Label height in mm; 0 = continuous paper (receipts).
+  final int heightMm;
+  final int dpi;
+
+  /// Gap between labels (mm). With [blackMark] the sensor looks for a black mark instead of a gap.
+  final int gapMm;
+  final bool blackMark;
+  final bool cutter;
+  final bool drawerKick;
+  final int copies;
+
+  /// Labels: print darkness 0–15 and speed 1–6 (language specific scales are mapped by the driver).
+  final int darkness;
+  final int speed;
+  final String codePage;
+  final String? presetId;
+
+  bool get isLabel => role == PrinterRole.label;
+
+  /// Dots across the paper/label.
+  int get widthDots => (widthMm * dpi / 25.4).round();
+  int get heightDots => (heightMm * dpi / 25.4).round();
+
+  PrinterProfile copyWith({
+    String? name,
+    PrinterRole? role,
+    PrinterRoute? route,
+    String? address,
+    PrinterLanguage? language,
+    PrintMode? mode,
+    int? widthMm,
+    int? heightMm,
+    int? dpi,
+    int? gapMm,
+    bool? blackMark,
+    bool? cutter,
+    bool? drawerKick,
+    int? copies,
+    int? darkness,
+    int? speed,
+    String? codePage,
+    String? presetId,
+  }) =>
+      PrinterProfile(
+        id: id,
+        name: name ?? this.name,
+        role: role ?? this.role,
+        route: route ?? this.route,
+        address: address ?? this.address,
+        language: language ?? this.language,
+        mode: mode ?? this.mode,
+        widthMm: widthMm ?? this.widthMm,
+        heightMm: heightMm ?? this.heightMm,
+        dpi: dpi ?? this.dpi,
+        gapMm: gapMm ?? this.gapMm,
+        blackMark: blackMark ?? this.blackMark,
+        cutter: cutter ?? this.cutter,
+        drawerKick: drawerKick ?? this.drawerKick,
+        copies: copies ?? this.copies,
+        darkness: darkness ?? this.darkness,
+        speed: speed ?? this.speed,
+        codePage: codePage ?? this.codePage,
+        presetId: presetId ?? this.presetId,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'role': role.name,
+        'route': route.name,
+        'address': address,
+        'language': language.name,
+        'mode': mode.name,
+        'widthMm': widthMm,
+        'heightMm': heightMm,
+        'dpi': dpi,
+        'gapMm': gapMm,
+        'blackMark': blackMark,
+        'cutter': cutter,
+        'drawerKick': drawerKick,
+        'copies': copies,
+        'darkness': darkness,
+        'speed': speed,
+        'codePage': codePage,
+        if (presetId != null) 'presetId': presetId,
+      };
+
+  /// Tolerant: unknown/missing fields fall back to defaults; a record without an id is rejected (null).
+  static PrinterProfile? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = j['id'];
+    if (id is! String || id.isEmpty) return null;
+    int i(String k, int d, int lo, int hi) => ((j[k] is num ? (j[k] as num).toInt() : d)).clamp(lo, hi);
+    return PrinterProfile(
+      id: id,
+      name: (j['name'] as String?) ?? 'Printer',
+      role: _enumByName(PrinterRole.values, j['role'], PrinterRole.receipt),
+      route: _enumByName(PrinterRoute.values, j['route'], PrinterRoute.bluetoothClassic),
+      address: (j['address'] as String?) ?? '',
+      language: _enumByName(PrinterLanguage.values, j['language'], PrinterLanguage.escpos),
+      mode: _enumByName(PrintMode.values, j['mode'], PrintMode.native),
+      widthMm: i('widthMm', 80, 20, 300),
+      heightMm: i('heightMm', 0, 0, 500),
+      dpi: (j['dpi'] == 300) ? 300 : 203,
+      gapMm: i('gapMm', 2, 0, 20),
+      blackMark: j['blackMark'] == true,
+      cutter: j['cutter'] != false,
+      drawerKick: j['drawerKick'] == true,
+      copies: i('copies', 1, 1, 99),
+      darkness: i('darkness', 8, 0, 15),
+      speed: i('speed', 4, 1, 6),
+      codePage: (j['codePage'] as String?) ?? 'CP437',
+      presetId: j['presetId'] as String?,
+    );
+  }
+
+  static String encodeList(List<PrinterProfile> l) => jsonEncode([for (final p in l) p.toJson()]);
+  static List<PrinterProfile> decodeList(String? s) {
+    if (s == null || s.isEmpty) return [];
+    try {
+      final d = jsonDecode(s);
+      if (d is! List) return [];
+      return [for (final e in d) if (fromJson(e) != null) fromJson(e)!];
+    } catch (_) {
+      return [];
+    }
+  }
+}
