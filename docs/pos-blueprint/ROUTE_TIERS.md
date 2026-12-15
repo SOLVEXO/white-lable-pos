@@ -4,7 +4,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 167 routes — owner 33, manager-with-limit 77, cashier 49, public 8. Other GET routes (no cost / settings data): 51.
+**Declared:** 168 routes — owner 33, manager-with-limit 78, cashier 49, public 8. Other GET routes (no cost / settings data): 52.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|
@@ -139,6 +139,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/shifts/:storeId` | owner | PosController.addShift | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | DELETE | `/api/pos/shifts/:storeId/:shiftId` | owner | PosController.deleteShift | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | PATCH | `/api/pos/shifts/:storeId/:shiftId` | owner | PosController.updateShift | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
+| PUT | `/api/pos/store/label-templates/:storeId` | manager-with-limit | PosStoreSettingsController.putLabelTemplates | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/store/settings/:storeId` | manager-with-limit | PosStoreController.getSettings | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | PATCH | `/api/pos/store/settings/:storeId` | owner | PosStoreController.setSettings | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/store/settings/:storeId/receipt-logo` | owner | PosStoreController.uploadLogo | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |

@@ -1,0 +1,5 @@
+38x25mm copies=1
+T 12,12 h=26 bold w<=280 "Organic Coffee Beans"
+T 12,42 h=18 w<=280 "Dark roast"
+T 12,64 h=34 bold w<=280 "Rs1,250.00"
+B 57,102 ean13 2000000000015 h=66 m=2

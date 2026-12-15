@@ -1,0 +1,125 @@
+import 'package:solvexo_pos/app/printing/labels/label_template.dart';
+import 'package:solvexo_pos/app/printing/models/label_job.dart';
+import 'package:solvexo_pos/app/printing/raster/barcode_encoder.dart';
+import 'package:solvexo_pos/utils/money.dart';
+
+/// Which code a label prints and how: the item's barcode as the template's type (EAN-13 only when the digits really are a valid EAN-13,
+/// otherwise Code 128), or — when the item has none — its SKU as Code 128. [value] null = nothing scannable to print at all.
+class ResolvedBarcode {
+  const ResolvedBarcode(this.value, this.type, {this.fromSku = false});
+  final String? value;
+  final LabelBarcodeType type;
+  final bool fromSku;
+}
+
+String _ascii(String s) => s.runes.where((r) => r >= 32 && r <= 126).map(String.fromCharCode).join();
+
+ResolvedBarcode resolveBarcode(LabelTemplate t, LabelItem i) {
+  final b = i.barcode.trim();
+  if (b.isNotEmpty) {
+    if (t.barcodeType == LabelBarcodeType.ean13 && BarcodeEncoder.isValidEan13(b)) return ResolvedBarcode(b, LabelBarcodeType.ean13);
+    final a = _ascii(b);
+    return ResolvedBarcode(a.isEmpty ? null : a, LabelBarcodeType.code128);
+  }
+  final s = _ascii(i.sku.trim());
+  return ResolvedBarcode(s.isEmpty ? null : s, LabelBarcodeType.code128, fromSku: true);
+}
+
+/// The ONE place a label is laid out. Pure: the same template + item + dpi always gives the same dots, so the preview, the native TSPL/ZPL/CPCL
+/// commands, the raster print and the A4 sticker sheet all show the same label. Everything is positioned in DOTS from the top-left corner.
+///
+/// Top to bottom: store name · product name (bold) · variant · price (bold) · SKU / lot / expiry line · barcode with its digits below.
+/// The barcode always gets at least [minBarcodeMm]: when the label is too small for every row, the optional rows are dropped (SKU/lot/expiry
+/// line first, then store name, then the variant) — never the name, the price or the barcode.
+class LabelLayout {
+  LabelLayout._();
+  static const minBarcodeMm = 6.0;
+
+  static int dots(double mm, int dpi) => (mm * dpi / 25.4).round();
+
+  static String priceText(LabelItem i, {required String currency, required int exponent}) =>
+      Money.format(i.priceMinor / _pow10(exponent), currency: currency, exponent: exponent);
+
+  static num _pow10(int e) {
+    var r = 1;
+    for (var k = 0; k < e; k++) {
+      r *= 10;
+    }
+    return r;
+  }
+
+  static String _expiry(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Cuts [s] to what fits [maxW] dots at [h] dots tall (a native printer font cannot ellipsise; the estimate is deliberately a little generous).
+  static String _fit(String s, int h, int maxW, bool native) {
+    final per = h * (native ? 0.66 : 0.52); // a printer's built-in font is fixed-pitch and wider than the proportional raster font
+    final n = (maxW / per).floor();
+    return s.length <= n || n < 2 ? s : s.substring(0, n);
+  }
+
+  /// [widthMm]/[heightMm] override the template's size (the A4 sheet lays the same design into its own cell size). [native] = the printer
+  /// draws the text with its own fixed-pitch font, so long text is cut a little earlier than in the raster.
+  static LabelJob build(LabelTemplate t, LabelItem item, {required int dpi, required String currency, required int exponent, String storeName = '', int? widthMm, int? heightMm, int copies = 1, bool native = false}) {
+    final wMm = widthMm ?? t.widthMm;
+    final hMm = heightMm ?? t.heightMm;
+    final w = dots(wMm.toDouble(), dpi);
+    final h = dots(hMm.toDouble(), dpi);
+    final m = dots(1.5, dpi).clamp(6, 40);
+    final avail = w - 2 * m;
+    final gap = dots(0.5, dpi).clamp(2, 12);
+    final fName = dots(3.2, dpi);
+    final fSmall = dots(2.3, dpi);
+    final fPrice = dots(4.2, dpi);
+
+    // the optional rows, in the order they are dropped (last first)
+    final extra = <String>[
+      if (t.showSku && item.sku.trim().isNotEmpty) 'SKU ${item.sku.trim()}',
+      if (t.showLot && item.lot.trim().isNotEmpty) 'Lot ${item.lot.trim()}',
+      if (t.showExpiry && item.expiry != null) 'Exp ${_expiry(item.expiry!)}',
+    ].join('   ');
+    var showExtra = extra.isNotEmpty;
+    var showStore = t.showStoreName && storeName.trim().isNotEmpty;
+    var showVariant = t.showVariant && item.variant.trim().isNotEmpty;
+    final showPrice = t.showPrice;
+    final bc = resolveBarcode(t, item);
+    final hr = dots(2.0, dpi); // the digits under the bars
+    final minBar = dots(minBarcodeMm, dpi);
+
+    int textHeight() =>
+        (showStore ? fSmall + gap : 0) + (fName + gap) + (showVariant ? fSmall + gap : 0) + (showPrice ? fPrice + gap : 0) + (showExtra ? fSmall + gap : 0);
+    int barSpace() => h - 2 * m - textHeight() - (bc.value == null ? 0 : hr + gap);
+    for (final drop in [() => showExtra = false, () => showStore = false, () => showVariant = false]) {
+      if (bc.value == null || barSpace() >= minBar) break;
+      drop();
+    }
+
+    final els = <LabelElement>[];
+    var y = m;
+    if (showStore) {
+      els.add(LabelText(m, y, _fit(storeName.trim(), fSmall, avail, native), heightDots: fSmall, maxWidthDots: avail));
+      y += fSmall + gap;
+    }
+    els.add(LabelText(m, y, _fit(item.name.trim(), fName, avail, native), heightDots: fName, bold: true, maxWidthDots: avail));
+    y += fName + gap;
+    if (showVariant) {
+      els.add(LabelText(m, y, _fit(item.variant.trim(), fSmall, avail, native), heightDots: fSmall, maxWidthDots: avail));
+      y += fSmall + gap;
+    }
+    if (showPrice) {
+      els.add(LabelText(m, y, priceText(item, currency: currency, exponent: exponent), heightDots: fPrice, bold: true, maxWidthDots: avail));
+      y += fPrice + gap;
+    }
+    if (showExtra) {
+      els.add(LabelText(m, y, _fit(extra, fSmall, avail, native), heightDots: fSmall, maxWidthDots: avail));
+      y += fSmall + gap;
+    }
+    if (bc.value != null) {
+      final modules = bc.type == LabelBarcodeType.ean13 ? 95 : BarcodeEncoder.code128(bc.value!).length;
+      final mod = (avail ~/ modules).clamp(1, 4);
+      final barH = (h - m - hr - gap - y).clamp(dots(4, dpi), dots(18, dpi));
+      final x = m + ((avail - modules * mod) ~/ 2).clamp(0, avail);
+      els.add(LabelBarcode(x, y, bc.value!, type: bc.type, heightDots: barH, moduleDots: mod));
+    }
+    return LabelJob(widthMm: wMm, heightMm: hMm, elements: els, copies: copies);
+  }
+}

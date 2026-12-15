@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/painting.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -186,6 +187,14 @@ class PrintRasterizer {
       x += (j - i) * modulePx;
       i = j;
     }
+  }
+
+  /// The 1-bit bitmap as PNG bytes (the A4 sticker sheet embeds the very dots the label printer would print).
+  static Future<Uint8List> png(LogoBitmap b) async {
+    final img = await _toImage(b);
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    img.dispose();
+    return data!.buffer.asUint8List();
   }
 
   static Future<ui.Image> _toImage(LogoBitmap b) {

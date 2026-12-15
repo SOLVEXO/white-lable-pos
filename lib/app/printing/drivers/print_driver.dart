@@ -103,6 +103,17 @@ class TsplDriver extends PrintDriver {
         ..._print(copies),
       ];
 
+  /// The printer's built-in font (1..5 = 12/20/24/32/48 dots tall) closest below the wanted height, then whole-number scaling for bigger text.
+  static (String font, int mult) _font(int heightDots) {
+    const fonts = [(1, 12), (2, 20), (3, 24), (4, 32), (5, 48)];
+    var pick = fonts.first;
+    for (final f in fonts) {
+      if (f.$2 <= heightDots + 2) pick = f;
+    }
+    final m = (heightDots / pick.$2).round().clamp(1, 10);
+    return ('${pick.$1}', m);
+  }
+
   static String _q(String s) => LabelJob.latin1Safe(s).replaceAll('"', "'").replaceAll(RegExp(r'[\r\n]'), ' ');
 
   @override
@@ -111,8 +122,8 @@ class TsplDriver extends PrintDriver {
     for (final e in job.elements) {
       switch (e) {
         case LabelText():
-          final m = (e.heightDots / 24).round().clamp(1, 10);
-          b.write('TEXT ${e.x},${e.y},"3",0,$m,$m,"${_q(e.text)}"\r\n');
+          final (font, m) = _font(e.heightDots);
+          b.write('TEXT ${e.x},${e.y},"$font",0,$m,$m,"${_q(e.text)}"\r\n');
         case LabelBarcode():
           final kind = e.type == LabelBarcodeType.ean13 ? 'EAN13' : '128';
           b.write('BARCODE ${e.x},${e.y},"$kind",${e.heightDots},${e.humanReadable ? 1 : 0},0,${e.moduleDots},${e.moduleDots * 2},"${_q(e.value)}"\r\n');

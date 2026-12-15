@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_connectors_models.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart' show CapabilityProbe;
 import 'package:solvexo_pos/app/data/models/common_models/store_model.dart';
@@ -2902,6 +2903,29 @@ class PosRepository {
   Future<({bool success, String? code, String? message, String? data})> assignPriceBook(String storeId, String customerId, String? priceBookId) async {
     final r = await _adminWrite('priceBookAssign', 'POST', '${_cat(storeId, 'price-books')}/customers/$customerId', {'priceBookId': priceBookId});
     return _catResult<String?>(r, (d) => d['priceBookId'] as String?);
+  }
+
+  // ── P3 label templates (the store's label designs; any till reads, managers / the owner write) ──
+  String _labelTemplatesUrl(String storeId) => '${ApiConstants.apiPrefix}/pos/store/label-templates/$storeId';
+
+  /// null = could not read (offline / older backend / refused); an empty list = the store has none yet.
+  Future<List<LabelTemplate>?> getLabelTemplates(String storeId) => _invGet<List<LabelTemplate>>(
+        'labelTemplates',
+        _labelTemplatesUrl(storeId),
+        (d) => [for (final x in (d['templates'] as List? ?? const [])) if (x is Map) LabelTemplate.fromJson(x.cast<String, dynamic>())],
+      );
+
+  Future<({bool success, String? message})> putLabelTemplates(String storeId, List<Map<String, dynamic>> templates) async {
+    try {
+      final res = await _client.put(_labelTemplatesUrl(storeId), data: {'templates': templates}, requiresAuth: true, headers: await _employeeAuthHeaders());
+      return (success: _ok(res), message: null);
+    } on DioException catch (e) {
+      _logDioError('putLabelTemplates', e);
+      return (success: false, message: _dioMessage(e));
+    } catch (e) {
+      debugPrint('❌ putLabelTemplates: $e');
+      return (success: false, message: null);
+    }
   }
 
   // ── P2 barcodes (online only; the server owns every rule: check digit, per-store uniqueness, never replacing an existing code) ──

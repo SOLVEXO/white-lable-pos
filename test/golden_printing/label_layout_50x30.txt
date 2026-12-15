@@ -1,0 +1,7 @@
+50x30mm copies=1
+T 12,12 h=18 w<=376 "Corner Cafe"
+T 12,34 h=26 bold w<=376 "Organic Coffee Beans 1kg"
+T 12,64 h=18 w<=376 "Dark roast"
+T 12,86 h=34 bold w<=376 "Rs1,250.00"
+T 12,124 h=18 w<=376 "SKU COF-1   Lot L42"
+B 57,146 ean13 2000000000015 h=62 m=3
