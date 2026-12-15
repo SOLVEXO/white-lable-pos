@@ -5,6 +5,7 @@ import 'package:solvexo_pos/app/data/repositories/auth_repository.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_subscription_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_login/controllers/pos_login_controller.dart';
 import 'package:solvexo_pos/app/data/repositories/seller_repository.dart';
+import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:get/get.dart';
@@ -196,6 +197,7 @@ class SellerStoresController extends GetxController {
       await AppPreferences.saveStoreId(first.id);
       await AppPreferences.saveStoreName(first.name);
     }
+    unawaited(StoreBrandingService.maybe?.onStoreChanged());
 
     isLoading.value = false;
 
@@ -229,6 +231,7 @@ class SellerStoresController extends GetxController {
   Future<void> openStore(SellerStore store) async {
     await AppPreferences.saveStoreId(store.id);
     await AppPreferences.saveStoreName(store.name);
+    unawaited(StoreBrandingService.maybe?.onStoreChanged());
     Get.toNamed(Routes.sellerHome);
   }
 

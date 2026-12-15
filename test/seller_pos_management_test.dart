@@ -256,6 +256,7 @@ void main() {
           (_) async => (items: <PosSessionModel>[], total: 0, totalPages: 0, hasMore: false));
       when(() => posRepo.getDailyReport(any())).thenAnswer((_) async => null);
 
+      when(() => posRepo.ensureStoreCurrency(any())).thenAnswer((_) async {});
       await c.addRegister();
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();

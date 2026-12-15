@@ -15,7 +15,10 @@ class BrandPanel extends StatefulWidget {
     required this.title,
     required this.tagline,
     this.points = const [],
+    this.logo,
   });
+  /// Defaults to the Solvexo [BrandLogo]; a signed-in store passes its own.
+  final Widget? logo;
   final String title;
   final String tagline;
   final List<String> points;
@@ -72,7 +75,7 @@ class _BrandPanelState extends State<BrandPanel>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const BrandLogo(size: 96),
+                        widget.logo ?? const BrandLogo(size: 96),
                         const SizedBox(height: Space.s6),
                         Text(
                           widget.title,

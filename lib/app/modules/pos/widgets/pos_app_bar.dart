@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:solvexo_pos/app/components/store_brand_logo.dart';
+import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:solvexo_pos/config/app_brand.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
@@ -9,7 +12,7 @@ import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 class PosAppBar extends StatelessWidget {
   final String title;
 
-  /// Defaults to "{tenant app name} POS" via BrandingService when unset.
+  /// Defaults to the store's name (as its website shows it), or "Solvexo POS" before a store is known.
   final String? subtitle;
 
   const PosAppBar({super.key, this.title = 'Quick Sale', this.subtitle});
@@ -18,7 +21,7 @@ class PosAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = context.type;
-    final effectiveSubtitle = subtitle ?? '${AppBrand.appName} POS';
+    final b = StoreBrandingService.maybe;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -32,12 +35,17 @@ class PosAppBar extends StatelessWidget {
         ),
         child: Row(
           children: [
+            const StoreBrandLogo(size: 36),
+            const SizedBox(width: Space.s3),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(effectiveSubtitle, style: t.caption.copyWith(color: p.textSecondary)),
+                  if (subtitle != null || b == null)
+                    Text(subtitle ?? '${AppBrand.appName} POS', style: t.caption.copyWith(color: p.textSecondary))
+                  else
+                    Obx(() => Text(b.storeId.value.isEmpty || b.storeName.value.isEmpty ? '${AppBrand.appName} POS' : b.storeName.value, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.caption.copyWith(color: p.textSecondary))),
                   const SizedBox(height: 2),
                   Semantics(
                     header: true,

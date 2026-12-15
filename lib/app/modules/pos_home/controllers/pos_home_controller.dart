@@ -781,7 +781,7 @@ class PosHomeController extends GetxController {
     currencySymbol.value = Money.symbol(); // from the store's currency code, never free text
     unawaited(_loadConnectors());
     // G5.6: have the receipt logo bitmap ready for both paper widths before the first print (offline: the cached one)
-    final logo = settings.value?.receiptLogoUrlToPrint;
+    final logo = receiptLogoToPrint(settings.value);
     if (logo != null) {
       unawaited(ReceiptLogoStore.warm(logo, 58));
       unawaited(ReceiptLogoStore.warm(logo, 80));

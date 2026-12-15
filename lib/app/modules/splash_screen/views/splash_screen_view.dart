@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/components/store_brand_logo.dart';
+import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:solvexo_pos/app/modules/splash_screen/controllers/splash_screen_controller.dart';
 import 'package:solvexo_pos/config/app_brand.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -27,6 +29,15 @@ class _SplashScreenViewState extends State<SplashScreenView> {
   static const double _tile = 120;
   final SplashScreenController _c = Get.find<SplashScreenController>();
   bool _started = false;
+  final StoreBrandingService? _brand = StoreBrandingService.maybe;
+
+  /// The store's name once known (cached from an earlier launch), else null — the native splash and icon stay Solvexo.
+  String? get _storeName =>
+      (_brand == null ||
+          _brand.storeId.value.isEmpty ||
+          _brand.storeName.value.isEmpty)
+      ? null
+      : _brand.storeName.value;
 
   @override
   void didChangeDependencies() {
@@ -39,6 +50,10 @@ class _SplashScreenViewState extends State<SplashScreenView> {
     );
   }
 
+  /// Rebuilds with the store's name when a store is known (Rx), or once with null when the service isn't registered.
+  Widget _wordmark(Widget Function(String? store) build) =>
+      _brand == null ? build(null) : Obx(() => build(_storeName));
+
   @override
   Widget build(BuildContext context) {
     return InkScope(
@@ -50,7 +65,7 @@ class _SplashScreenViewState extends State<SplashScreenView> {
           return Scaffold(
             backgroundColor: SplashScreenView.nativeSplashInk,
             body: Semantics(
-              label: '${AppBrand.posName}, loading',
+              label: '${_storeName ?? AppBrand.posName}, loading',
               child: LayoutBuilder(
                 builder: (context, box) {
                   final cy = box.maxHeight / 2;
@@ -80,7 +95,27 @@ class _SplashScreenViewState extends State<SplashScreenView> {
                                           );
                             return Transform.scale(scale: pulse, child: child);
                           },
-                          child: const BrandLogo(size: _tile),
+                          // Frame 0 is the Solvexo tile (= the native splash); a known store's logo cross-fades in over it
+                          // inside the same timeline (also under reduced motion: a fade is not movement).
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              const BrandLogo(size: _tile),
+                              AnimatedBuilder(
+                                animation: _c.animation,
+                                builder: (context, child) => Opacity(
+                                  opacity: Curves.easeInOut.transform(
+                                    _span(_c.animation.value, 0.25, 0.6),
+                                  ),
+                                  child: child,
+                                ),
+                                child: const StoreBrandLogo(
+                                  size: _tile,
+                                  solvexoFallback: false,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       // Wordmark + ticker.
@@ -108,28 +143,47 @@ class _SplashScreenViewState extends State<SplashScreenView> {
                                   opacity: wm,
                                   child: Transform.translate(
                                     offset: Offset(0, rise),
-                                    child: Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text: 'Solvexo',
-                                            style: context.type.headline
-                                                .copyWith(
-                                                  color: p.textPrimary,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                          ),
-                                          TextSpan(
-                                            text: ' POS',
-                                            style: context.type.headline
-                                                .copyWith(
-                                                  color: p.accent,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                    child: _wordmark((store) {
+                                      return Text.rich(
+                                        TextSpan(
+                                          children: store != null
+                                              ? [
+                                                  TextSpan(
+                                                    text: store,
+                                                    style: context.type.headline
+                                                        .copyWith(
+                                                          color: p.textPrimary,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                        ),
+                                                  ),
+                                                ]
+                                              : [
+                                                  TextSpan(
+                                                    text: 'Solvexo',
+                                                    style: context.type.headline
+                                                        .copyWith(
+                                                          color: p.textPrimary,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                        ),
+                                                  ),
+                                                  TextSpan(
+                                                    text: ' POS',
+                                                    style: context.type.headline
+                                                        .copyWith(
+                                                          color: p.accent,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                        ),
+                                                  ),
+                                                ],
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      );
+                                    }),
                                   ),
                                 ),
                                 const SizedBox(height: Space.s4),

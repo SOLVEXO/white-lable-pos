@@ -11,7 +11,10 @@ class GateHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.footnote,
+    this.leading,
   });
+  /// Replaces the icon circle (e.g. the store's logo tile).
+  final Widget? leading;
   final IconData icon;
   final String title;
   final String? subtitle;
@@ -23,7 +26,7 @@ class GateHeader extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        leading ?? Container(
           width: 64,
           height: 64,
           decoration: BoxDecoration(

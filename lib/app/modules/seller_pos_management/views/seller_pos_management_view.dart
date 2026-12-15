@@ -1,3 +1,5 @@
+import 'package:solvexo_pos/app/components/store_brand_logo.dart';
+import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -66,6 +68,7 @@ class SellerPosManagementView extends StatelessWidget {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(hPad, Space.s4, hPad, Space.s8),
                   children: [
+                    const _StoreHeader(),
                     PlanExpiryBanner(
                       status: c.planStatus.value,
                       onTap: () => Get.toNamed(Routes.posPlanStatus),
@@ -1426,5 +1429,30 @@ class _EmptyCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// The store's logo and name as its website shows them (cached; Solvexo until a store is known).
+class _StoreHeader extends StatelessWidget {
+  const _StoreHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final b = StoreBrandingService.maybe;
+    if (b == null) return const SizedBox.shrink();
+    final p = context.palette;
+    return Obx(() {
+      if (b.storeId.value.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: Space.s4),
+        child: Row(
+          children: [
+            const StoreBrandLogo(size: 48),
+            const SizedBox(width: Space.s3),
+            Expanded(child: Text(b.storeName.value, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.title.copyWith(color: p.textPrimary))),
+          ],
+        ),
+      );
+    });
   }
 }

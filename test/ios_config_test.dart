@@ -7,8 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final pbx = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
 
-  test('Sign in with Apple entitlement exists and is wired into Debug, Release and Profile of the Runner target', () {
-    expect(File('ios/Runner/Runner.entitlements').readAsStringSync(), contains('com.apple.developer.applesignin'));
+  test('Runner.entitlements is wired into Debug, Release and Profile; no Sign in with Apple (the app does not offer it), no push', () {
+    final ent = File('ios/Runner/Runner.entitlements').readAsStringSync();
+    expect(ent, isNot(contains('com.apple.developer.applesignin')));
+    expect(ent, isNot(contains('aps-environment')));
     expect('CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;'.allMatches(pbx).length, 3);
   });
 

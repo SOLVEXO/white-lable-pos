@@ -1,0 +1,6 @@
+include: ../../analysis_options.yaml
+
+# Tour code is test-only and dart-formatted onto two-line ifs; braces add nothing here.
+linter:
+  rules:
+    curly_braces_in_flow_control_structures: false

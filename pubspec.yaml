@@ -2,7 +2,7 @@ name: solvexo_pos
 description: "Solvexo POS — standalone point-of-sale app for sellers."
 publish_to: 'none'
 
-version: 1.0.3+109
+version: 1.0.3+111
 
 environment:
   sdk: ^3.9.2
@@ -44,6 +44,7 @@ dependencies:
   # PendingSaleLocalStore now uses them explicitly.
   sqflite: ^2.4.2
   path: ^1.9.1
+  path_provider: ^2.1.5
   # Auth token storage (Phase 4 security pass) — Keychain/Keystore-backed,
   # replacing plaintext shared_preferences for the access/refresh tokens.
   flutter_secure_storage: ^9.2.4
@@ -96,6 +97,7 @@ dev_dependencies:
 #   dart run flutter_native_splash:create
 
 flutter_native_splash:
+  # The native splash and the app icon always stay Solvexo (baked into the binary, they can't change at runtime); the store's own logo takes over in the Flutter splash.
   # Always dark ink (#140E0D) with the logo tile: identical to the Flutter splash's first frame
   # (lib/app/modules/splash_screen), so there is no flash and no colour jump on hand-off.
   # splash_logo.png is a 480px tile (treated as @4x => 120 logical px); the Android 12 variant

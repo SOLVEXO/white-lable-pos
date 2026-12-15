@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_device_repository.dart';
 import 'package:solvexo_pos/app/data/services/owner_session.dart';
+import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 
 enum DeviceSetupResult { ok, failed, otherStoreWithUnsyncedSales }
@@ -52,6 +54,7 @@ class PosDeviceService extends GetxController {
     );
     OwnerSession.end();
     revokedNotice.value = null;
+    unawaited(StoreBrandingService.maybe?.onStoreChanged());
     await _onRegistered?.call();
     return DeviceSetupResult.ok;
   }

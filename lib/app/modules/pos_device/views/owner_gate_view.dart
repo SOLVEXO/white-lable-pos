@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/components/store_brand_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/common_models/social_login_model.dart';
@@ -322,6 +323,7 @@ class _OwnerGateViewState extends State<OwnerGateView> {
                             children: [
                               const GateHeader(
                                 icon: Icons.admin_panel_settings_outlined,
+                                leading: StoreBrandLogo(size: 64),
                                 title: 'This area is for the store owner.',
                               ),
                               const SizedBox(height: Space.s3),

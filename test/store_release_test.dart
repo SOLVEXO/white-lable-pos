@@ -155,18 +155,14 @@ void main() {
         expect(find.textContaining('does not match this owner account', skipOffstage: false), findsWidgets);
       });
 
-      testWidgets('Apple owner uses Apple (on iOS only)', (tester) async {
+      testWidgets('Apple owner is never offered Apple while Sign in with Apple is off (APPLE_SIGN_IN_ENABLED=false)', (tester) async {
         when(() => repo.authMethods()).thenAnswer((_) async => const DeletionAuthMethods(hasPassword: false, authProvider: 'apple'));
         final social = MockSocial();
-        when(() => social.signInWithApple()).thenAnswer((_) async => appleId);
         await tester.pumpWidget(app(social: social));
         await tester.pumpAndSettle();
-        if (SocialAuthService.appleSupported) {
-          expect(find.textContaining('with Apple and delete'), findsOneWidget);
-        } else {
-          expect(find.byKey(const Key('deleteWithProvider')), findsNothing);
-          expect(find.textContaining('only available on iPhone'), findsOneWidget);
-        }
+        expect(find.byKey(const Key('deleteWithProvider')), findsNothing);
+        expect(find.textContaining('cannot be confirmed from this app'), findsOneWidget);
+        verifyNever(() => social.signInWithApple());
       });
 
       testWidgets('cancelled provider sign-in deletes nothing', (tester) async {

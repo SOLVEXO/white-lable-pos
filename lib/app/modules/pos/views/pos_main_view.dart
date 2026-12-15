@@ -1,3 +1,5 @@
+import 'package:solvexo_pos/app/components/store_brand_logo.dart';
+import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
@@ -30,15 +32,28 @@ class PosMainView extends StatelessWidget {
         topBanner: const PosRestrictedBanner(),
         railHeader: (extended) => Row(
           children: [
-            const BrandLogo(size: 40),
+            const StoreBrandLogo(size: 40),
             if (extended) ...[
               const SizedBox(width: Space.s3),
-              Expanded(child: Text('Solvexo POS', maxLines: 1, overflow: TextOverflow.clip, style: context.type.title.copyWith(color: context.palette.textPrimary))),
+              Expanded(child: _BrandName(style: context.type.title.copyWith(color: context.palette.textPrimary))),
             ],
           ],
         ),
         body: controller.screens[controller.selectedIndex.value],
       );
     });
+  }
+}
+
+/// The store's name (as its website shows it); "Solvexo POS" before a store is known.
+class _BrandName extends StatelessWidget {
+  const _BrandName({required this.style});
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = StoreBrandingService.maybe;
+    Widget text(String n) => Text(n.isEmpty ? 'Solvexo POS' : n, maxLines: 1, overflow: TextOverflow.clip, style: style);
+    return b == null ? text('') : Obx(() => text(b.storeId.value.isEmpty ? '' : b.storeName.value));
   }
 }

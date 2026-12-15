@@ -271,6 +271,9 @@ class AppPreferences {
     _cachedRole = null;
     _cachedHasPosSession = false;
     _cachedDeviceMode = false;
+    try {
+      await onClearAll?.call();
+    } catch (_) {}
   }
 
   // ── POS device registration ───────────────────────────────────────────────────
@@ -355,6 +358,9 @@ class AppPreferences {
   // ── Store ID ──────────────────────────────────────────────────────────────────
   /// G6.2: called after the store changes (set at start to re-check the backend's capabilities); never throws into the caller
   static void Function()? onStoreChanged;
+
+  /// Store branding (name + logo cache): dropped by a full sign-out / device reset. Never touches the offline queue or its key.
+  static Future<void> Function()? onClearAll;
 
   static Future<void> saveStoreId(String id) async {
     final prefs = await SharedPreferences.getInstance();

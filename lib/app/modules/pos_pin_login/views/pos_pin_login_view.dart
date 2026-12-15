@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/components/store_brand_logo.dart';
+import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:solvexo_pos/app/modules/pos_pin_login/controllers/pos_pin_login_controller.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -116,11 +118,16 @@ class _Identity extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const GateHeader(
-            icon: Icons.point_of_sale_rounded,
-            title: 'Employee login',
-            subtitle: 'Enter your email and 4-digit PIN',
-          ),
+          Builder(builder: (context) {
+            final b = StoreBrandingService.maybe;
+            Widget header(String name) => GateHeader(
+              icon: Icons.point_of_sale_rounded,
+              leading: const StoreBrandLogo(size: 64),
+              title: 'Employee login',
+              subtitle: name.isEmpty ? 'Enter your email and 4-digit PIN' : '$name · enter your email and 4-digit PIN',
+            );
+            return b == null ? header('') : Obx(() => header(b.storeName.value));
+          }),
           const SizedBox(height: Space.s8),
           _RegisterSelector(c: c),
           const SizedBox(height: Space.s4),

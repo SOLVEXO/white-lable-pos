@@ -58,7 +58,7 @@ void main() {
       expect(AppBrand.posName, 'Solvexo POS');
       // the brand colour is one fixed token in both modes (the blueprint's coral), not a fetched or per-tenant value
       expect([AppPalette.light.accent, AppPalette.dark.accent], [const Color(0xFFE2684F), const Color(0xFFE2684F)]);
-      expect(Directory('lib').listSync(recursive: true).whereType<File>().any((f) => f.path.contains('branding')), isFalse);
+      // the app's OWN identity is never fetched; a store's name/logo (StoreBrandingService) is shown only once its store is known
       expect(File('lib/app/network/api_constaints.dart').readAsStringSync().contains('branding/config'), isFalse);
     });
   });

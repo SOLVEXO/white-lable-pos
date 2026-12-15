@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:intl/intl.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_admin_models.dart' show ReceiptOptions;
+import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_settings_model.dart';
 import 'package:solvexo_pos/utils/money.dart';
@@ -409,7 +410,7 @@ class ReceiptData {
       fiscalLines: FiscalPrint.of(sale.invoice?.fiscal).lines,
       fiscalQr: FiscalPrint.of(sale.invoice?.fiscal).qr,
       fiscalLogoUrl: FiscalPrint.of(sale.invoice?.fiscal).logoUrl,
-      logoUrl: settings?.receiptLogoUrlToPrint,
+      logoUrl: receiptLogoToPrint(settings),
       // G4.8 receipt designer switches (defaults: QR on, barcode off, points on)
       // G4.9: the offline-built link first (the same QR online or offline, at checkout and on reprint); the token link only for a sale without a client key
       // G5.1: only the server-provided base + client key (no fallback to any other link — [receiptUrl] is no longer printed)
@@ -482,7 +483,7 @@ class ReceiptData {
       footer: receiptFooterText(settings, clean),
       offlineNote: offlinePendingNote,
       fiscalPending: fiscalPending,
-      logoUrl: settings?.receiptLogoUrlToPrint,
+      logoUrl: receiptLogoToPrint(settings),
       qrPayload: printedReceiptQr(settings, clientKey),
       qrWanted: settings?.receiptOptions.showQr ?? true,
     );
@@ -533,4 +534,12 @@ class ReceiptData {
     }
     return b.toString();
   }
+}
+
+/// The logo a receipt prints: the receipt designer's own logo (the seller's explicit choice) when one is set; only when none is
+/// set, the store's website logo. The designer's "show logo" switch still turns either one off.
+String? receiptLogoToPrint(PosSettingsModel? settings) {
+  if (settings == null) return null;
+  if (settings.receiptLogoUrl != null) return settings.receiptLogoUrlToPrint;
+  return settings.receiptOptions.showLogo ? StoreBrandingService.receiptFallbackLogoUrl : null;
 }

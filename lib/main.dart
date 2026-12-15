@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
+import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
@@ -86,7 +87,16 @@ Future<void> _bootstrap() async {
   // re-checks (the home screen also re-checks after each login)
   await ServerCapabilities.loadCached();
   unawaited(ServerCapabilities.refresh());
-  AppPreferences.onStoreChanged = () => unawaited(ServerCapabilities.refresh());
+  // Store branding (name + logo from the store's website): the cache first, so every branded screen is right on a cold start,
+  // offline; one background revalidation per launch; re-brand at once on a store switch; cache dropped on sign-out / device reset.
+  final branding = Get.put(StoreBrandingService(), permanent: true);
+  await branding.load();
+  AppPreferences.onStoreChanged = () {
+    unawaited(ServerCapabilities.refresh());
+    unawaited(branding.onStoreChanged());
+  };
+  AppPreferences.onClearAll = branding.clear;
+  if ((AppPreferences.cachedToken ?? '').isNotEmpty) unawaited(branding.refresh());
   // Last-known store currency, so amounts render in the right currency/decimals before settings load.
   final cachedCurrency = await AppPreferences.getStoreCurrency();
   Money.configure(currency: cachedCurrency.code, exponent: cachedCurrency.exponent);
