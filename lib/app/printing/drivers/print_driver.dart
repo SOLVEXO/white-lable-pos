@@ -145,7 +145,7 @@ class ZplDriver extends PrintDriver {
   PrinterLanguage get language => PrinterLanguage.zpl;
 
   String _setup(PrinterProfile p, int wMm, int hMm) =>
-      '^XA^PW${_dots(wMm, p.dpi)}^LL${_dots(hMm, p.dpi)}^MN${p.blackMark ? 'M' : 'Y'}^MD${(p.darkness * 2 - 15).clamp(-30, 30)}^PR${(p.speed + 1).clamp(2, 12)}';
+      '~SD${p.darkness.clamp(0, 30).toString().padLeft(2, '0')}^XA^PW${_dots(wMm, p.dpi)}^LL${_dots(hMm, p.dpi)}^MN${p.blackMark ? 'M' : 'Y'}^PR${(p.speed + 1).clamp(2, 12)}';
 
   /// ASCII-hex `^GFA` (1 = black — same as our bitmap).
   @override
@@ -192,7 +192,7 @@ class CpclDriver extends PrintDriver {
 
   String _open(PrinterProfile p, int hDots, int copies) {
     final res = p.dpi == 300 ? 300 : 200;
-    return '! 0 $res $res $hDots ${copies.clamp(1, 99)}\r\nPW ${_dots(p.widthMm, p.dpi)}\r\n';
+    return '! 0 $res $res $hDots ${copies.clamp(1, 99)}\r\nPW ${_dots(p.widthMm, p.dpi)}\r\n${p.darkness > 0 ? 'TONE ${p.darkness.clamp(0, 200)}\r\n' : ''}';
   }
 
   @override

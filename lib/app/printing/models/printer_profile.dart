@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:solvexo_pos/app/printing/models/label_density.dart';
+
 /// What a printer is used for on this device.
 enum PrinterRole { receipt, label, kitchen }
 
@@ -38,12 +40,12 @@ class PrinterProfile {
     this.cutter = true,
     this.drawerKick = false,
     this.copies = 1,
-    this.darkness = 8,
+    int? darkness,
     this.speed = 4,
     this.codePage = 'CP437',
     this.presetId,
     this.invertImage = false,
-  });
+  }) : darkness = darkness ?? (language == PrinterLanguage.zpl ? 15 : (language == PrinterLanguage.cpcl ? 0 : 8));
 
   final String id;
   final String name;
@@ -69,7 +71,7 @@ class PrinterProfile {
   final bool drawerKick;
   final int copies;
 
-  /// Labels: print darkness 0–15 and speed 1–6 (language specific scales are mapped by the driver).
+  /// Labels: print darkness in the LANGUAGE'S OWN scale (TSPL 0–15, ZPL 0–30, CPCL 0–200: see [LabelDensity]) and speed 1–6.
   final int darkness;
   final int speed;
   final String codePage;
@@ -122,7 +124,8 @@ class PrinterProfile {
         cutter: cutter ?? this.cutter,
         drawerKick: drawerKick ?? this.drawerKick,
         copies: copies ?? this.copies,
-        darkness: darkness ?? this.darkness,
+        // each language counts darkness on its own scale: a language change without an explicit value goes back to that language's default
+        darkness: darkness ?? (language != null && language != this.language ? (LabelDensity.of(language)?.defaultValue ?? 8) : this.darkness),
         speed: speed ?? this.speed,
         codePage: codePage ?? this.codePage,
         presetId: presetId ?? this.presetId,
@@ -174,12 +177,19 @@ class PrinterProfile {
       cutter: j['cutter'] != false,
       drawerKick: j['drawerKick'] == true,
       copies: i('copies', 1, 1, 99),
-      darkness: i('darkness', 8, 0, 15),
+      darkness: _darknessFrom(j),
       speed: i('speed', 4, 1, 6),
       codePage: (j['codePage'] as String?) ?? 'CP437',
       presetId: j['presetId'] as String?,
       invertImage: j['invertImage'] == true,
     );
+  }
+
+  static int _darknessFrom(Map j) {
+    final lang = _enumByName(PrinterLanguage.values, j['language'], PrinterLanguage.escpos);
+    final d = LabelDensity.of(lang) ?? LabelDensity.tspl;
+    final v = j['darkness'];
+    return v is num ? d.clampValue(v.toInt()) : d.defaultValue;
   }
 
   static String encodeList(List<PrinterProfile> l) => jsonEncode([for (final p in l) p.toJson()]);

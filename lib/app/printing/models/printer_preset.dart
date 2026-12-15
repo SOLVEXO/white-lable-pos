@@ -17,6 +17,8 @@ class PrinterPreset {
     this.note = '',
     this.untested = true,
     this.invertImage = false,
+    this.darkness,
+    this.speed,
   });
 
   final String id;
@@ -31,6 +33,9 @@ class PrinterPreset {
   final int gapMm;
   final String note;
   final bool untested;
+
+  /// The preset's default darkness / speed (null = the language's default). Darkness is in the language's own scale (see [LabelDensity]).
+  final int? darkness, speed;
 
   /// Default image polarity flip for this preset (false = the driver's spec-based polarity).
   final bool invertImage;
@@ -51,6 +56,8 @@ class PrinterPreset {
         cutter: cutter,
         presetId: this.id,
         invertImage: invertImage,
+        darkness: darkness,
+        speed: speed ?? 4,
       );
 }
 

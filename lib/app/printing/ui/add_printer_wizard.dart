@@ -3,7 +3,9 @@ import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/services/network_printer_transport.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
 import 'package:solvexo_pos/app/printing/models/printer_preset.dart';
+import 'package:solvexo_pos/app/printing/models/label_density.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
+import 'package:solvexo_pos/app/printing/ui/label_density_controls.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
 import 'package:solvexo_pos/app/printing/printer_setup.dart';
 import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
@@ -35,6 +37,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
   int _widthMm = 80, _heightMm = 0, _dpi = 203;
   PrintMode _mode = PrintMode.native;
   bool _invert = false;
+  int _darkness = 8, _speed = 4;
 
   // find step
   final _host = TextEditingController();
@@ -79,6 +82,8 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
         gapMm: _preset?.gapMm ?? 2,
         presetId: _custom ? null : _preset?.id,
         invertImage: _invert,
+        darkness: _darkness,
+        speed: _speed,
       );
 
   void _go(_Step s) => setState(() {
@@ -96,12 +101,16 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
       _dpi = pr.dpi;
       _mode = pr.mode;
       _invert = pr.invertImage;
+      _darkness = pr.darkness ?? (LabelDensity.of(pr.language)?.defaultValue ?? 8);
+      _speed = pr.speed ?? 4;
     } else {
       _invert = false;
+      _speed = 4;
       _language = _role == PrinterRole.label ? PrinterLanguage.tspl : PrinterLanguage.escpos;
       _widthMm = _role == PrinterRole.label ? 50 : 80;
       _heightMm = _role == PrinterRole.label ? 30 : 0;
       _mode = _role == PrinterRole.label ? PrintMode.raster : PrintMode.native;
+      _darkness = LabelDensity.of(_language)?.defaultValue ?? 8;
     }
     _go(_Step.test);
   }
@@ -402,7 +411,10 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
       _title('${_draft.name} — ${roleLabel(_role).toLowerCase()} printer'),
       if (_preset?.untested == true) _note('This preset has not been verified on real hardware yet. Print the test and check it.', key: const Key('untestedNote')),
       const SizedBox(height: Space.s2),
-      _chips<PrinterLanguage>('Printer language', [for (final l in PrinterLanguage.values) (l, languageLabel(l))], _language, (v) => setState(() => _language = v), keyPrefix: 'lang'),
+      _chips<PrinterLanguage>('Printer language', [for (final l in PrinterLanguage.values) (l, languageLabel(l))], _language, (v) => setState(() {
+            _language = v;
+            _darkness = LabelDensity.of(v)?.defaultValue ?? _darkness; // each language counts darkness on its own scale
+          }), keyPrefix: 'lang'),
       _chips<PrintMode>('Print mode (image mode prints any language correctly, e.g. Urdu; slightly slower)', [(PrintMode.native, _role == PrinterRole.label ? 'Native text · faster, but text may differ from the preview' : 'Native text'), (PrintMode.raster, _role == PrinterRole.label ? 'Image · prints exactly the preview (recommended)' : 'Image (recommended for labels)')], _mode, (v) => setState(() => _mode = v), keyPrefix: 'mode'),
       _chips<int>(_role == PrinterRole.label ? 'Label width' : 'Paper width', [for (final w in (_role == PrinterRole.label ? const [38, 40, 50, 58, 80] : const [58, 80])) (w, '$w mm')], _widthMm, (v) => setState(() => _widthMm = v), keyPrefix: 'w'),
       if (label) _chips<int>('Label height', [for (final h in const [25, 30, 40, 60]) (h, '$h mm')], _heightMm == 0 ? 30 : _heightMm, (v) => setState(() => _heightMm = v), keyPrefix: 'h'),
@@ -416,6 +428,18 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
           value: _invert,
           onChanged: (v) => setState(() => _invert = v),
         ),
+      if (label && LabelDensity.of(_language) != null) ...[
+        LabelDensityControls(
+          language: _language,
+          darkness: _darkness,
+          speed: _speed,
+          defaultDarkness: _preset?.darkness ?? LabelDensity.of(_language)!.defaultValue,
+          defaultSpeed: _preset?.speed ?? 4,
+          onDarkness: (v) => setState(() => _darkness = v),
+          onSpeed: (v) => setState(() => _speed = v),
+        ),
+        const SizedBox(height: Space.s2),
+      ],
       AppButton(key: const Key('wizardTest'), label: label ? 'Print test label' : 'Print test page', icon: Icons.print_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _test),
       const SizedBox(height: Space.s2),
       if (!detect)
