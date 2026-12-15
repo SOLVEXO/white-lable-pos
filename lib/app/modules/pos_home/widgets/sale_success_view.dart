@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
+import 'package:solvexo_pos/app/printing/ui/print_fallback_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_home/controllers/pos_home_controller.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/utils/money.dart';
@@ -103,7 +104,12 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
     try {
       // G4.8: the digital-receipt QR when the designer wants it and the link has loaded
       final error = await Get.find<ThermalPrinterService>().printReceipt(receipt: r); // G5.1: the QR is only ever the server-provided base + client key (built into the receipt)
-      error == null ? AppToast.success('Receipt printed.') : AppToast.error('$error You can also share it as PDF.');
+      if (error == null) {
+        AppToast.success('Receipt printed.');
+      } else {
+        AppToast.error('$error You can also share it as PDF.');
+        await PrintFallbackSheet.offer(message: error, title: 'Receipt ${r.receiptNumber}', pdf: () async => Uint8List.fromList(await ReceiptPdfBuilder.build(data: r)));
+      }
     } finally {
       if (mounted) setState(() => _printing = false);
     }

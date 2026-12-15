@@ -20,6 +20,7 @@ class PosSettingsTileWidget extends StatelessWidget {
     'Receipt Header': Icons.vertical_align_top_rounded,
     'Receipt Footer': Icons.vertical_align_bottom_rounded,
     'Receipt Printer': Icons.print_rounded,
+    'Printers': Icons.print_outlined,
     'Printer settings': Icons.tune_rounded,
     'Inventory': Icons.inventory_2_outlined,
     'Stock Activity': Icons.swap_vert_rounded,

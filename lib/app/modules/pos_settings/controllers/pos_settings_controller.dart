@@ -18,6 +18,7 @@ import 'package:solvexo_pos/app/data/services/owner_gate.dart';
 import 'package:solvexo_pos/app/data/services/pos_device_service.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
 import 'package:solvexo_pos/app/modules/pos_settings/widgets/pos_printer_picker_sheet.dart';
+import 'package:solvexo_pos/app/printing/ui/printers_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_settings/widgets/pos_printer_settings_sheet.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/controllers/reports_common.dart' show StoreDay;
@@ -218,6 +219,12 @@ class PosSettingsController extends GetxController {
               ? _printerService.savedPrinterName.value
               : 'Not connected',
           onTap: showPrinterPicker,
+        ),
+        PosSettingsTile(
+          emoji: AppIcons.settingIcon,
+          title: 'Printers',
+          trailing: _printerService.profiles.isEmpty ? 'None set up' : '${_printerService.profiles.length} set up',
+          onTap: showPrinters,
         ),
         PosSettingsTile(
           emoji: AppIcons.settingIcon,
@@ -465,6 +472,15 @@ class PosSettingsController extends GetxController {
   void showPrinterSettings() {
     Get.bottomSheet(
       PosPrinterSettingsSheet(service: _printerService, canEdit: isManager),
+      backgroundColor: _sheetPalette.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl))),
+      isScrollControlled: true,
+    );
+  }
+
+  void showPrinters() {
+    Get.bottomSheet(
+      PrintersSheet(service: _printerService, canEdit: isManager),
       backgroundColor: _sheetPalette.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl))),
       isScrollControlled: true,
