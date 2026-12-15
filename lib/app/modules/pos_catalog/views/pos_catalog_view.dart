@@ -106,7 +106,13 @@ class PosCatalogItemView extends StatelessWidget {
           Obx(() => c.isManager.value ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(bottom: Space.s3), child: Text('A manager will be asked to approve each change.', key: const Key('catalogApprovalNote'), style: t.caption.copyWith(color: p.warningFg)))),
           AppTextField(key: const Key('catalogPrice'), label: 'Price', controller: c.price, mono: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}'))]),
           const SizedBox(height: Space.s3),
-          AppTextField(key: const Key('catalogBarcode'), label: 'Barcode', controller: c.barcode, mono: true),
+          Obx(() => AppTextField(key: const Key('catalogBarcode'), label: 'Barcode', controller: c.barcode, mono: true, errorText: c.barcodeError.value, onChanged: c.onBarcodeChanged)),
+          Obx(() => c.canGenerateBarcode || c.generating.value
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(key: const Key('catalogGenerateBarcode'), onPressed: c.generating.value ? null : c.generateBarcode, icon: const Icon(Icons.qr_code_2_rounded), label: Text(c.generating.value ? 'Generating…' : 'Generate barcode')),
+                )
+              : const SizedBox.shrink()),
           const SizedBox(height: Space.s3),
           AppTextField(key: const Key('catalogHs'), label: 'PCT / HS code', controller: c.hsCode, mono: true, hint: 'e.g. 0902.40.90', keyboardType: TextInputType.number),
           const SizedBox(height: Space.s3),

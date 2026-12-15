@@ -23,3 +23,8 @@
 - Bug caught by the golden snapshots: command text lost CR/LF (control chars → '?'); fixed in PrintDriver.ascii / LabelJob.latin1Safe.
 - Design guard: label_rasterizer.dart allow-listed (printer bitmap, not UI); baseline stays empty.
 - No new package. No API / database touched. Tests: test/printing/* (68) + golden_printing/*.
+
+## Printing programme — P2 barcode generation (status: built, awaiting owner approval)
+- Backend (solvexo-api): barcode.util (GS1 EAN-13 check digit, in-store prefix 20–29), unique partial index storeId+barcode on live variants, routes under catalog-admin/barcodes (check, per-variant generate, bulk generate with dry run + expectedCount), tier manager-with-limit, capability `barcodeGenerate`, audit rows; scripts/report-duplicate-barcodes.ts must be run on production data BEFORE the index is deployed.
+- App: Generate barcode on item edit + after creating a product, inline server check of a typed code (blocks save), Products & pricing → "Generate missing barcodes" (count → confirm → batches). Online only; hidden when the server lacks `barcodeGenerate`.
+- Tests: test/p2_barcodes_test.dart (14) + backend barcode.util (7), integration on the in-memory Mongo (16), route tiers / capabilities / report script. No local API, no real database.

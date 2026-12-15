@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_catalog_admin_models.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/controllers/catalog_admin_common.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/controllers/catalog_admin_controllers.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/catalog_admin_widgets.dart';
@@ -158,7 +159,7 @@ class _VariantFormState extends State<VariantForm> {
             ),
             const SizedBox(width: Space.s2),
             Expanded(
-              child: TextField(key: Key('varBarcode_$i'), controller: d.barcode, decoration: catField('Barcode (optional)')),
+              child: TextField(key: Key('varBarcode_$i'), controller: d.barcode, decoration: catField('Barcode (optional)', hint: ServerCapabilities.has('barcodeGenerate') ? 'Leave empty to generate one after creating' : null)),
             ),
           ],
         ),
@@ -349,6 +350,8 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
                         ].join(' · '),
                         style: t.caption.copyWith(color: p.textSecondary),
                       ),
+                      if (v.status != 'archived' && v.barcode == null && ServerCapabilities.has('barcodeGenerate'))
+                        TextButton.icon(key: Key('prodGenBarcode_${v.id}'), onPressed: c.busy.value ? null : () => c.generateBarcode(v), icon: const Icon(Icons.qr_code_2_rounded), label: const Text('Generate barcode')),
                     ],
                   ),
                 ),
