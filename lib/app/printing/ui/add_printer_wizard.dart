@@ -34,6 +34,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
   PrinterLanguage _language = PrinterLanguage.escpos;
   int _widthMm = 80, _heightMm = 0, _dpi = 203;
   PrintMode _mode = PrintMode.native;
+  bool _invert = false;
 
   // find step
   final _host = TextEditingController();
@@ -77,6 +78,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
         cutter: _preset?.cutter ?? (_role != PrinterRole.label),
         gapMm: _preset?.gapMm ?? 2,
         presetId: _custom ? null : _preset?.id,
+        invertImage: _invert,
       );
 
   void _go(_Step s) => setState(() {
@@ -93,7 +95,9 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
       _heightMm = pr.heightMm;
       _dpi = pr.dpi;
       _mode = pr.mode;
+      _invert = pr.invertImage;
     } else {
+      _invert = false;
       _language = _role == PrinterRole.label ? PrinterLanguage.tspl : PrinterLanguage.escpos;
       _widthMm = _role == PrinterRole.label ? 50 : 80;
       _heightMm = _role == PrinterRole.label ? 30 : 0;
@@ -403,6 +407,15 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
       _chips<int>(_role == PrinterRole.label ? 'Label width' : 'Paper width', [for (final w in (_role == PrinterRole.label ? const [38, 40, 50, 58, 80] : const [58, 80])) (w, '$w mm')], _widthMm, (v) => setState(() => _widthMm = v), keyPrefix: 'w'),
       if (label) _chips<int>('Label height', [for (final h in const [25, 30, 40, 60]) (h, '$h mm')], _heightMm == 0 ? 30 : _heightMm, (v) => setState(() => _heightMm = v), keyPrefix: 'h'),
       _chips<int>('Resolution', const [(203, '203 dpi'), (300, '300 dpi')], _dpi, (v) => setState(() => _dpi = v), keyPrefix: 'dpi'),
+      if (label)
+        SwitchListTile(
+          key: const Key('invertImage'),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Invert image'),
+          subtitle: _note('Turn on if the test label prints white-on-black (or the barcode is inverted).'),
+          value: _invert,
+          onChanged: (v) => setState(() => _invert = v),
+        ),
       AppButton(key: const Key('wizardTest'), label: label ? 'Print test label' : 'Print test page', icon: Icons.print_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _test),
       const SizedBox(height: Space.s2),
       if (!detect)

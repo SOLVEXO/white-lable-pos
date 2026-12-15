@@ -42,6 +42,7 @@ class PrinterProfile {
     this.speed = 4,
     this.codePage = 'CP437',
     this.presetId,
+    this.invertImage = false,
   });
 
   final String id;
@@ -74,6 +75,10 @@ class PrinterProfile {
   final String codePage;
   final String? presetId;
 
+  /// Flips the black/white polarity of image (raster) output relative to what the language's driver assumes. A safety valve: if a printer
+  /// turns out to want the opposite of the spec (TSPL BITMAP in particular), the user fixes it in settings, not in code.
+  final bool invertImage;
+
   bool get isLabel => role == PrinterRole.label;
 
   /// Dots across the paper/label.
@@ -99,6 +104,7 @@ class PrinterProfile {
     int? speed,
     String? codePage,
     String? presetId,
+    bool? invertImage,
   }) =>
       PrinterProfile(
         id: id,
@@ -120,6 +126,7 @@ class PrinterProfile {
         speed: speed ?? this.speed,
         codePage: codePage ?? this.codePage,
         presetId: presetId ?? this.presetId,
+        invertImage: invertImage ?? this.invertImage,
       );
 
   Map<String, dynamic> toJson() => {
@@ -142,6 +149,7 @@ class PrinterProfile {
         'speed': speed,
         'codePage': codePage,
         if (presetId != null) 'presetId': presetId,
+        'invertImage': invertImage,
       };
 
   /// Tolerant: unknown/missing fields fall back to defaults; a record without an id is rejected (null).
@@ -170,6 +178,7 @@ class PrinterProfile {
       speed: i('speed', 4, 1, 6),
       codePage: (j['codePage'] as String?) ?? 'CP437',
       presetId: j['presetId'] as String?,
+      invertImage: j['invertImage'] == true,
     );
   }
 

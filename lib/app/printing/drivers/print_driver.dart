@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/utils/receipt_logo.dart';
@@ -36,6 +38,9 @@ abstract class PrintDriver {
   static List<int> ascii(String s) => [for (final c in s.codeUnits) c > 255 ? 0x3F : c];
 }
 
+/// The bitmap as the profile wants it: optionally polarity-flipped ([PrinterProfile.invertImage]).
+LogoBitmap _oriented(LogoBitmap b, PrinterProfile p) => p.invertImage ? LogoBitmap(width: b.width, height: b.height, bits: Uint8List.fromList([for (final v in b.bits) ~v & 0xFF])) : b;
+
 int _dots(int mm, int dpi) => (mm * dpi / 25.4).round();
 
 class EscPosDriver extends PrintDriver {
@@ -51,7 +56,8 @@ class EscPosDriver extends PrintDriver {
 
   /// `GS v 0`, split into bands so printers with a small receive buffer don't choke on tall jobs.
   @override
-  List<int> raster(LogoBitmap b, PrinterProfile p, {int copies = 1}) {
+  List<int> raster(LogoBitmap source, PrinterProfile p, {int copies = 1}) {
+    final b = _oriented(source, p);
     final out = <int>[];
     final w = b.bytesPerRow;
     for (var c = 0; c < copies.clamp(1, 99); c++) {
@@ -87,7 +93,9 @@ class TsplDriver extends PrintDriver {
 
   /// TSPL BITMAP: bit 0 = black dot, bit 1 = white — the opposite of our bitmap, so every byte is inverted.
   @override
-  List<int> raster(LogoBitmap b, PrinterProfile p, {int copies = 1}) => [
+  List<int> raster(LogoBitmap source, PrinterProfile p, {int copies = 1}) => _tsplRaster(_oriented(source, p), p, copies);
+
+  List<int> _tsplRaster(LogoBitmap b, PrinterProfile p, int copies) => [
         ..._header(p, p.widthMm, p.heightMm == 0 ? 30 : p.heightMm),
         ...PrintDriver.ascii('BITMAP 0,0,${b.bytesPerRow},${b.height},0,'),
         for (final v in b.bits) ~v & 0xFF,
@@ -135,7 +143,8 @@ class ZplDriver extends PrintDriver {
 
   /// ASCII-hex `^GFA` (1 = black — same as our bitmap).
   @override
-  List<int> raster(LogoBitmap b, PrinterProfile p, {int copies = 1}) {
+  List<int> raster(LogoBitmap source, PrinterProfile p, {int copies = 1}) {
+    final b = _oriented(source, p);
     final hex = StringBuffer();
     for (final v in b.bits) {
       hex.write(v.toRadixString(16).padLeft(2, '0').toUpperCase());
@@ -181,7 +190,9 @@ class CpclDriver extends PrintDriver {
   }
 
   @override
-  List<int> raster(LogoBitmap b, PrinterProfile p, {int copies = 1}) => [
+  List<int> raster(LogoBitmap source, PrinterProfile p, {int copies = 1}) => _cpclRaster(_oriented(source, p), p, copies);
+
+  List<int> _cpclRaster(LogoBitmap b, PrinterProfile p, int copies) => [
         ...PrintDriver.ascii(_open(p, b.height, copies)),
         ...PrintDriver.ascii('EG ${b.bytesPerRow} ${b.height} 0 0 '),
         ...b.bits, // 1 = black, same as our bitmap

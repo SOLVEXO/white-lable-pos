@@ -66,16 +66,19 @@ void main() {
     await tapKey(t, 'netNext');
     await tapKey(t, 'preset-pospro_label');
     expect(find.byKey(const Key('untestedNote')), findsOneWidget);
+    await tapKey(t, 'invertImage');
     await tapAsync(t, 'wizardTest');
     expect(net.writes, hasLength(1));
     expect(net.addresses.single, '192.168.1.60:9100');
     final sent = dumpBytes(net.writes.single);
     expect(sent, contains('BITMAP'), reason: 'POSPRO label preset is raster by default');
+    expect(find.byKey(const Key('invertImage')), findsOneWidget);
     expect(find.textContaining('Test label sent'), findsOneWidget);
     await tapAsync(t, 'wizardSave');
     expect(svc.profiles.single.role, PrinterRole.label);
     expect(svc.profiles.single.language, PrinterLanguage.tspl);
     expect(svc.profiles.single.presetId, 'pospro_label');
+    expect(svc.profiles.single.invertImage, isTrue);
     expect(svc.hasSavedPrinter, isFalse); // a label printer is not the receipt printer
   });
 

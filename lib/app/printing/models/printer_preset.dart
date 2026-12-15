@@ -16,6 +16,7 @@ class PrinterPreset {
     this.gapMm = 2,
     this.note = '',
     this.untested = true,
+    this.invertImage = false,
   });
 
   final String id;
@@ -30,6 +31,9 @@ class PrinterPreset {
   final int gapMm;
   final String note;
   final bool untested;
+
+  /// Default image polarity flip for this preset (false = the driver's spec-based polarity).
+  final bool invertImage;
 
   /// A new profile from this preset (the wizard adds the route + address).
   PrinterProfile toProfile({required String id, required String name, PrinterRoute route = PrinterRoute.network, String address = ''}) => PrinterProfile(
@@ -46,6 +50,7 @@ class PrinterPreset {
         gapMm: gapMm,
         cutter: cutter,
         presetId: this.id,
+        invertImage: invertImage,
       );
 }
 

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solvexo_pos/app/printing/drivers/print_driver.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
+import 'package:solvexo_pos/app/printing/models/printer_preset.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/utils/receipt_logo.dart';
 
@@ -62,6 +63,27 @@ void main() {
       expect(dumpBytes(const TsplDriver().raster(_bmp, _label, copies: 3)), contains('PRINT 1,3'));
       expect(dumpBytes(const ZplDriver().raster(_bmp, _label, copies: 3)), contains('^PQ3'));
       expect(dumpBytes(const CpclDriver().raster(_bmp, _label, copies: 3)), contains('! 0 200 200 3 3'));
+    });
+  });
+
+  group('Invert image (a wrong polarity guess is fixed in settings, not code)', () {
+    test('profile flag round-trips and defaults off', () {
+      expect(_label.invertImage, isFalse);
+      expect(PrinterProfile.fromJson(_label.copyWith(invertImage: true).toJson())!.invertImage, isTrue);
+      expect(PrinterProfile.fromJson({'id': 'a'})!.invertImage, isFalse);
+    });
+    test('TSPL: default inverts bytes (0 = black); the switch sends them as-is', () {
+      expect(dumpBytes(const TsplDriver().raster(_bmp, _label)), contains(r'\x7f\xfe\xbf\xfd\x00\x00'));
+      expect(dumpBytes(const TsplDriver().raster(_bmp, _label.copyWith(invertImage: true))), contains(r'\x80\x01@\x02\xff\xff'));
+    });
+    test('ZPL / CPCL / ESC/POS: the switch flips every data byte', () {
+      expect(dumpBytes(const ZplDriver().raster(_bmp, _label.copyWith(invertImage: true))), contains('^GFA,6,6,2,7FFEBFFD0000'));
+      expect(dumpBytes(const CpclDriver().raster(_bmp, _label.copyWith(invertImage: true))), contains(r'\x7f\xfe\xbf\xfd\x00\x00'));
+      expect(dumpBytes(const EscPosDriver().raster(_bmp, _label.copyWith(invertImage: true))), contains(r'\x7f\xfe\xbf\xfd\x00\x00'));
+    });
+    test('presets carry a default; toProfile copies it', () {
+      expect(PrinterPresets.all.every((p) => p.invertImage == false), isTrue);
+      expect(const PrinterPreset(id: 'x', name: 'X', role: PrinterRole.label, language: PrinterLanguage.tspl, widthMm: 40, invertImage: true).toProfile(id: 'i', name: 'n').invertImage, isTrue);
     });
   });
 
