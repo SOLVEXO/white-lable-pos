@@ -48,11 +48,11 @@ class BarcodeEncoder {
     '211232', '2331112',
   ];
 
-  /// Code 128 (set B for text, set C for long all-digit strings). Printable ASCII only; throws [ArgumentError] otherwise.
-  static List<bool> code128(String text) {
+  /// Code 128 (set B for text, set C for long all-digit strings unless [forceSetB] — the native ESC/POS receipt barcode is always set B). Printable ASCII only; throws [ArgumentError] otherwise.
+  static List<bool> code128(String text, {bool forceSetB = false}) {
     if (text.isEmpty || text.codeUnits.any((c) => c < 32 || c > 126)) throw ArgumentError('Code 128 text must be printable ASCII.');
     final values = <int>[];
-    final allDigits = RegExp(r'^\d+$').hasMatch(text) && text.length >= 4 && text.length.isEven;
+    final allDigits = !forceSetB && RegExp(r'^\d+$').hasMatch(text) && text.length >= 4 && text.length.isEven;
     if (allDigits) {
       values.add(105);
       for (var i = 0; i < text.length; i += 2) {

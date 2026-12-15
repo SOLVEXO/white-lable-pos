@@ -286,7 +286,7 @@ class ThermalPrinterService extends GetxController {
     final p = receiptProfile;
     if (p != null && p.mode == PrintMode.raster) {
       return _withPrinter(() async {
-        final one = await _rasterBytes(DocRaster.receipt(receipt, widthDots: _dotsFor(p)), p.copyWith(language: p.language));
+        final one = await _rasterBytes(DocRaster.receipt(receipt, paperMm: p.widthMm <= 58 ? 58 : 80), p.copyWith(language: p.language));
         return [
           if (openDrawer) ...const [0x1B, 0x70, 0x00, 0x19, 0xFA],
           for (var i = 0; i < copies.value.clamp(1, 5); i++) ...one,

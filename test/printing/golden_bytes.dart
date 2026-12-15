@@ -30,3 +30,12 @@ void expectGoldenBytes(String name, List<int> bytes) {
   expect(f.existsSync(), isTrue, reason: 'missing golden $name — run with UPDATE_GOLDEN=1');
   expect(actual, f.readAsStringSync(), reason: 'bytes of $name changed');
 }
+
+/// 64-bit FNV-1a of the bits, hex.
+String bitsDigest(List<int> bits) {
+  var h = 0xcbf29ce484222325;
+  for (final b in bits) {
+    h = ((h ^ b) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF;
+  }
+  return h.toUnsigned(64).toRadixString(16).padLeft(16, '0');
+}

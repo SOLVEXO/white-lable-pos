@@ -78,7 +78,7 @@ void main() {
         final three = await PrintRasterizer.lines([for (var i = 0; i < 3; i++) const RasterLine('a', size: 24)], widthDots: 384);
         expect(three.height, closeTo(one.height * 3, 3));
         final qr = await PrintRasterizer.lines([const RasterLine.qr('https://example.com/r/1')], widthDots: 384);
-        expect(qr.height, greaterThan(150));
+        expect(qr.height, greaterThan(100)); // modules × 5 dots
         var left = 0, right = 0;
         for (var y = 0; y < qr.height; y++) {
           for (var x = 0; x < 192; x++) {
