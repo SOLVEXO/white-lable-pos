@@ -33,6 +33,7 @@ import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
 import 'package:solvexo_pos/app/printing/ui/label_templates_view.dart';
 import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
 import 'package:solvexo_pos/core/design/design.dart';
+import 'package:solvexo_pos/utils/money.dart';
 
 import '../test/printing/framework_test.dart' show FakeTransport;
 import '../test/support/sale_harness.dart' show MockCategoryRepository, MockPosRepository;
@@ -40,7 +41,7 @@ import '../test/support/sale_harness.dart' show MockCategoryRepository, MockPosR
 class _Slow extends FakeTransport {
   @override
   Future<bool> write(List<int> bytes) async {
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    await Future<void>.delayed(const Duration(milliseconds: 1800));
     return super.write(bytes);
   }
 }
@@ -54,10 +55,10 @@ void main() {
     }
   }
 
-  Future<void> shot(WidgetTester t, String name) async {
+  Future<void> shot(WidgetTester t, String name, {int tail = 16}) async {
     await settle(t);
     print('SHOT $name');
-    for (var i = 0; i < 16; i++) {
+    for (var i = 0; i < tail; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
   }
@@ -77,6 +78,7 @@ void main() {
 
   testWidgets('P2 + P3 screens', (t) async {
     SharedPreferences.setMockInitialValues({'store_id': 'st1'});
+    Money.configure(currency: 'PKR', exponent: 2); // every screen in the pass shows the same store currency
     ServerCapabilities.releaseTwo.value = true;
     ServerCapabilities.features.assignAll({'barcodeGenerate', 'labelTemplates'});
     final repo = MockPosRepository();
@@ -120,8 +122,9 @@ void main() {
     await shot(t, 'p2_05_hub_generate_missing_row');
     when(() => repo.bulkGenerateBarcodes('st1', dryRun: true)).thenAnswer((_) async => (success: true, message: null, code: null, data: {'count': 37}));
     when(() => repo.bulkGenerateBarcodes('st1', dryRun: false, expectedCount: 37, approverToken: any(named: 'approverToken'))).thenAnswer((_) async => (success: true, message: null, code: null, data: {'generated': 37, 'remaining': 0}));
-    await show(t, Builder(builder: (ctx) => Scaffold(body: Center(child: TextButton(key: const Key('open'), onPressed: () => showBulkBarcodeSheet(ctx, controller: BulkBarcodeController(repository: repo, storeId: 'st1')), child: const Text('Generate missing barcodes'))))));
-    await tapKey(t, 'open');
+    await show(t, const CatalogAdminHubView());
+    final hubCtx = t.element(find.byType(CatalogAdminHubView));
+    unawaited(showBulkBarcodeSheet(hubCtx, controller: BulkBarcodeController(repository: repo, storeId: 'st1')));
     await shot(t, 'p2_06_bulk_confirm_count');
     await tapKey(t, 'bulkBarcodeApply');
     await shot(t, 'p2_07_bulk_done');
@@ -130,30 +133,56 @@ void main() {
     const items = [
       LabelItem(name: 'Darjeeling Tea 250 g', variant: 'Loose leaf', priceMinor: 125000, barcode: '2000000000015', sku: 'TEA-L', qty: 12, variantId: 'v1'),
       LabelItem(name: 'Green Tea Box', variant: '25 bags', priceMinor: 89900, barcode: '5901234123457', sku: 'GT-1', qty: 6, variantId: 'v2'),
+      LabelItem(name: 'Honey 500 g', priceMinor: 64000, barcode: '2000000000022', sku: 'HON-5', qty: 4, variantId: 'v3'),
+    ];
+    const missing = [
+      LabelItem(name: 'Darjeeling Tea 250 g', variant: 'Loose leaf', priceMinor: 125000, barcode: '2000000000015', sku: 'TEA-L', qty: 12, variantId: 'v1'),
       LabelItem(name: 'Honey 500 g', priceMinor: 64000, sku: 'HON-5', qty: 4, variantId: 'v3'),
+      LabelItem(name: 'Jasmine Tea 100 g', priceMinor: 45000, sku: 'JAS-1', qty: 6, variantId: 'v4'),
     ];
     final slow = _Slow();
     final printer = ThermalPrinterService(transport: FakeTransport(), networkTransport: slow, reconnectDelay: Duration.zero, platform: PrintPlatform.ios);
-    printer.profiles.assignAll([const PrinterProfile(id: 'l1', name: 'POSPRO label', role: PrinterRole.label, route: PrinterRoute.network, address: '192.168.1.60:9100', language: PrinterLanguage.tspl, widthMm: 50, heightMm: 30)]);
-    PrintLabelsController mk({bool withPrinter = true}) {
+    printer.profiles.assignAll([const PrinterProfile(id: 'l1', name: 'POSPRO label', role: PrinterRole.label, route: PrinterRoute.network, address: '192.168.1.60:9100', language: PrinterLanguage.tspl, widthMm: 50, heightMm: 30, mode: PrintMode.raster)]);
+    PrintLabelsController mk({bool withPrinter = true, List<LabelItem> list = items}) {
       final p = withPrinter ? printer : ThermalPrinterService(transport: FakeTransport(), networkTransport: FakeTransport(), platform: PrintPlatform.ios);
-      return PrintLabelsController(items: items, printer: p, storeId: 'st1', storeName: 'Corner Cafe', currency: 'PKR', exponent: 2, templateStore: LabelTemplateStore(repository: repo))..onInit();
+      return PrintLabelsController(items: list, printer: p, storeId: 'st1', storeName: 'Corner Cafe', currency: 'PKR', exponent: 2, templateStore: LabelTemplateStore(repository: repo), repository: repo, isManager: true, online: () => true)..onInit();
     }
 
     var lc = mk();
     await show(t, PrintLabelsBody(controller: lc), scaffold: true);
     await shot(t, 'p3_01_print_labels_label_printer');
     unawaited(lc.run());
-    await t.pump(const Duration(milliseconds: 900));
-    await shot(t, 'p3_02_batch_progress_with_cancel');
+    await t.pump(const Duration(milliseconds: 400));
+    await shot(t, 'p3_02_batch_progress_with_cancel', tail: 2);
     lc.cancel();
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 1500)));
+    await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 6)));
     await shot(t, 'p3_03_batch_cancelled');
+
+    // a label never carries a code the till cannot find: items without a barcode stop the print and offer to generate them
+    final lm = mk(list: missing);
+    await show(t, PrintLabelsBody(controller: lm), scaffold: true);
+    await shot(t, 'p3_09_no_barcode_note');
+    unawaited(lm.run());
+    await settle(t);
+    await shot(t, 'p3_10_no_barcode_generate_prompt');
+
+    // the optional "native text" mode: the preview draws the printer's own fixed-pitch font, cut where the printer cuts
+    final nativeP = ThermalPrinterService(transport: FakeTransport(), networkTransport: FakeTransport(), reconnectDelay: Duration.zero, platform: PrintPlatform.ios);
+    nativeP.profiles.assignAll([const PrinterProfile(id: 'l2', name: 'POSPRO label (native text)', role: PrinterRole.label, route: PrinterRoute.network, address: '192.168.1.60:9100', language: PrinterLanguage.tspl, widthMm: 50, heightMm: 30)]);
+    final ln = PrintLabelsController(items: const [LabelItem(name: 'Organic Single-Estate Darjeeling First Flush Tea 250 g', variant: 'Loose leaf', priceMinor: 125000, barcode: '2000000000015', sku: 'TEA-L', qty: 4, variantId: 'v1')], printer: nativeP, storeId: 'st1', storeName: 'Corner Cafe', currency: 'PKR', exponent: 2, templateStore: LabelTemplateStore(repository: repo), repository: repo, isManager: true, online: () => true)..onInit();
+    await show(t, PrintLabelsBody(controller: ln), scaffold: true);
+    await shot(t, 'p3_12_native_text_mode_preview_long_name');
 
     lc = mk(withPrinter: false);
     await show(t, PrintLabelsBody(controller: lc), scaffold: true);
     lc.setStart(26);
     await shot(t, 'p3_04_a4_sticker_sheet_start_position');
+
+    final cal = mk(withPrinter: false);
+    await settle(t);
+    await cal.setCalibration(xMm: 1.5, yMm: -0.5);
+    await show(t, SheetCalibrationView(controller: cal));
+    await shot(t, 'p3_11_sheet_alignment_calibration');
 
     final tc = LabelTemplatesController(store: LabelTemplateStore(repository: repo), storeId: 'st1')..onInit();
     await show(t, LabelTemplatesView(controller: tc));
@@ -161,7 +190,8 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('tplSize_custom')));
     await t.tap(find.byKey(const Key('tplSize_custom')));
     await settle(t);
-    await t.ensureVisible(find.byKey(const Key('tplShowSku')));
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 1200)); // back to the top: the size chips and the custom fields
+    await settle(t);
     await shot(t, 'p3_06_template_custom_size');
 
     final inv = InvStockListController(repository: repo, storeId: 'st1');

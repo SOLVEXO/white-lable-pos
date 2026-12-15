@@ -34,3 +34,10 @@
 - App: lib/app/printing/labels (template, shared layout for preview/print/sheet, A4 sticker sheet 65/40/24 with start position, batch print with Cancel), template editor, entry points (product page, after receive, stock-list multi-select, price-change reprint prompt).
 - Tests: test/p3_labels_test.dart, test/printing/labels_test.dart, goldens label_*.txt. Screenshots (P2 + P3, one simulator): docs/printing_p2p3_screens.
 - Open: A4 sheet geometry is Avery-style approximate; real-device label checks go in the P4 checklist.
+
+## Printing programme — P3 fixes + P4 docs (status: built, awaiting owner approval)
+- Labels always scan: no SKU-as-Code128 fallback (the till's catalogue lookup matches barcodes only, so a SKU code could never be found). Print is held back with "N items have no barcode" → "Generate barcodes now" (per-variant server route, manager approval on a cashier till) / Cancel. A barcode with characters no printer can draw is blocked, not printed altered. Test: generate → print (native bytes + decoded raster dots) → addProductByBarcode adds the right variant.
+- Preview = print: label printers default to image mode (presets, wizard, stored profiles without a mode); native mode is labelled "Faster, but text may differ from the preview" and its preview uses the printer's fixed-pitch font cells and the same cut (one `NativeFont` table shared by the TSPL driver, layout and preview). Goldens: label_layout_longname_{native,raster}, label_preview_longname_{native,raster}.
+- A4 sheets: per-device, per-layout X/Y calibration (±5 mm, 0.5 steps) + "Print alignment test" (outlines only).
+- Screenshots re-shot on the one simulator: docs/printing_p2p3_screens (p3_02/p3_03 were showing the finished state; fixed). New: p3_09–p3_12.
+- docs/PRINTERS.md written (docs only; nothing run on hardware). First POSPRO check: TSPL polarity / Invert image.
