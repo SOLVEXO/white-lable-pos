@@ -28,3 +28,9 @@
 - Backend (solvexo-api): barcode.util (GS1 EAN-13 check digit, in-store prefix 20–29), unique partial index storeId+barcode on live variants, routes under catalog-admin/barcodes (check, per-variant generate, bulk generate with dry run + expectedCount), tier manager-with-limit, capability `barcodeGenerate`, audit rows; scripts/report-duplicate-barcodes.ts must be run on production data BEFORE the index is deployed.
 - App: Generate barcode on item edit + after creating a product, inline server check of a typed code (blocks save), Products & pricing → "Generate missing barcodes" (count → confirm → batches). Online only; hidden when the server lacks `barcodeGenerate`.
 - Tests: test/p2_barcodes_test.dart (14) + backend barcode.util (7), integration on the in-memory Mongo (16), route tiers / capabilities / report script. No local API, no real database.
+
+## Printing programme — P3 labels (status: built, awaiting owner approval)
+- Backend: per-store synced label templates (`label-templates/:storeId` GET/PUT, capability `labelTemplates`), `priceMinor` on inventory rows (additive), BARCODE_TAKEN 409 on every write path, archive releases the barcode (`archivedBarcode`), new-product `generateBarcodes` in the same create. Tests on the in-memory harness only.
+- App: lib/app/printing/labels (template, shared layout for preview/print/sheet, A4 sticker sheet 65/40/24 with start position, batch print with Cancel), template editor, entry points (product page, after receive, stock-list multi-select, price-change reprint prompt).
+- Tests: test/p3_labels_test.dart, test/printing/labels_test.dart, goldens label_*.txt. Screenshots (P2 + P3, one simulator): docs/printing_p2p3_screens.
+- Open: A4 sheet geometry is Avery-style approximate; real-device label checks go in the P4 checklist.
