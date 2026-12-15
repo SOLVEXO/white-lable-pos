@@ -159,7 +159,7 @@ class _VariantFormState extends State<VariantForm> {
             ),
             const SizedBox(width: Space.s2),
             Expanded(
-              child: TextField(key: Key('varBarcode_$i'), controller: d.barcode, decoration: catField('Barcode (optional)', hint: ServerCapabilities.has('barcodeGenerate') ? 'Leave empty to generate one after creating' : null)),
+              child: TextField(key: Key('varBarcode_$i'), controller: d.barcode, decoration: catField('Barcode (optional)', hint: ServerCapabilities.has('barcodeGenerate') ? 'Empty = generated automatically' : null)),
             ),
           ],
         ),
@@ -200,6 +200,9 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
   String? _categoryId;
   final List<VariantDraft> _variants = [VariantDraft()];
 
+  /// P2: "Generate barcodes automatically" — the server gives every variant left without a barcode its own in-store EAN-13 inside the same create.
+  bool _autoBarcodes = true;
+
   @override
   void dispose() {
     _name.dispose();
@@ -214,7 +217,7 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
     final bodies = [for (final v in _variants) v.toBody(exp)];
     setState(() {});
     if (bodies.any((b) => b == null)) return;
-    await c.create({'name': _name.text.trim(), 'categoryId': ?_categoryId, 'variants': bodies});
+    await c.create({'name': _name.text.trim(), 'categoryId': ?_categoryId, 'variants': bodies, if (_autoBarcodes && ServerCapabilities.has('barcodeGenerate')) 'generateBarcodes': true});
   }
 
   void _startOver() {
@@ -305,6 +308,15 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
       onPressed: () => setState(() => _variants.add(VariantDraft(optionNames: [for (final o in _variants.first.options) o.name.text]))),
     ),
     const SizedBox(height: Space.s5),
+    if (ServerCapabilities.has('barcodeGenerate'))
+      SwitchListTile.adaptive(
+        key: const Key('prodAutoBarcodes'),
+        contentPadding: EdgeInsets.zero,
+        title: Text('Generate barcodes automatically', style: context.type.body.copyWith(color: context.palette.textPrimary)),
+        subtitle: Text('Variants with an empty barcode get their own store-only EAN-13 when the product is created.', style: context.type.caption.copyWith(color: context.palette.textSecondary)),
+        value: _autoBarcodes,
+        onChanged: (v) => setState(() => _autoBarcodes = v),
+      ),
     AppButton(key: const Key('prodCreate'), label: 'Create product', loading: c.busy.value, onPressed: c.busy.value ? null : _create),
   ];
 

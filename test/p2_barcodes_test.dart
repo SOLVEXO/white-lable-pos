@@ -15,6 +15,8 @@ import 'package:solvexo_pos/app/modules/pos_catalog/views/pos_catalog_view.dart'
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/controllers/catalog_admin_controllers.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/bulk_barcode_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/catalog_admin_hub_view.dart';
+import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/new_product_view.dart';
+import 'package:solvexo_pos/app/data/models/pos/pos_catalog_admin_models.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
 import 'support/sale_harness.dart';
@@ -195,6 +197,44 @@ void main() {
       ServerCapabilities.features.clear();
       await pump(t, const CatalogAdminHubView());
       expect(find.byKey(const Key('hubBulkBarcodes')), findsNothing);
+    });
+
+    Future<Map<String, dynamic>> createWith(WidgetTester t, {bool toggleOff = false}) async {
+      when(() => repo.getCatalogCategories('st1')).thenAnswer((_) async => <CatalogCategory>[]);
+      when(() => repo.getModifierGroups('st1')).thenAnswer((_) async => ModifierGroups(const CatCur('USD', 2), const []));
+      Map<String, dynamic>? sent;
+      when(() => repo.createCatalogProduct('st1', any())).thenAnswer((i) async {
+        sent = i.positionalArguments[1] as Map<String, dynamic>;
+        return (success: false, code: 'X', message: 'stop', data: null);
+      });
+      final c = NewProductController(repository: repo, storeId: 'st1');
+      Get.put(c, tag: 'np${toggleOff ? 'off' : 'on'}');
+      await pump(t, NewProductView(controller: c));
+      if (toggleOff) {
+        await t.ensureVisible(find.byKey(const Key('prodAutoBarcodes')));
+        await t.tap(find.byKey(const Key('prodAutoBarcodes')));
+        await t.pump();
+      }
+      await t.enterText(find.byType(TextField).first, 'Juice');
+      await t.enterText(find.byKey(const Key('varPrice_0')), '5');
+      await t.ensureVisible(find.byKey(const Key('prodCreate')));
+      await t.tap(find.byKey(const Key('prodCreate')));
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 300));
+      }
+      return sent!;
+    }
+
+    testWidgets('new product: "Generate barcodes automatically" is on by default and sent; off sends nothing; hidden on an older server', (t) async {
+      expect((await createWith(t)).containsKey('generateBarcodes'), isTrue);
+      Get.reset();
+      expect((await createWith(t, toggleOff: true)).containsKey('generateBarcodes'), isFalse);
+      Get.reset();
+      ServerCapabilities.features.clear();
+      final c = NewProductController(repository: repo, storeId: 'st1');
+      Get.put(c, tag: 'npold');
+      await pump(t, NewProductView(controller: c));
+      expect(find.byKey(const Key('prodAutoBarcodes')), findsNothing);
     });
 
     testWidgets('bulk sheet: count → confirm button → done', (t) async {
