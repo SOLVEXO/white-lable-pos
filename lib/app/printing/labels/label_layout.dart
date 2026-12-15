@@ -38,7 +38,7 @@ class LabelLayout {
   static int dots(double mm, int dpi) => (mm * dpi / 25.4).round();
 
   static String priceText(LabelItem i, {required String currency, required int exponent}) =>
-      Money.format(i.priceMinor / _pow10(exponent), currency: currency, exponent: exponent);
+      Money.format((i.priceMinor ?? 0) / _pow10(exponent), currency: currency, exponent: exponent);
 
   static num _pow10(int e) {
     var r = 1;
@@ -80,7 +80,7 @@ class LabelLayout {
     var showExtra = extra.isNotEmpty;
     var showStore = t.showStoreName && storeName.trim().isNotEmpty;
     var showVariant = t.showVariant && item.variant.trim().isNotEmpty;
-    final showPrice = t.showPrice;
+    final showPrice = t.showPrice && item.priceMinor != null;
     final bc = resolveBarcode(t, item);
     final hr = dots(2.0, dpi); // the digits under the bars
     final minBar = dots(minBarcodeMm, dpi);

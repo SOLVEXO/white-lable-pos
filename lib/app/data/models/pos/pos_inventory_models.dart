@@ -104,6 +104,7 @@ class InvRow {
     this.image,
     this.sku = '',
     this.barcode,
+    this.priceMinor,
     this.options = const [],
     this.stock = 0,
     this.committed = 0,
@@ -127,6 +128,9 @@ class InvRow {
 
   final String variantId, productId, productName, sku;
   final String? image, barcode;
+
+  /// the selling price in minor units (P3 labels); null from an older server that does not send it
+  final int? priceMinor;
   final List<String> options;
   final int stock, committed, damaged;
   final bool unlimited, trackLots, out, low;
@@ -150,6 +154,7 @@ class InvRow {
     image: j['image'] as String?,
     sku: j['sku'] as String? ?? '',
     barcode: j['barcode'] as String?,
+    priceMinor: _int(j['priceMinor']),
     options: [
       for (final o in (j['options'] as List? ?? const []))
         if (o is Map) '${o['value'] ?? o['name'] ?? ''}' else '$o',

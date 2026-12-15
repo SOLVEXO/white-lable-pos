@@ -6,10 +6,12 @@ import 'package:solvexo_pos/app/data/models/pos/pos_product_model.dart';
 import 'package:solvexo_pos/app/data/repositories/category_repository.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
+import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/modules/category/models/category_model.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/controllers/reports_common.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/manager_approval_sheet.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
+import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/utils/pos_role.dart';
 
 /// Find an item to edit (search by name / SKU). The edit itself is [PosCatalogItemController].
@@ -226,11 +228,25 @@ class PosCatalogItemController extends GetxController {
         return false;
       }
       info.value = 'Saved.';
+      priceChangedTo = changes.containsKey('price') ? (changes['price'] as num).toDouble() : null;
       return true;
     } finally {
       saving.value = false;
     }
   }
+
+  /// P3: set by a successful [save] that changed the price (the screen then offers "Reprint labels?"); null otherwise.
+  double? priceChangedTo;
+
+  /// The item as a label at its NEW price.
+  LabelItem labelItem() => LabelItem(
+        name: product.name,
+        variant: variant.options.map((o) => o.value).where((v) => v.isNotEmpty).join(' · '),
+        priceMinor: Money.toMinor(double.tryParse(price.text.trim()) ?? variant.price),
+        barcode: barcode.text.trim(),
+        sku: variant.sku,
+        variantId: variant.variantId,
+      );
 
   /// Stock is a MOVEMENT (+ / − units with a reason), never an overwrite.
   Future<bool> adjustStock() async {

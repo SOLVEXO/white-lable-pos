@@ -2,6 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/printing/labels/label_template.dart';
+import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
 import 'package:solvexo_pos/app/components/app_image_picker.dart';
 import 'package:solvexo_pos/app/components/costs_hidden_note.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart' show invMoney;
@@ -44,6 +46,10 @@ class ProductPageView extends StatelessWidget {
             if (p.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(p.description, style: t.body.copyWith(color: pal.textSecondary))),
             if (p.canEdit) Padding(padding: const EdgeInsets.only(top: Space.s3), child: AppButton(key: const Key('productEditDetails'), label: 'Edit details', icon: Icons.edit_outlined, variant: AppButtonVariant.secondary, onPressed: () => _editDetails(p))),
             if (p.costsHidden) const Padding(padding: EdgeInsets.only(top: Space.s3), child: CostsHiddenNote(what: 'Costs')),
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s3),
+              child: AppButton(key: const Key('productPrintLabels'), label: 'Print labels', icon: Icons.label_outline_rounded, variant: AppButtonVariant.secondary, onPressed: () => _printLabels(p)),
+            ),
             HubSection('Variants', [
               for (final v in p.variants)
                 ReportRow(
@@ -62,6 +68,16 @@ class ProductPageView extends StatelessWidget {
       );
     });
   }
+
+  /// P3: every active variant with quantity 1 (change the quantities in the sheet; 0 leaves one out)
+  Future<void> _printLabels(ProductPage p) => showPrintLabels(
+    [
+      for (final v in p.variants)
+        if (v.status != 'archived') LabelItem(name: p.name, variant: v.options.join(' · '), priceMinor: v.priceMinor, barcode: v.barcode ?? '', sku: v.sku ?? '', variantId: v.id),
+    ],
+    currency: p.cur?.code,
+    exponent: p.cur?.exponent,
+  );
 
   Future<void> _editDetails(ProductPage p) async {
     await AppBottomSheet.showGet<void>(_DetailsSheet(c: c, page: p), title: 'Edit details');

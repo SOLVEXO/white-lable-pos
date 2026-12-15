@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -129,7 +130,12 @@ class PosCatalogItemView extends StatelessWidget {
           const SizedBox(height: Space.s4),
           Obx(() => AppButton(key: const Key('catalogSave'), label: 'Save changes', loading: c.saving.value, onPressed: c.saving.value ? null : () async {
                 final ok = await c.save();
-                if (ok) Get.back<void>();
+                if (!ok) return;
+                // P3: a price change makes the shelf labels wrong — offer to reprint them (not now = just close)
+                final newPrice = c.priceChangedTo;
+                final reprint = newPrice != null && context.mounted && await AppDialog.confirm(context, title: 'Reprint labels?', message: 'The price changed to ${Money.format(newPrice)}. Print new labels for ${product.name}?', confirmLabel: 'Reprint labels', cancelLabel: 'Not now');
+                Get.back<void>();
+                if (reprint) await showPrintLabels([c.labelItem()], title: 'New price labels');
               })),
           const SizedBox(height: Space.s5),
           Text('Stock', style: t.title.copyWith(color: p.textPrimary)),

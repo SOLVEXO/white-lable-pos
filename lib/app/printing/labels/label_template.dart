@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
 
 /// One label design of a store (synced to every till through `store/label-templates`; kept on the device too, so printing works offline).
@@ -141,7 +142,8 @@ class LabelItem {
     this.variantId = '',
   });
   final String name, variant, barcode, sku, lot, variantId;
-  final int priceMinor;
+  /// null = unknown (an older server does not send the price): the label then has no price row rather than a wrong one
+  final int? priceMinor;
   final DateTime? expiry;
   final int qty;
 
@@ -150,4 +152,10 @@ class LabelItem {
 
   /// Printed with no barcode of its own → the label carries the SKU as a Code 128 (and the UI says so).
   bool get hasBarcode => barcode.trim().isNotEmpty;
+}
+
+extension InvRowLabel on InvRow {
+  /// A stock-list / stock-detail row as a label (no price row when an older server does not send the price).
+  LabelItem toLabelItem({int qty = 1, String lot = '', DateTime? expiry}) =>
+      LabelItem(name: productName, variant: optionsLabel, priceMinor: priceMinor, barcode: barcode ?? '', sku: sku, lot: lot, expiry: expiry, qty: qty, variantId: variantId);
 }

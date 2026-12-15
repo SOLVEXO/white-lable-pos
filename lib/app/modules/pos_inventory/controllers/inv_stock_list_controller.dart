@@ -38,6 +38,22 @@ class InvStockListController extends GetxController {
   final Duration debounce;
 
   final RxList<InvRow> items = <InvRow>[].obs;
+
+  /// P3: select several rows to print their labels (a long press starts it; the Labels action in the bar toggles it)
+  final RxBool selectMode = false.obs;
+  final RxSet<String> selected = <String>{}.obs;
+  void toggleSelectMode() {
+    selectMode.value = !selectMode.value;
+    if (!selectMode.value) selected.clear();
+  }
+
+  void toggleSelected(String variantId) {
+    selectMode.value = true;
+    if (!selected.remove(variantId)) selected.add(variantId);
+  }
+
+  void selectAllLoaded() => selected.addAll(items.map((r) => r.variantId));
+  List<InvRow> get selectedRows => [for (final r in items) if (selected.contains(r.variantId)) r];
   /// the currency of the last page, as the server stated it (null = it did not: money is then not shown)
   final Rxn<InvCur> cur = Rxn<InvCur>();
 

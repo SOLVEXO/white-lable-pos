@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_supply_models.dart';
 import 'package:solvexo_pos/app/modules/pos_inventory/views/inv_widgets.dart';
 import 'package:solvexo_pos/app/modules/pos_supply/controllers/receive_controller.dart';
@@ -370,6 +371,22 @@ class _ReceiveViewState extends State<ReceiveView> {
             ),
           ),
         const SizedBox(height: Space.s4),
+        if (rc.lines.any((l) => l.qtyGood > 0)) ...[
+          Obx(() => AppButton(
+                key: const Key('recvPrintLabels'),
+                label: 'Print labels for received items',
+                icon: Icons.label_outline_rounded,
+                variant: AppButtonVariant.secondary,
+                loading: c.labelsBusy.value,
+                onPressed: c.labelsBusy.value
+                    ? null
+                    : () async {
+                        final items = await c.labelItems();
+                        if (items.isNotEmpty) await showPrintLabels(items, title: 'Labels for received stock');
+                      },
+              )),
+          const SizedBox(height: Space.s2),
+        ],
         AppButton(
           key: const Key('recvDone'),
           label: 'Done',
