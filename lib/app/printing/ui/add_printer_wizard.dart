@@ -403,7 +403,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
       if (_preset?.untested == true) _note('This preset has not been verified on real hardware yet. Print the test and check it.', key: const Key('untestedNote')),
       const SizedBox(height: Space.s2),
       _chips<PrinterLanguage>('Printer language', [for (final l in PrinterLanguage.values) (l, languageLabel(l))], _language, (v) => setState(() => _language = v), keyPrefix: 'lang'),
-      _chips<PrintMode>('Print mode (image mode prints any language correctly, e.g. Urdu; slightly slower)', const [(PrintMode.native, 'Native text'), (PrintMode.raster, 'Image (recommended for labels)')], _mode, (v) => setState(() => _mode = v), keyPrefix: 'mode'),
+      _chips<PrintMode>('Print mode (image mode prints any language correctly, e.g. Urdu; slightly slower)', [(PrintMode.native, _role == PrinterRole.label ? 'Native text · faster, but text may differ from the preview' : 'Native text'), (PrintMode.raster, _role == PrinterRole.label ? 'Image · prints exactly the preview (recommended)' : 'Image (recommended for labels)')], _mode, (v) => setState(() => _mode = v), keyPrefix: 'mode'),
       _chips<int>(_role == PrinterRole.label ? 'Label width' : 'Paper width', [for (final w in (_role == PrinterRole.label ? const [38, 40, 50, 58, 80] : const [58, 80])) (w, '$w mm')], _widthMm, (v) => setState(() => _widthMm = v), keyPrefix: 'w'),
       if (label) _chips<int>('Label height', [for (final h in const [25, 30, 40, 60]) (h, '$h mm')], _heightMm == 0 ? 30 : _heightMm, (v) => setState(() => _heightMm = v), keyPrefix: 'h'),
       _chips<int>('Resolution', const [(203, '203 dpi'), (300, '300 dpi')], _dpi, (v) => setState(() => _dpi = v), keyPrefix: 'dpi'),

@@ -148,9 +148,10 @@ class LabelItem {
   final int qty;
 
   LabelItem withQty(int q) => LabelItem(name: name, priceMinor: priceMinor, variant: variant, barcode: barcode, sku: sku, expiry: expiry, lot: lot, qty: q, variantId: variantId);
+  LabelItem withBarcode(String b) => LabelItem(name: name, priceMinor: priceMinor, variant: variant, barcode: b, sku: sku, expiry: expiry, lot: lot, qty: qty, variantId: variantId);
   LabelItem withPrice(int p) => LabelItem(name: name, priceMinor: p, variant: variant, barcode: barcode, sku: sku, expiry: expiry, lot: lot, qty: qty, variantId: variantId);
 
-  /// Printed with no barcode of its own → the label carries the SKU as a Code 128 (and the UI says so).
+  /// No barcode of its own → the label is NOT printed until one is generated (a label must never carry a code the till cannot find).
   bool get hasBarcode => barcode.trim().isNotEmpty;
 }
 

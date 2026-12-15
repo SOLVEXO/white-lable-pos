@@ -1,15 +1,19 @@
 // P3 — label templates, the shared layout (preview = print), native TSPL/ZPL/CPCL bytes, batching + cancel, A4 sticker-sheet plan and PDF.
 // Layout / byte goldens: test/golden_printing/label_*.txt (UPDATE_GOLDEN=1 rewrites, review the diff). flutter_test draws text with the Ahem
 // font, so raster digests pin LAYOUT only.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solvexo_pos/app/printing/drivers/print_driver.dart';
 import 'package:solvexo_pos/app/printing/labels/label_layout.dart';
 import 'package:solvexo_pos/app/printing/labels/label_print_service.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/printing/labels/sticker_sheet.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
+import 'package:solvexo_pos/app/printing/models/native_font.dart';
+import 'package:solvexo_pos/app/printing/models/printer_preset.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
 import 'package:solvexo_pos/app/printing/raster/label_rasterizer.dart';
@@ -70,14 +74,16 @@ void main() {
   });
 
   group('barcode choice', () {
-    test('EAN-13 only when the digits are a valid EAN-13; otherwise Code 128; none → the SKU as Code 128', () {
+    test('EAN-13 only when the digits are a valid EAN-13; otherwise Code 128; none → no code (never the SKU)', () {
       const t = LabelTemplate(id: 'a', name: 'a');
       expect(resolveBarcode(t, _item).type, LabelBarcodeType.ean13);
       expect(resolveBarcode(t, const LabelItem(name: 'n', priceMinor: 1, barcode: '2000000000016')).type, LabelBarcodeType.code128); // bad check digit
       expect(resolveBarcode(t, const LabelItem(name: 'n', priceMinor: 1, barcode: 'ABC-123')).value, 'ABC-123');
-      final s = resolveBarcode(t, const LabelItem(name: 'n', priceMinor: 1, sku: 'TEA-1'));
-      expect((s.value, s.type, s.fromSku), ('TEA-1', LabelBarcodeType.code128, true));
+      // no SKU fallback: the catalogue lookup finds barcodes only, so a label without one carries no code at all
+      expect(resolveBarcode(t, const LabelItem(name: 'n', priceMinor: 1, sku: 'TEA-1')).value, isNull);
       expect(resolveBarcode(t, const LabelItem(name: 'n', priceMinor: 1)).value, isNull);
+      // a barcode with characters no printer can draw is never printed altered
+      expect(resolveBarcode(t, const LabelItem(name: 'n', priceMinor: 1, barcode: 'کوڈ12')).value, isNull);
       expect(resolveBarcode(const LabelTemplate(id: 'a', name: 'a', barcodeType: LabelBarcodeType.code128), _item).type, LabelBarcodeType.code128);
     });
   });
@@ -241,6 +247,77 @@ void main() {
       final pages = RegExp(r'/Type\s*/Page[^s]').allMatches(String.fromCharCodes(pdf)).length;
       expect(pages, planSheets(l, 50, startIndex: 10).length); // 30 on page 1 + 20 on page 2
       expect(pages, 2);
+    });
+  });
+
+  group('preview = print (native and raster)', () {
+    const long = LabelItem(name: 'Organic Single-Estate Darjeeling First Flush Tea 250 g Gift Tin', variant: 'Loose leaf, second harvest', priceMinor: 125000, barcode: '2000000000015', qty: 1);
+    LabelJob build(bool native) => LabelLayout.build(LabelTemplate.builtinDefault, long, dpi: 203, currency: 'PKR', exponent: 2, storeName: 'Corner Cafe', native: native);
+
+    test('layout: the long name is cut differently in native and raster (goldens)', () {
+      expectGoldenText('label_layout_longname_native', dumpJob(build(true)));
+      expectGoldenText('label_layout_longname_raster', dumpJob(build(false)));
+    });
+    test('native cut = exactly what fits the printer font\'s fixed cells; the preview shows the same characters', () {
+      for (final e in build(true).elements.whereType<LabelText>()) {
+        final f = NativeFont.pick(e.heightDots);
+        expect(e.text.length * f.charW, lessThanOrEqualTo(e.maxWidthDots!), reason: e.text);
+      }
+      final name = build(true).elements.whereType<LabelText>().firstWhere((e) => e.bold && e.text.startsWith('Organic'));
+      expect(name.text.length, lessThan(long.name.length));
+      // the TSPL bytes carry the very same (cut) text the preview draws
+      final bytes = latin1.decode(const TsplDriver().nativeLabel(build(true), _p()));
+      expect(bytes, contains('"${name.text}"'));
+    });
+    test('the native preview draws the printer font (fixed cells, no bold); the raster preview is the raster print (goldens)', () async {
+      final nat = await PrintRasterizer.label(build(true), dpi: 203, nativeFonts: true);
+      final ras = await PrintRasterizer.label(build(false), dpi: 203);
+      expect((nat.width, nat.height), (ras.width, ras.height));
+      expect(bitsDigest(nat.bits), isNot(bitsDigest(ras.bits)));
+      expectGoldenText('label_preview_longname_native', '${nat.width}x${nat.height} ${bitsDigest(nat.bits)}\n');
+      expectGoldenText('label_preview_longname_raster', '${ras.width}x${ras.height} ${bitsDigest(ras.bits)}\n');
+    });
+    test('label printers default to image (raster) mode: every label preset, and a stored label profile with no mode', () {
+      for (final pr in PrinterPresets.all.where((x) => x.role == PrinterRole.label)) {
+        expect(pr.mode, PrintMode.raster, reason: pr.id);
+      }
+      expect(PrinterProfile.fromJson({'id': 'x', 'role': 'label', 'language': 'tspl'})!.mode, PrintMode.raster);
+      expect(PrinterProfile.fromJson({'id': 'x', 'role': 'receipt'})!.mode, PrintMode.native);
+      expect(PrinterProfile.fromJson({'id': 'x', 'role': 'label', 'mode': 'native'})!.mode, PrintMode.native); // a deliberate choice is kept
+    });
+  });
+
+  group('A4 sheet calibration', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+    const l = StickerSheetLayout.all;
+
+    test('±5 mm in 0.5 mm steps: values snap and clamp', () {
+      expect(SheetCalibration.snap(0.26), 0.5);
+      expect(SheetCalibration.snap(0.24), 0);
+      expect(SheetCalibration.snap(9), 5);
+      expect(SheetCalibration.snap(-9), -5);
+      expect(SheetCalibration.zero.copyWith(xMm: 1.3, yMm: -7).yMm, -5);
+    });
+    test('the offset moves every cell by exactly that many millimetres', () {
+      final a = l[1].cell(7), b = l[1].cell(7, dx: 2.5, dy: -1);
+      expect((b.$1 - a.$1, b.$2 - a.$2), (2.5, -1));
+    });
+    test('saved per layout on this device; a bad stored value falls back to zero', () async {
+      await SheetCalibration.save('a4-40', const SheetCalibration(1.5, -2));
+      await SheetCalibration.save('a4-65', const SheetCalibration(-0.5, 0.5));
+      expect((await SheetCalibration.load('a4-40')).xMm, 1.5);
+      expect((await SheetCalibration.load('a4-40')).yMm, -2);
+      expect((await SheetCalibration.load('a4-65')).xMm, -0.5);
+      expect((await SheetCalibration.load('a4-24')).isZero, isTrue);
+      SharedPreferences.setMockInitialValues({SheetCalibration.key: 'garbage'});
+      expect((await SheetCalibration.load('a4-40')).isZero, isTrue);
+    });
+    test('the alignment test page is outlines only (no pictures); the label sheet embeds the label pictures', () async {
+      final test = await StickerSheetAlignment.build(l[1], offsetXmm: 1, offsetYmm: -1);
+      expect(latin1.decode(test, allowInvalid: true), isNot(contains('/Subtype/Image')));
+      expect(String.fromCharCodes(test.sublist(0, 5)), '%PDF-');
+      final sheet = await StickerSheetPdf.build(layout: l[1], template: LabelTemplate.builtinDefault, items: const [_item], currency: 'PKR', exponent: 2, offsetXmm: 1, offsetYmm: -1);
+      expect(latin1.decode(sheet, allowInvalid: true), contains('/Subtype/Image'));
     });
   });
 }

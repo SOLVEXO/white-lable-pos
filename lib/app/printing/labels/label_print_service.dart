@@ -77,6 +77,6 @@ class LabelPrintService {
   }
 
   /// The no-label-printer route: the A4 sticker sheet as PDF (shown through system print / share by the caller).
-  Future<Uint8List> sheetPdf({required StickerSheetLayout layout, required LabelTemplate template, required List<LabelItem> items, required String currency, required int exponent, String storeName = '', int startIndex = 0}) =>
-      StickerSheetPdf.build(layout: layout, template: template, items: items, currency: currency, exponent: exponent, storeName: storeName, startIndex: startIndex);
+  Future<Uint8List> sheetPdf({required StickerSheetLayout layout, required LabelTemplate template, required List<LabelItem> items, required String currency, required int exponent, String storeName = '', int startIndex = 0, double offsetXmm = 0, double offsetYmm = 0}) =>
+      StickerSheetPdf.build(layout: layout, template: template, items: items, currency: currency, exponent: exponent, storeName: storeName, startIndex: startIndex, offsetXmm: offsetXmm, offsetYmm: offsetYmm);
 }

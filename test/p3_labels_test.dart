@@ -1,5 +1,6 @@
 // P3 on the till: the "Print labels" flow (items, template, printer / A4 sheet, progress + Cancel), the template editor and its sync, the four
 // entry points (product page, received stock — quantities from the receipt, stock list multi-select, price change → reprint). Fakes only.
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ import 'package:solvexo_pos/app/modules/pos_inventory/controllers/inv_stock_list
 import 'package:solvexo_pos/app/modules/pos_inventory/views/inv_stock_list_view.dart';
 import 'package:solvexo_pos/app/modules/pos_supply/controllers/receive_controller.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
+import 'package:solvexo_pos/app/printing/labels/sticker_sheet.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template_store.dart';
 import 'package:solvexo_pos/app/printing/labels/label_templates_controller.dart';
 import 'package:solvexo_pos/app/printing/labels/print_labels_controller.dart';
@@ -25,16 +27,21 @@ import 'package:solvexo_pos/app/printing/models/label_job.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/pdf_fallback.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
+import 'package:solvexo_pos/app/printing/raster/barcode_encoder.dart';
+import 'package:solvexo_pos/app/printing/raster/label_rasterizer.dart';
+import 'package:solvexo_pos/app/printing/labels/label_layout.dart';
 import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
 import 'package:solvexo_pos/app/printing/ui/label_templates_view.dart';
 import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
 import 'package:solvexo_pos/core/design/design.dart';
+import 'package:solvexo_pos/utils/receipt_logo.dart';
 
 import 'printing/framework_test.dart' show FakeTransport;
 import 'support/sale_harness.dart';
 
 const _a = LabelItem(name: 'Tea', variant: 'Large', priceMinor: 1250, barcode: '2000000000015', sku: 'TEA-L', qty: 2, variantId: 'v1');
-const _b = LabelItem(name: 'Coffee', priceMinor: 900, sku: 'COF-1', qty: 3, variantId: 'v2');
+const _b = LabelItem(name: 'Coffee', priceMinor: 900, barcode: '2000000000022', sku: 'COF-1', qty: 3, variantId: 'v2');
+const _nb = LabelItem(name: 'Coffee', priceMinor: 900, sku: 'COF-1', qty: 3, variantId: 'v2'); // no barcode
 final _label = PrinterProfile(id: 'l1', name: 'POSPRO', role: PrinterRole.label, route: PrinterRoute.network, address: '10.0.0.5:9100', language: PrinterLanguage.tspl, widthMm: 50, heightMm: 30);
 
 class _SlowTransport extends FakeTransport {
@@ -62,13 +69,13 @@ void main() {
     Get.reset();
   });
 
-  ThermalPrinterService printerWith(FakeTransport t, {bool label = true}) {
+  ThermalPrinterService printerWith(FakeTransport t, {bool label = true, PrinterProfile? profile}) {
     final s = ThermalPrinterService(dispatcher: PrintDispatcher(network: t, platform: PrintPlatform.android, reconnectDelay: Duration.zero), platform: PrintPlatform.android);
-    if (label) s.profiles.assignAll([_label]);
+    if (label) s.profiles.assignAll([profile ?? _label]);
     return s;
   }
 
-  PrintLabelsController make(List<LabelItem> items, {FakeTransport? t, bool label = true, List<(PrintFallback, String)>? sheetCalls}) {
+  PrintLabelsController make(List<LabelItem> items, {FakeTransport? t, bool label = true, List<(PrintFallback, String)>? sheetCalls, bool isManager = true, Future<String?> Function()? approval, bool online = true, PrinterProfile? profile}) {
     final out = PdfFallbackOutput(
       systemPrint: (pdf, name) async {
         sheetCalls?.add((PrintFallback.systemPrint, String.fromCharCodes(pdf.sublist(0, 5))));
@@ -76,7 +83,7 @@ void main() {
       },
       share: (pdf, name) async => sheetCalls?.add((PrintFallback.share, String.fromCharCodes(pdf.sublist(0, 5)))),
     );
-    final c = PrintLabelsController(items: items, printer: printerWith(t ?? FakeTransport(), label: label), output: out, storeId: 'st1', storeName: 'Corner Cafe', currency: 'PKR', exponent: 2, templateStore: LabelTemplateStore(repository: repo));
+    final c = PrintLabelsController(items: items, printer: printerWith(t ?? FakeTransport(), label: label, profile: profile), output: out, storeId: 'st1', storeName: 'Corner Cafe', currency: 'PKR', exponent: 2, templateStore: LabelTemplateStore(repository: repo), repository: repo, isManager: isManager, approval: approval, online: () => online);
     c.onInit();
     return c;
   }
@@ -121,11 +128,82 @@ void main() {
       c.setQty(2, 0);
       expect(c.chosen.map((e) => e.name), ['Tea']);
     });
-    test('items without a barcode are counted (the SKU prints as the code); nothing scannable at all is flagged', () async {
-      final c = make([_a, _b, const LabelItem(name: 'X', priceMinor: 1)]);
+    test('items without a barcode are counted; a barcode no printer can draw is flagged separately', () async {
+      final c = make([_a, _nb, const LabelItem(name: 'X', priceMinor: 1, variantId: 'v3'), const LabelItem(name: 'U', priceMinor: 1, barcode: 'کوڈ12', variantId: 'v4')]);
       await settle();
       expect(c.itemsWithoutBarcode, 2);
-      expect(c.itemsNothingToScan, 1);
+      expect(c.itemsUnprintable, 1);
+    });
+    test('no barcode → nothing is sent: "N items have no barcode" first; Cancel keeps everything as it was', () async {
+      final t = FakeTransport();
+      final c = make([_a, _nb], t: t);
+      await settle();
+      await c.run();
+      expect(c.askGenerate.value, isTrue);
+      expect(t.writes, isEmpty);
+      c.cancelGenerate();
+      expect(c.askGenerate.value, isFalse);
+      expect(c.items[1].barcode, isEmpty);
+      expect(t.writes, isEmpty);
+    });
+    test('the A4 sheet is held back the same way (no SKU-as-code fallback)', () async {
+      final calls = <(PrintFallback, String)>[];
+      final c = make([_nb], label: false, sheetCalls: calls);
+      await settle();
+      await c.run();
+      expect(c.askGenerate.value, isTrue);
+      expect(calls, isEmpty);
+    });
+    test('an unprintable barcode blocks the print with the reason', () async {
+      final t = FakeTransport();
+      final c = make([const LabelItem(name: 'U', priceMinor: 1, barcode: 'کوڈ12', qty: 1, variantId: 'v4')], t: t);
+      await settle();
+      await c.run();
+      expect(c.error.value, contains('cannot draw'));
+      expect(t.writes, isEmpty);
+    });
+    test('Generate barcodes now: only the chosen items that lack one, server route per variant, then printing works', () async {
+      when(() => repo.generateVariantBarcode('st1', 'v2', approverToken: any(named: 'approverToken'))).thenAnswer((_) async => (success: true, message: null, code: null, barcode: '2000000000022'));
+      final t = FakeTransport();
+      final c = make([_a, _nb, _nb.withQty(0).withBarcode('')], t: t, isManager: true);
+      await settle();
+      await c.run();
+      expect(c.askGenerate.value, isTrue);
+      await c.generateMissing();
+      expect(c.askGenerate.value, isFalse);
+      expect(c.items[1].barcode, '2000000000022');
+      expect(c.notice.value, startsWith('1 barcode generated'));
+      verify(() => repo.generateVariantBarcode('st1', 'v2', approverToken: null)).called(1);
+      await c.run();
+      expect(c.notice.value, '5 labels sent to POSPRO.');
+    });
+    test('a cashier needs a manager approval; cancelling it generates nothing', () async {
+      final c = make([_nb], approval: () async => null, isManager: false);
+      await settle();
+      await c.run();
+      await c.generateMissing();
+      verifyNever(() => repo.generateVariantBarcode(any(), any(), approverToken: any(named: 'approverToken')));
+      expect(c.askGenerate.value, isTrue);
+      when(() => repo.generateVariantBarcode('st1', 'v2', approverToken: 'tok')).thenAnswer((_) async => (success: true, message: null, code: null, barcode: '2000000000022'));
+      final c2 = make([_nb], approval: () async => 'tok', isManager: false);
+      await settle();
+      await c2.run();
+      await c2.generateMissing();
+      expect(c2.items.single.barcode, '2000000000022');
+    });
+    test('a server refusal or being offline says why and prints nothing', () async {
+      when(() => repo.generateVariantBarcode(any(), any(), approverToken: any(named: 'approverToken'))).thenAnswer((_) async => (success: false, message: 'Not allowed.', code: 'X', barcode: null));
+      final c = make([_nb], isManager: true);
+      await settle();
+      await c.run();
+      await c.generateMissing();
+      expect(c.error.value, contains('Not allowed.'));
+      expect(c.items.single.barcode, isEmpty);
+      final off = make([_nb], isManager: true, online: false);
+      await settle();
+      await off.run();
+      await off.generateMissing();
+      expect(off.error.value, contains('internet'));
     });
     test('printing: every label is sent in safe jobs, with progress, to the label printer', () async {
       final t = FakeTransport();
@@ -180,6 +258,96 @@ void main() {
       await settle();
       await c.refreshPreview();
       expect(c.preview.value!.height, greaterThan(240)); // 300 dpi
+    });
+  });
+
+  group('print → scan: a printed label always finds its product at the till', () {
+    // A real EAN-13 decoder over the printed dots (left guard, 6 L/G digits, centre, 6 R digits, right guard), the way a scanner reads a row.
+    const lCodes = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+    String flip(String s) => s.split('').map((c) => c == '0' ? '1' : '0').join();
+    String rev(String s) => s.split('').reversed.join();
+    const parity = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+
+    String? decodeEan13(List<bool> m) {
+      if (m.length != 95) return null;
+      String seg(int from, int n) => m.sublist(from, from + n).map((b) => b ? '1' : '0').join();
+      if (seg(0, 3) != '101' || seg(45, 5) != '01010' || seg(92, 3) != '101') return null;
+      var kinds = '';
+      var digits = '';
+      for (var i = 0; i < 6; i++) {
+        final g = seg(3 + i * 7, 7);
+        final l = lCodes.indexOf(g), gg = lCodes.map((c) => rev(flip(c))).toList().indexOf(g);
+        if (l >= 0) {
+          kinds += 'L';
+          digits += '$l';
+        } else if (gg >= 0) {
+          kinds += 'G';
+          digits += '$gg';
+        } else {
+          return null;
+        }
+      }
+      final first = parity.indexOf(kinds);
+      if (first < 0) return null;
+      for (var i = 0; i < 6; i++) {
+        final d = lCodes.map(flip).toList().indexOf(seg(50 + i * 7, 7));
+        if (d < 0) return null;
+        digits += '$d';
+      }
+      return '$first$digits';
+    }
+
+    /// Reads the barcode back out of the dots a label job prints: the row through the middle of the bars, one sample per module.
+    String? scanBitmap(LogoBitmap b, LabelBarcode e) {
+      final y = e.y + e.heightDots ~/ 2;
+      return decodeEan13([for (var i = 0; i < 95; i++) b.dot(e.x + i * e.moduleDots + e.moduleDots ~/ 2, y)]);
+    }
+
+    testWidgets('generate → print (native bytes AND raster dots) → scan the printed code → addProductByBarcode adds the right variant', (t) async {
+      final h = SaleHarness();
+      await h.mount(t);
+      // a product whose variant has no barcode yet; the server generates one and saves it on the variant
+      const generated = '2000000000022';
+      when(() => repo.generateVariantBarcode('st1', 'x_v1', approverToken: any(named: 'approverToken'))).thenAnswer((_) async {
+        h.c.allProducts.add(PosProductModel(productId: 'x', name: 'Coffee', type: 'physical', categoryId: 'c1', variants: [PosProductVariant(variantId: 'x_v1', sku: 'COF-1', barcode: generated, price: 9, stock: 5, isDefault: true)]));
+        return (success: true, message: null, code: null, barcode: generated);
+      });
+      final native = FakeTransport();
+      final c = make([const LabelItem(name: 'Coffee', priceMinor: 900, sku: 'COF-1', qty: 1, variantId: 'x_v1')], t: native);
+      await t.runAsync(() async {
+        await settle();
+        await c.run();
+        expect(c.askGenerate.value, isTrue);
+        await c.generateMissing();
+        await c.run();
+      });
+      expect(c.notice.value, '1 label sent to POSPRO.');
+      // 1) native: the code inside the TSPL BARCODE command that the printer will draw
+      final text = latin1.decode(native.writes.expand((w) => w).toList(), allowInvalid: true);
+      final printedNative = RegExp(r'BARCODE \d+,\d+,"EAN13",\d+,\d+,\d+,\d+,\d+,"(\d+)"').firstMatch(text)!.group(1)!;
+      // 2) raster: decode the printed dots like a scanner
+      final job = LabelLayout.build(c.template.value, c.items.single, dpi: 203, currency: 'PKR', exponent: 2, widthMm: 50, heightMm: 30);
+      final bars = job.elements.whereType<LabelBarcode>().single;
+      final bmp = await t.runAsync(() => PrintRasterizer.label(job, dpi: 203));
+      final printedRaster = scanBitmap(bmp!, bars);
+      expect(printedRaster, generated);
+      expect(printedNative, generated);
+      // 3) the till: scanning exactly that code adds exactly that variant (found in the catalogue on the device — no network)
+      for (final scanned in [printedNative, printedRaster!]) {
+        h.c.cartItems.clear();
+        await h.c.addProductByBarcode(scanned);
+        expect(h.c.cartItems.single.product.productId, 'x');
+        expect(h.c.cartItems.single.variant!.variantId, 'x_v1');
+      }
+      verifyNever(() => h.repo.getProductByBarcode(storeId: any(named: 'storeId'), barcode: any(named: 'barcode')));
+      await t.pump(const Duration(seconds: 3));
+    });
+
+    test('the decoder itself rejects a corrupted code (so the scan above proves something)', () {
+      final m = BarcodeEncoder.ean13('2000000000022');
+      expect(decodeEan13(m), '2000000000022');
+      final bad = [...m]..[10] = !m[10];
+      expect(decodeEan13(bad), isNot('2000000000022'));
     });
   });
 
@@ -326,7 +494,7 @@ void main() {
       expect(find.byKey(const Key('labelPreview')), findsOneWidget);
       expect(find.byKey(const Key('labelTemplatePicker')), findsOneWidget);
       expect(find.text('Print 5 labels'), findsOneWidget);
-      expect(find.byKey(const Key('labelNoBarcodeNote')), findsOneWidget); // Coffee has none
+      expect(find.byKey(const Key('labelNoBarcodeNote')), findsNothing); // every item has a barcode
       await t.tap(find.descendant(of: find.byKey(const Key('labelQty_0')), matching: find.byIcon(Icons.add_rounded)));
       await t.pump();
       expect(find.text('Print 6 labels'), findsOneWidget);
@@ -336,6 +504,55 @@ void main() {
       }
       expect(find.byKey(const Key('labelNotice')), findsOneWidget);
       expect(tr.writes, isNotEmpty);
+    });
+
+    testWidgets('an item without a barcode: a note, then "N items have no barcode" with Generate barcodes now / Cancel instead of printing', (t) async {
+      when(() => repo.generateVariantBarcode('st1', 'v2', approverToken: any(named: 'approverToken'))).thenAnswer((_) async => (success: true, message: null, code: null, barcode: '2000000000022'));
+      final tr = FakeTransport();
+      final c = make([_a, _nb], t: tr);
+      await pump(t, PrintLabelsBody(controller: c));
+      expect(find.byKey(const Key('labelNoBarcodeNote')), findsOneWidget);
+      await t.tap(find.byKey(const Key('labelPrint')));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const Key('labelGeneratePrompt')), findsOneWidget);
+      expect(find.text('1 item has no barcode'), findsOneWidget);
+      expect(tr.writes, isEmpty);
+      await t.tap(find.byKey(const Key('labelGenerateCancel')));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const Key('labelGeneratePrompt')), findsNothing);
+      await t.tap(find.byKey(const Key('labelPrint')));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.byKey(const Key('labelGenerateNow')));
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const Key('labelGeneratePrompt')), findsNothing);
+      expect(find.byKey(const Key('labelNoBarcodeNote')), findsNothing);
+      expect(c.items[1].barcode, '2000000000022');
+    });
+
+    testWidgets('sheet alignment: X/Y steppers move in 0.5 mm steps within ±5 mm, are remembered per layout, and the test page can be printed', (t) async {
+      final calls = <(PrintFallback, String)>[];
+      final c = make([_a], label: false, sheetCalls: calls);
+      await pump(t, PrintLabelsBody(controller: c));
+      await t.tap(find.byKey(const Key('labelCalibrate')));
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const Key('calibLayout')), findsOneWidget);
+      for (final k in ['calibXPlus', 'calibXPlus', 'calibYMinus']) {
+        await t.tap(find.byKey(Key(k)));
+        await t.pump();
+      }
+      expect(find.text('+1 mm'), findsOneWidget);
+      expect(find.text('-0.5 mm'), findsOneWidget);
+      expect(c.calibration.value.xMm, 1);
+      expect(c.calibration.value.yMm, -0.5);
+      await t.tap(find.byKey(const Key('calibPrintTest')));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(calls.single, (PrintFallback.systemPrint, '%PDF-'));
+      expect((await SheetCalibration.load('a4-40')).xMm, 1); // saved
+      expect((await SheetCalibration.load('a4-65')).isZero, isTrue); // another layout is untouched
     });
 
     testWidgets('without a label printer the sheet explains it and offers the A4 sticker sheet with the start position', (t) async {

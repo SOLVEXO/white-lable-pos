@@ -1,28 +1,26 @@
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
+import 'package:solvexo_pos/app/printing/models/native_font.dart';
 import 'package:solvexo_pos/app/printing/raster/barcode_encoder.dart';
 import 'package:solvexo_pos/utils/money.dart';
 
-/// Which code a label prints and how: the item's barcode as the template's type (EAN-13 only when the digits really are a valid EAN-13,
-/// otherwise Code 128), or — when the item has none — its SKU as Code 128. [value] null = nothing scannable to print at all.
+/// Which code a label prints and how: the item's OWN barcode as the template's type (EAN-13 only when the digits really are a valid EAN-13,
+/// otherwise Code 128). A label never carries a code the till cannot find: there is NO SKU fallback (the catalogue lookup matches barcodes
+/// only), and a barcode with characters a printer cannot draw is not printed altered. [value] null = nothing scannable to print.
 class ResolvedBarcode {
-  const ResolvedBarcode(this.value, this.type, {this.fromSku = false});
+  const ResolvedBarcode(this.value, this.type);
   final String? value;
   final LabelBarcodeType type;
-  final bool fromSku;
 }
 
 String _ascii(String s) => s.runes.where((r) => r >= 32 && r <= 126).map(String.fromCharCode).join();
 
 ResolvedBarcode resolveBarcode(LabelTemplate t, LabelItem i) {
   final b = i.barcode.trim();
-  if (b.isNotEmpty) {
-    if (t.barcodeType == LabelBarcodeType.ean13 && BarcodeEncoder.isValidEan13(b)) return ResolvedBarcode(b, LabelBarcodeType.ean13);
-    final a = _ascii(b);
-    return ResolvedBarcode(a.isEmpty ? null : a, LabelBarcodeType.code128);
-  }
-  final s = _ascii(i.sku.trim());
-  return ResolvedBarcode(s.isEmpty ? null : s, LabelBarcodeType.code128, fromSku: true);
+  if (b.isEmpty) return const ResolvedBarcode(null, LabelBarcodeType.code128);
+  if (t.barcodeType == LabelBarcodeType.ean13 && BarcodeEncoder.isValidEan13(b)) return ResolvedBarcode(b, LabelBarcodeType.ean13);
+  if (_ascii(b) != b) return const ResolvedBarcode(null, LabelBarcodeType.code128); // would print a different code than the one stored
+  return ResolvedBarcode(b, LabelBarcodeType.code128);
 }
 
 /// The ONE place a label is laid out. Pure: the same template + item + dpi always gives the same dots, so the preview, the native TSPL/ZPL/CPCL
@@ -50,10 +48,10 @@ class LabelLayout {
 
   static String _expiry(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  /// Cuts [s] to what fits [maxW] dots at [h] dots tall (a native printer font cannot ellipsise; the estimate is deliberately a little generous).
+  /// Cuts [s] to what fits [maxW] dots at [h] dots tall. Native: the printer's own fixed-pitch font cell decides (it cannot ellipsise or
+  /// shrink), so the cut is exactly where the printer stops; raster: a proportional-font estimate (the rasterizer ellipsises the rest).
   static String _fit(String s, int h, int maxW, bool native) {
-    final per = h * (native ? 0.66 : 0.52); // a printer's built-in font is fixed-pitch and wider than the proportional raster font
-    final n = (maxW / per).floor();
+    final n = native ? NativeFont.pick(h).charsIn(maxW) : (maxW / (h * 0.52)).floor();
     return s.length <= n || n < 2 ? s : s.substring(0, n);
   }
 

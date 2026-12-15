@@ -165,7 +165,7 @@ class PrinterProfile {
       route: _enumByName(PrinterRoute.values, j['route'], PrinterRoute.bluetoothClassic),
       address: (j['address'] as String?) ?? '',
       language: _enumByName(PrinterLanguage.values, j['language'], PrinterLanguage.escpos),
-      mode: _enumByName(PrintMode.values, j['mode'], PrintMode.native),
+      mode: _enumByName(PrintMode.values, j['mode'], _enumByName(PrinterRole.values, j['role'], PrinterRole.receipt) == PrinterRole.label ? PrintMode.raster : PrintMode.native),
       widthMm: i('widthMm', 80, 20, 300),
       heightMm: i('heightMm', 0, 0, 500),
       dpi: (j['dpi'] == 300) ? 300 : 203,

@@ -66,17 +66,16 @@ class PrintLabelsBody extends StatelessWidget {
           ),
           const SizedBox(height: Space.s3),
           for (var i = 0; i < c.items.length; i++) _ItemRow(c: c, index: i),
-          if (c.itemsWithoutBarcode > 0)
+          if (c.itemsWithoutBarcode > 0 && !c.askGenerate.value)
             Padding(
               padding: const EdgeInsets.only(top: Space.s1),
               child: Text(
-                '${c.itemsWithoutBarcode} ${c.itemsWithoutBarcode == 1 ? 'item has' : 'items have'} no barcode — the SKU is printed as the code. Generate barcodes in Products & pricing to print real ones.',
+                '${c.itemsWithoutBarcode} ${c.itemsWithoutBarcode == 1 ? 'item has' : 'items have'} no barcode and will not print until it has one.',
                 key: const Key('labelNoBarcodeNote'),
                 style: t.caption.copyWith(color: p.warningFg),
               ),
             ),
-          if (c.itemsNothingToScan > 0)
-            Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('${c.itemsNothingToScan} without a barcode or SKU will print without a code.', style: t.caption.copyWith(color: p.warningFg))),
+          if (c.askGenerate.value) _GeneratePrompt(c: c),
           const SizedBox(height: Space.s3),
           SegmentedButton<LabelDestination>(
             key: const Key('labelDestination'),
@@ -108,6 +107,14 @@ class PrintLabelsBody extends StatelessWidget {
                 QuantityStepper(value: c.startCell.value, min: 1, max: c.sheetLayout.value.perSheet, onChanged: c.setStart),
               ],
             ),
+            const SizedBox(height: Space.s1),
+            AppButton(
+              key: const Key('labelCalibrate'),
+              label: c.calibration.value.isZero ? 'Calibrate sheet alignment' : 'Alignment: X ${_mm(c.calibration.value.xMm)}, Y ${_mm(c.calibration.value.yMm)} mm',
+              icon: Icons.straighten_rounded,
+              variant: AppButtonVariant.ghost,
+              onPressed: () => Get.to<void>(() => SheetCalibrationView(controller: c)),
+            ),
           ],
           const SizedBox(height: Space.s3),
           if (c.error.value != null) Padding(padding: const EdgeInsets.only(bottom: Space.s2), child: Text(c.error.value!, key: const Key('labelError'), style: t.body.copyWith(color: p.dangerFg))),
@@ -130,6 +137,103 @@ class PrintLabelsBody extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+String _mm(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+
+/// "N items have no barcode": shown INSTEAD of printing. A label must never carry a code the till cannot find.
+class _GeneratePrompt extends StatelessWidget {
+  const _GeneratePrompt({required this.c});
+  final PrintLabelsController c;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = context.type;
+    final n = c.itemsWithoutBarcode;
+    return Container(
+      key: const Key('labelGeneratePrompt'),
+      margin: const EdgeInsets.only(top: Space.s2),
+      padding: const EdgeInsets.all(Space.s3),
+      decoration: BoxDecoration(color: p.warningSoft, borderRadius: BorderRadius.circular(Radii.md)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$n ${n == 1 ? 'item has' : 'items have'} no barcode', key: const Key('labelGenerateTitle'), style: t.subtitle.copyWith(color: p.warningFg)),
+          const SizedBox(height: Space.s1),
+          Text('A label without a barcode could not be scanned at the till, so nothing is printed yet. Each item gets its own store-only barcode, saved to the product.', style: t.caption.copyWith(color: p.warningFg)),
+          const SizedBox(height: Space.s2),
+          AppButton(key: const Key('labelGenerateNow'), label: 'Generate barcodes now', loading: c.generating.value, onPressed: c.generating.value ? null : c.generateMissing),
+          const SizedBox(height: Space.s1),
+          AppButton(key: const Key('labelGenerateCancel'), label: 'Cancel', variant: AppButtonVariant.ghost, onPressed: c.generating.value ? null : c.cancelGenerate),
+        ],
+      ),
+    );
+  }
+}
+
+/// This device's A4 print position for the chosen sheet layout (±5 mm, 0.5 mm steps) and the outlines-only test page.
+class SheetCalibrationView extends StatelessWidget {
+  const SheetCalibrationView({super.key, required this.controller});
+  final PrintLabelsController controller;
+  PrintLabelsController get c => controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = context.type;
+    return AppPage(
+      title: 'Sheet alignment',
+      body: Obx(() {
+        final cal = c.calibration.value;
+        return ListView(
+          padding: const EdgeInsets.all(Space.s4),
+          children: [
+            Text(c.sheetLayout.value.name, key: const Key('calibLayout'), style: t.subtitle.copyWith(color: p.textPrimary)),
+            const SizedBox(height: Space.s1),
+            Text('Every printer shifts the page a little. Print the test page, hold it over a real sticker sheet against the light, and nudge until the outlines sit on the sticker edges. Saved on this device for this layout.', style: t.body.copyWith(color: p.textSecondary)),
+            const SizedBox(height: Space.s4),
+            _MmStepper(keyPrefix: 'calibX', label: 'Across (X)', hint: 'positive moves right', value: cal.xMm, onChanged: (v) => c.setCalibration(xMm: v)),
+            const SizedBox(height: Space.s3),
+            _MmStepper(keyPrefix: 'calibY', label: 'Down (Y)', hint: 'positive moves down', value: cal.yMm, onChanged: (v) => c.setCalibration(yMm: v)),
+            const SizedBox(height: Space.s2),
+            if (!cal.isZero) AppButton(key: const Key('calibReset'), label: 'Reset to 0', variant: AppButtonVariant.ghost, onPressed: () async {
+              await c.setCalibration(xMm: 0, yMm: 0);
+            }),
+            const SizedBox(height: Space.s3),
+            if (c.error.value != null) Padding(padding: const EdgeInsets.only(bottom: Space.s2), child: Text(c.error.value!, style: t.body.copyWith(color: p.dangerFg))),
+            AppButton(key: const Key('calibPrintTest'), label: 'Print alignment test', icon: Icons.print_outlined, onPressed: () => c.printAlignmentTest()),
+            const SizedBox(height: Space.s2),
+            AppButton(key: const Key('calibShareTest'), label: 'Share test page as PDF', icon: Icons.ios_share_rounded, variant: AppButtonVariant.secondary, onPressed: () => c.printAlignmentTest(action: PrintFallback.share)),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+class _MmStepper extends StatelessWidget {
+  const _MmStepper({required this.keyPrefix, required this.label, required this.hint, required this.value, required this.onChanged});
+  final String keyPrefix, label, hint;
+  final double value;
+  final ValueChanged<double> onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = context.type;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: t.subtitle.copyWith(color: p.textPrimary)),
+            Text(hint, style: t.caption.copyWith(color: p.textMuted)),
+          ]),
+        ),
+        IconButton.filledTonal(key: Key('${keyPrefix}Minus'), tooltip: 'Less', onPressed: value <= -SheetCalibration.maxMm ? null : () => onChanged(value - SheetCalibration.stepMm), icon: const Icon(Icons.remove_rounded)),
+        SizedBox(width: 84, child: Text('${value > 0 ? '+' : ''}${_mm(value)} mm', key: Key('${keyPrefix}Value'), textAlign: TextAlign.center, style: t.subtitle.copyWith(color: p.textPrimary))),
+        IconButton.filledTonal(key: Key('${keyPrefix}Plus'), tooltip: 'More', onPressed: value >= SheetCalibration.maxMm ? null : () => onChanged(value + SheetCalibration.stepMm), icon: const Icon(Icons.add_rounded)),
+      ],
+    );
   }
 }
 

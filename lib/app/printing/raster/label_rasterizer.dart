@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/painting.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
+import 'package:solvexo_pos/app/printing/models/native_font.dart';
 import 'package:solvexo_pos/app/printing/raster/barcode_encoder.dart';
 import 'package:solvexo_pos/utils/receipt_logo.dart';
 
@@ -32,7 +33,9 @@ class PrintRasterizer {
       )..layout(maxWidth: (maxWidth ?? 100000).toDouble());
 
   /// A label: [widthDots] × [heightDots] canvas.
-  static Future<LogoBitmap> label(LabelJob job, {required int dpi}) async {
+  /// [nativeFonts]: draw the text the way the printer's built-in font does (fixed-pitch cells, no bold, cut at the label edge) — the preview of a
+  /// native-mode print. Raster prints use the default proportional font.
+  static Future<LogoBitmap> label(LabelJob job, {required int dpi, bool nativeFonts = false}) async {
     final w = (job.widthMm * dpi / 25.4).round();
     final h = (job.heightMm * dpi / 25.4).round();
     final rec = ui.PictureRecorder();
@@ -41,7 +44,11 @@ class PrintRasterizer {
     for (final e in job.elements) {
       switch (e) {
         case LabelText():
-          _painter(e.text, e.heightDots, e.bold, e.maxWidthDots ?? (w - e.x)).paint(c, ui.Offset(e.x.toDouble(), e.y.toDouble()));
+          if (nativeFonts) {
+            _nativeText(c, e, w);
+          } else {
+            _painter(e.text, e.heightDots, e.bold, e.maxWidthDots ?? (w - e.x)).paint(c, ui.Offset(e.x.toDouble(), e.y.toDouble()));
+          }
         case LabelBarcode():
           final modules = e.type == LabelBarcodeType.ean13 ? BarcodeEncoder.ean13(e.value) : BarcodeEncoder.code128(e.value);
           final paint = ui.Paint()..color = const ui.Color(0xFF000000);
@@ -69,6 +76,24 @@ class PrintRasterizer {
       }
     }
     return _finish(rec, w, h);
+  }
+
+  /// One character per fixed cell of the printer's built-in font (see [NativeFont]); what runs past the label edge is simply not printed.
+  static void _nativeText(ui.Canvas c, LabelText e, int labelW) {
+    final f = NativeFont.pick(e.heightDots);
+    var x = e.x;
+    for (final r in e.text.runes) {
+      final ch = String.fromCharCode(r);
+      if (x + f.charW > labelW) break;
+      if (ch.trim().isNotEmpty) {
+        final tp = TextPainter(
+          text: TextSpan(text: ch, style: TextStyle(color: const ui.Color(0xFF000000), fontSize: f.charH * 0.85, fontFamily: 'monospace', fontFamilyFallback: const ['Courier', 'Menlo'], height: 1.0)),
+          textDirection: ui.TextDirection.ltr,
+        )..layout();
+        tp.paint(c, ui.Offset(x + (f.charW - tp.width) / 2, e.y + (f.charH - tp.height) / 2));
+      }
+      x += f.charW;
+    }
   }
 
   /// Receipt-shaped content (text lines, QR codes, barcodes, bitmaps such as the store logo): [widthDots] wide, as tall as the content needs. Text is

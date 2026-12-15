@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:solvexo_pos/app/printing/models/native_font.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/utils/receipt_logo.dart';
@@ -103,15 +104,9 @@ class TsplDriver extends PrintDriver {
         ..._print(copies),
       ];
 
-  /// The printer's built-in font (1..5 = 12/20/24/32/48 dots tall) closest below the wanted height, then whole-number scaling for bigger text.
   static (String font, int mult) _font(int heightDots) {
-    const fonts = [(1, 12), (2, 20), (3, 24), (4, 32), (5, 48)];
-    var pick = fonts.first;
-    for (final f in fonts) {
-      if (f.$2 <= heightDots + 2) pick = f;
-    }
-    final m = (heightDots / pick.$2).round().clamp(1, 10);
-    return ('${pick.$1}', m);
+    final f = NativeFont.pick(heightDots);
+    return ('${f.id}', f.mult);
   }
 
   static String _q(String s) => LabelJob.latin1Safe(s).replaceAll('"', "'").replaceAll(RegExp(r'[\r\n]'), ' ');
