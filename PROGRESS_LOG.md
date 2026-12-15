@@ -41,3 +41,11 @@
 - A4 sheets: per-device, per-layout X/Y calibration (±5 mm, 0.5 steps) + "Print alignment test" (outlines only).
 - Screenshots re-shot on the one simulator: docs/printing_p2p3_screens (p3_02/p3_03 were showing the finished state; fixed). New: p3_09–p3_12.
 - docs/PRINTERS.md written (docs only; nothing run on hardware). First POSPRO check: TSPL polarity / Invert image.
+
+## Repository rules
+- **Never merge into, push to, reset, revert or force-push `main` in either repo (`pos`, `solvexo-api`) unless the owner explicitly asks for it in that message.** Work only on `feature/jamibranch`; no PRs or merges either. (Owner, 15 Dec 2026: pos `main` currently points at `317f3f9` — the Phase A branding + demo tour fast-forward — and stays as it is; GitHub branch protection on `main` is being added by the owner.)
+
+## Printing programme — darkness / speed control (status: built, awaiting the real-device run)
+- Label printers: Darkness slider in the Add-printer wizard (starts at the preset's default, "Preset default" button) and in Settings → Printers → sliders icon (new printer settings sheet with Speed, Invert image and "Print test label" beside the controls). Darkness is stored and sent in each language's own scale: TSPL `DENSITY` 0–15 (default 8), ZPL `~SD` 0–30 (default 15; replaces the old relative `^MD`), CPCL `TONE` 0–200 (default 0 = printer's own; sent only when > 0; unverified). Speed 1–6 only for TSPL/ZPL (the CPCL driver sends none). Changing the language resets to that language's default.
+- Golden bytes changed on purpose: zpl_native, zpl_raster, label_zpl_native (`~SD08^XA…`, no `^MD`), cpcl_native / cpcl_raster (`TONE 8`, the fixture sets darkness 8 explicitly).
+- Tests: test/printing/density_test.dart (10). docs/PRINTERS.md updated (3.6, troubleshooting, POSPRO checklist step 5).

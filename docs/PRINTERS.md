@@ -47,8 +47,9 @@ All of them start at **Settings → Printers → Add printer**: pick the role, p
 2. Add the printer: role **Label**, route **Wi-Fi / LAN** (or Bluetooth on Android), language **TSPL** for POSPRO/Xprinter/TSC, **ZPL** for Zebra, **CPCL** for portable printers. Keep **Image** mode.
 3. Set the **label width × height** to the roll (40×30, 50×30, 38×25, 50×25) and the **resolution** (203 dpi is the usual; 300 dpi on some models).
 4. **Print test label** (it shows the size, the edge and a barcode). If it prints white-on-black or the bars look inverted, turn on **Invert image** and test again.
-5. **Calibrate labels** makes the printer measure the gap (or the black mark, if the roll has one). Do this whenever the roll type changes.
-6. Print labels from any entry point; the profile's label size wins over the template's size (the roll in the printer is what it is).
+5. **Darkness / speed**: the wizard shows a Darkness slider (starting at the preset's default) and, for TSPL/ZPL, a Speed 1–6; **Print test label** is right below. Later changes: Settings → Printers → sliders icon on the printer.
+6. **Calibrate labels** makes the printer measure the gap (or the black mark, if the roll has one). Do this whenever the roll type changes.
+7. Print labels from any entry point; the profile's label size wins over the template's size (the roll in the printer is what it is).
 
 ### 3.3 Bluetooth printer on Android
 1. Pair the printer in Android's Bluetooth settings first (PIN usually `0000` or `1234`).
@@ -67,6 +68,19 @@ All of them start at **Settings → Printers → Add printer**: pick the role, p
 - To add a **new language**: implement a `PrintDriver` in `lib/app/printing/drivers/print_driver.dart` (native label, raster, probe, calibrate), register it in `PrintDrivers.of`, and add byte goldens in `test/golden_printing`.
 - To add a **new transport** (BLE on Android, USB, a vendor SDK): implement `PrinterTransport`, give it a `RouteAvailability` entry. These need a new package or SDK, so they need approval first (name, licence, size, why).
 
+### 3.6 Darkness and speed (label printers)
+Each language counts darkness on its own scale, and the app stores and sends the value in that scale (changing the language in the wizard goes back to that language's default):
+
+| Language | Setting | Range | Default | Command sent with every label |
+|---|---|---|---|---|
+| TSPL (POSPRO, Xprinter, TSC) | Darkness | 0–15 | 8 | `DENSITY n` |
+| ZPL (Zebra) | Darkness | 0–30 | 15 | `~SDnn` (two digits) sent before the label |
+| CPCL (portable) | Darkness | 0–200 in steps of 10 | 0 = the printer's own setting (nothing sent) | `TONE n` (only when above 0). **Unverified on hardware.** |
+| TSPL, ZPL | Speed | 1–6 | 4 | `SPEED n` / `^PR` |
+| CPCL | Speed | not sent | – | – |
+
+"Preset default" in the sliders resets darkness and speed to the preset's values. Start from the default, print the test label, and change in small steps (about 1–2 on TSPL). Receipt (ESC/POS) printers have no darkness control here.
+
 ## 4. Troubleshooting
 
 | Symptom | Likely cause → what to do |
@@ -77,7 +91,7 @@ All of them start at **Settings → Printers → Add printer**: pick the role, p
 | **Bluetooth: printer not listed** | Not paired in Android settings yet; printer off or connected to another phone; on iOS Classic Bluetooth cannot work at all (use Wi-Fi/LAN or BLE). |
 | **Label prints white-on-black, or the barcode will not scan because it is inverted** | Turn **Invert image** on for that printer and print the test label again. |
 | **Label is shifted, or printing starts in the middle of the label, or a blank label comes out between labels** | **Gap calibration**: run **Calibrate labels**. Check the label **size and gap** in the profile match the roll; for rolls with a black mark use the black-mark option. |
-| **Print is too light / too dark, or bars are smeared** | **Darkness**: the profile holds a darkness (0–15, default 8) and speed (1–6) that the driver sends with every label (TSPL `DENSITY`/`SPEED`, ZPL `^MD`/`^PR`). There is no on-screen control yet: ask for it, or change the printer's own setting. Slow the speed for small barcodes. Wrong label stock (thermal-transfer vs direct thermal) also looks like this. |
+| **Print is too light / too dark, or bars are smeared** | **Darkness** (and speed): Settings → Printers → the **sliders icon** on the label printer (also on the last step of Add printer). Change it, press **Print test label** right there, and save when it looks right. Too light: raise it; smeared bars or a label that curls: lower it and/or slow the speed. Wrong label stock (thermal-transfer vs direct thermal) also looks like this. See 3.6. |
 | **Text on the label differs from the preview** | The printer is in **native text** mode; its own font is wider than the raster font. Switch the printer to **Image** mode (recommended), or accept the native look; the preview in native mode already shows the cut. |
 | **Barcode does not scan at the till** | Do **not** print items without a barcode: the app now stops and offers "Generate barcodes now". Make sure the barcode is at least 6 mm tall and printed at the right darkness; try Image mode at 203 dpi; scan a printed test label before printing a batch. |
 | **A4 sheet: stickers are not aligned with the printed boxes** | Print the sheet at **100 % / "Actual size"** (not "Fit to page"). Then **Calibrate sheet alignment** (X/Y ±5 mm, 0.5 mm steps) and use **Print alignment test** against a real sheet; the shift is saved per layout on this device. The layouts are Avery-style approximations: a different brand may need the calibration or may not match. |
@@ -92,8 +106,9 @@ Tick each line on the real device and write the result next to it. Stop and repo
 2. **Gap calibration.** Press **Calibrate labels**; the printer should feed one or a few labels and stop at the gap. Print the test label again: the edge line must sit on the label edge, with no blank label between prints. Note the label size and gap used.
 3. **Raster label 40 × 30 mm.** In the profile set 40 × 30 mm (203 dpi). Open **Print labels** with 3 items and print **3 labels**: nothing cut off at any edge, the name, price and barcode all visible, same look as the preview.
 4. **Scan the printed label at the till.** Take the printed label to the till, scan the barcode with the real scanner (and the phone camera): the right product is added to the sale, every time, for all 3 items. Also try one label with a **generated** barcode ("Generate barcodes now" on an item that had none).
-5. Then: 50 × 30 mm and 38 × 25 mm labels; a batch of ~120 labels (progress counts up, **Cancel** stops cleanly); the **native text** mode (compare with its preview, long name cut where the preview cuts it); 300 dpi if the model has it.
-6. Unplug / power off mid-batch: the app must say how many labels printed and offer the A4 sheet.
+5. **Darkness and speed.** Settings → Printers → sliders icon on the POSPRO. Print the test label at the default (8), then at 5 and at 11: the difference must be visible, the barcode must stay crisp, and **Save** must keep the chosen value after leaving and re-opening the screen. Write down the value that gives the best scanning label.
+6. Then: 50 × 30 mm and 38 × 25 mm labels; a batch of ~120 labels (progress counts up, **Cancel** stops cleanly); the **native text** mode (compare with its preview, long name cut where the preview cuts it); 300 dpi if the model has it.
+7. Unplug / power off mid-batch: the app must say how many labels printed and offer the A4 sheet.
 
 ### 5.2 Wi-Fi / LAN receipt printer (ESC/POS)
 1. Add by IP (fixed IP), **Test** prints. Print a real sale receipt: width right (58 / 80 mm), no cut-off text, totals aligned.
@@ -120,7 +135,7 @@ Remove the "untested" flag from any preset that passed, record the settings that
 
 | Model | Transport | Language | Size / dpi | Invert | Gap / darkness | Result / date |
 |---|---|---|---|---|---|---|
-| POSPRO label | | | | | | |
+| POSPRO label | | TSPL | | | gap / darkness: | |
 | Wi-Fi receipt | | | | – | – | |
 | Android Bluetooth | | | | – | – | |
 | iPhone AirPrint | | | A4 | – | X/Y: | |
