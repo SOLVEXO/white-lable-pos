@@ -4,7 +4,10 @@ import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/printing/labels/print_labels_controller.dart';
 import 'package:solvexo_pos/app/printing/labels/sticker_sheet.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
+import 'package:solvexo_pos/app/printing/labels/label_layout.dart';
+import 'package:solvexo_pos/app/printing/models/printer_profile.dart' show mmText;
 import 'package:solvexo_pos/app/printing/ui/label_preview.dart';
+import 'package:solvexo_pos/app/printing/ui/label_size_picker.dart';
 import 'package:solvexo_pos/app/printing/ui/label_templates_view.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -17,8 +20,11 @@ Future<void> showPrintLabels(List<LabelItem> items, {String title = 'Print label
 }
 
 class PrintLabelsBody extends StatelessWidget {
-  const PrintLabelsBody({super.key, required this.controller});
+  const PrintLabelsBody({super.key, required this.controller, this.sizeLibrary});
   final PrintLabelsController controller;
+
+  /// Tests share one library of saved label sizes; by default the picker makes its own.
+  final LabelSizeLibrary? sizeLibrary;
   PrintLabelsController get c => controller;
 
   @override
@@ -44,7 +50,7 @@ class PrintLabelsBody extends StatelessWidget {
                   initialValue: c.templates.any((e) => e.id == c.template.value.id) ? c.template.value.id : null,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Template'),
-                  items: [for (final e in c.templates) DropdownMenuItem(value: e.id, child: Text('${e.name} · ${e.widthMm} × ${e.heightMm} mm', overflow: TextOverflow.ellipsis))],
+                  items: [for (final e in c.templates) DropdownMenuItem(value: e.id, child: Text('${e.name} · ${mmText(e.widthMm)} × ${mmText(e.heightMm)} mm', overflow: TextOverflow.ellipsis))],
                   onChanged: (id) {
                     final e = c.templates.firstWhereOrNull((x) => x.id == id);
                     if (e != null) c.pickTemplate(e);
@@ -88,8 +94,20 @@ class PrintLabelsBody extends StatelessWidget {
           ),
           if (!c.hasPrinter)
             Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('Add a label printer in Settings → Printers to print straight to it. Until then, print an A4 sticker sheet.', key: const Key('labelNoPrinterNote'), style: t.caption.copyWith(color: p.textMuted))),
-          if (!toSheet && c.profile.value != null)
-            Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('${c.profile.value!.name} · ${c.profile.value!.widthMm}${c.profile.value!.heightMm > 0 ? ' × ${c.profile.value!.heightMm}' : ''} mm · ${c.profile.value!.language.name.toUpperCase()}', style: t.caption.copyWith(color: p.textMuted))),
+          if (!toSheet && c.profile.value != null) ...[
+            Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('${c.profile.value!.name} · ${c.profile.value!.language.name.toUpperCase()}', style: t.caption.copyWith(color: p.textMuted))),
+            const SizedBox(height: Space.s2),
+            LabelSizePicker(
+              key: const Key('printSizePicker'),
+              widthMm: c.profile.value!.widthMm,
+              heightMm: c.profile.value!.heightMm == 0 ? 30 : c.profile.value!.heightMm,
+              gapMm: c.profile.value!.gapMm,
+              maxWidthMm: c.profile.value!.headWidthMm,
+              library: sizeLibrary,
+              fitProblem: (w, h) => LabelLayout.fitProblem(c.template.value, w, h, dpi: c.profile.value!.dpi),
+              onChanged: c.setLabelSize,
+            ),
+          ],
           if (toSheet) ...[
             const SizedBox(height: Space.s2),
             DropdownButtonFormField<String>(

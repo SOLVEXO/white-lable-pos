@@ -19,23 +19,27 @@ class PrinterPreset {
     this.invertImage = false,
     this.darkness,
     this.speed,
+    this.headWidthMm = 108,
   });
 
   final String id;
   final String name;
   final PrinterRole role;
   final PrinterLanguage language;
-  final int widthMm;
-  final int heightMm;
+  final double widthMm;
+  final double heightMm;
   final int dpi;
   final PrintMode mode;
   final bool cutter;
-  final int gapMm;
+  final double gapMm;
   final String note;
   final bool untested;
 
   /// The preset's default darkness / speed (null = the language's default). Darkness is in the language's own scale (see [LabelDensity]).
   final int? darkness, speed;
+
+  /// The widest label the printer head can print (mm).
+  final double headWidthMm;
 
   /// Default image polarity flip for this preset (false = the driver's spec-based polarity).
   final bool invertImage;
@@ -58,6 +62,7 @@ class PrinterPreset {
         invertImage: invertImage,
         darkness: darkness,
         speed: speed ?? 4,
+        headWidthMm: headWidthMm,
       );
 }
 
@@ -72,7 +77,18 @@ class PrinterPresets {
     PrinterPreset(id: 'pospro_receipt', name: 'POSPRO receipt (ESC/POS)', role: PrinterRole.receipt, language: PrinterLanguage.escpos, widthMm: 80, cutter: true),
     PrinterPreset(
         id: 'xprinter_label', name: 'Xprinter label (TSPL)', role: PrinterRole.label, language: PrinterLanguage.tspl, widthMm: 50, heightMm: 30, mode: PrintMode.raster, note: 'XP-365B / 420B and similar.'),
-    PrinterPreset(id: 'pospro_label', name: 'POSPRO label (TSPL)', role: PrinterRole.label, language: PrinterLanguage.tspl, widthMm: 50, heightMm: 30, mode: PrintMode.raster),
+    PrinterPreset(
+        id: 'pospro_label',
+        name: 'POSPRO label (TSPL)',
+        role: PrinterRole.label,
+        language: PrinterLanguage.tspl,
+        widthMm: 50.8,
+        heightMm: 25.4,
+        gapMm: 2,
+        mode: PrintMode.raster,
+        darkness: 8,
+        headWidthMm: 108,
+        note: 'DT-150LP: 108 mm (4 in) print head, labels up to 108 mm wide. Starts at 2 in × 1 in stickers (50.8 × 25.4 mm, 2 mm gap): change the size in the next step for other stock.'),
     PrinterPreset(id: 'tsc', name: 'TSC (TSPL)', role: PrinterRole.label, language: PrinterLanguage.tspl, widthMm: 50, heightMm: 30, mode: PrintMode.raster, note: 'TE200/TTP-244 and similar.'),
     PrinterPreset(id: 'zebra', name: 'Zebra (ZPL)', role: PrinterRole.label, language: PrinterLanguage.zpl, widthMm: 50, heightMm: 30, mode: PrintMode.raster, note: 'GK420/ZD220 and similar.'),
     PrinterPreset(id: 'cpcl_portable', name: 'Generic CPCL portable', role: PrinterRole.label, language: PrinterLanguage.cpcl, widthMm: 50, heightMm: 30, mode: PrintMode.raster),

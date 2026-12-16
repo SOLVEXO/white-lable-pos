@@ -55,13 +55,35 @@ class LabelLayout {
     return s.length <= n || n < 2 ? s : s.substring(0, n);
   }
 
+  /// null = the design fits a [wMm] × [hMm] label; otherwise what does not fit, in words (the size picker shows it as a warning). Checks a sample
+  /// item: the barcode must stay inside the label, keep bars thick enough to scan and its minimum height, and no row the template asks for may be
+  /// dropped to make room.
+  static String? fitProblem(LabelTemplate t, double wMm, double hMm, {int dpi = 203}) {
+    const sample = LabelItem(name: 'Sample product', variant: 'Red', priceMinor: 12500, barcode: '2000000000015');
+    final j = build(t, sample, dpi: dpi, currency: '', exponent: 2, storeName: 'Store', widthMm: wMm, heightMm: hMm);
+    final w = dots(wMm, dpi), h = dots(hMm, dpi);
+    final bc = j.elements.whereType<LabelBarcode>().firstOrNull;
+    if (bc != null) {
+      final modules = bc.type == LabelBarcodeType.ean13 ? 95 : 110;
+      if (bc.x + modules * bc.moduleDots > w) return 'Too narrow: the barcode would run past the edge of the label.';
+      if (bc.moduleDots < 2 && dpi <= 203) return 'Too narrow for a reliable barcode: the bars would be very thin and may not scan.';
+      if (bc.heightDots < dots(minBarcodeMm, dpi) - 1) return 'Too short: the barcode would be under ${mmTextShort(minBarcodeMm)} mm tall and may not scan.';
+      if (bc.y + bc.heightDots > h) return 'Too short: the barcode would run past the bottom of the label.';
+    }
+    final wanted = 1 + (t.showStoreName ? 1 : 0) + (t.showVariant ? 1 : 0) + (t.showPrice ? 1 : 0);
+    if (j.elements.whereType<LabelText>().length < wanted) return 'Not everything fits: some rows (store name or variant) are left out to keep the barcode readable.';
+    return null;
+  }
+
+  static String mmTextShort(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
+
   /// [widthMm]/[heightMm] override the template's size (the A4 sheet lays the same design into its own cell size). [native] = the printer
   /// draws the text with its own fixed-pitch font, so long text is cut a little earlier than in the raster.
-  static LabelJob build(LabelTemplate t, LabelItem item, {required int dpi, required String currency, required int exponent, String storeName = '', int? widthMm, int? heightMm, int copies = 1, bool native = false}) {
-    final wMm = widthMm ?? t.widthMm;
-    final hMm = heightMm ?? t.heightMm;
-    final w = dots(wMm.toDouble(), dpi);
-    final h = dots(hMm.toDouble(), dpi);
+  static LabelJob build(LabelTemplate t, LabelItem item, {required int dpi, required String currency, required int exponent, String storeName = '', double? widthMm, double? heightMm, int copies = 1, bool native = false}) {
+    final double wMm = widthMm ?? t.widthMm.toDouble();
+    final double hMm = heightMm ?? t.heightMm.toDouble();
+    final w = dots(wMm, dpi);
+    final h = dots(hMm, dpi);
     final m = dots(1.5, dpi).clamp(6, 40);
     final avail = w - 2 * m;
     final gap = dots(0.5, dpi).clamp(2, 12);

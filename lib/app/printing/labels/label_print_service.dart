@@ -45,7 +45,8 @@ class LabelPrintService {
 
   static int totalLabels(List<LabelItem> items) => items.fold(0, (a, i) => a + i.qty);
 
-  Future<List<int>> encode(LabelJob job, PrinterProfile p) async {
+  Future<List<int>> encode(LabelJob design, PrinterProfile p) async {
+    final job = p.applyOffset(design); // the profile's X/Y offset: where this printer needs the print to land on its stock
     final driver = PrintDrivers.of(p.language);
     final needRaster = !driver.supportsNativeLabels || job.rasterOn(p);
     return driver.encodeLabel(job, p, bitmap: needRaster ? await PrintRasterizer.label(job, dpi: p.dpi) : null);

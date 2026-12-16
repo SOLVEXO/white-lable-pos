@@ -43,7 +43,7 @@ class LabelTemplatesController extends GetxController {
   }
 
   void rename(String v) => _update(current.copyWith(name: v));
-  void setSize(int w, int h) => _update(current.copyWith(widthMm: w, heightMm: h));
+  void setSize(double w, double h) => _update(current.copyWith(widthMm: w, heightMm: h));
   void setBarcode(LabelBarcodeType t) => _update(current.copyWith(barcodeType: t));
   void setShow({bool? store, bool? variant, bool? price, bool? sku, bool? expiry, bool? lot}) =>
       _update(current.copyWith(showStoreName: store, showVariant: variant, showPrice: price, showSku: sku, showExpiry: expiry, showLot: lot));

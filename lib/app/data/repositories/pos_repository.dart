@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:solvexo_pos/app/printing/labels/label_size.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_connectors_models.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart' show CapabilityProbe;
@@ -2915,9 +2916,17 @@ class PosRepository {
         (d) => [for (final x in (d['templates'] as List? ?? const [])) if (x is Map) LabelTemplate.fromJson(x.cast<String, dynamic>())],
       );
 
-  Future<({bool success, String? message})> putLabelTemplates(String storeId, List<Map<String, dynamic>> templates) async {
+  /// The store's saved custom label sizes (same route as the templates; needs the `labelSizes` capability). null = could not read.
+  Future<List<LabelSize>?> getLabelSizes(String storeId) => _invGet<List<LabelSize>>(
+        'labelSizes',
+        _labelTemplatesUrl(storeId),
+        (d) => [for (final x in (d['sizes'] as List? ?? const [])) if (LabelSize.fromJson(x) != null) LabelSize.fromJson(x)!],
+      );
+
+  /// [sizes] null = leave the store's saved sizes alone (a server without `labelSizes`, or a caller that only edits templates).
+  Future<({bool success, String? message})> putLabelTemplates(String storeId, List<Map<String, dynamic>> templates, {List<Map<String, dynamic>>? sizes}) async {
     try {
-      final res = await _client.put(_labelTemplatesUrl(storeId), data: {'templates': templates}, requiresAuth: true, headers: await _employeeAuthHeaders());
+      final res = await _client.put(_labelTemplatesUrl(storeId), data: {'templates': templates, 'sizes': ?sizes}, requiresAuth: true, headers: await _employeeAuthHeaders());
       return (success: _ok(res), message: null);
     } on DioException catch (e) {
       _logDioError('putLabelTemplates', e);

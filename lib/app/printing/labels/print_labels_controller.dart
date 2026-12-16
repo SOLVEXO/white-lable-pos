@@ -14,6 +14,7 @@ import 'package:solvexo_pos/app/printing/labels/label_print_service.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template_store.dart';
 import 'package:solvexo_pos/app/printing/labels/sticker_sheet.dart';
+import 'package:solvexo_pos/app/printing/labels/label_size.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/pdf_fallback.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
@@ -189,6 +190,15 @@ class PrintLabelsController extends GetxController {
     unawaited(refreshPreview());
   }
 
+  /// Prints THIS run on another label size (the preview follows at once). The printer profile saved on the device is not changed: change the
+  /// size there, in Settings → Printers, to make it the printer's size for good.
+  void setLabelSize(LabelSize s) {
+    final p = profile.value;
+    if (p == null) return;
+    profile.value = p.copyWith(widthMm: s.widthMm, heightMm: s.heightMm, gapMm: s.gapMm);
+    unawaited(refreshPreview());
+  }
+
   void setStart(int cell) => startCell.value = cell.clamp(1, sheetLayout.value.perSheet);
 
   void setQty(int index, int qty) {
@@ -216,8 +226,8 @@ class PrintLabelsController extends GetxController {
         currency: currency,
         exponent: exponent,
         storeName: storeName,
-        widthMm: toSheet ? sheetLayout.value.labelWmm.round() : (p != null && p.widthMm > 0 ? p.widthMm : null),
-        heightMm: toSheet ? sheetLayout.value.labelHmm.round() : (p != null && p.heightMm > 0 ? p.heightMm : null),
+        widthMm: toSheet ? sheetLayout.value.labelWmm.round().toDouble() : (p != null && p.widthMm > 0 ? p.widthMm : null),
+        heightMm: toSheet ? sheetLayout.value.labelHmm.round().toDouble() : (p != null && p.heightMm > 0 ? p.heightMm : null),
         native: !toSheet && p?.mode == PrintMode.native,
       );
       final bmp = await PrintRasterizer.label(job, dpi: dpi, nativeFonts: !toSheet && p?.mode == PrintMode.native);

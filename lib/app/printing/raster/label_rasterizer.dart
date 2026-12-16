@@ -47,8 +47,12 @@ class PrintRasterizer {
           if (nativeFonts) {
             _nativeText(c, e, w);
           } else {
-            _painter(e.text, e.heightDots, e.bold, e.maxWidthDots ?? (w - e.x)).paint(c, ui.Offset(e.x.toDouble(), e.y.toDouble()));
+            final tp = _painter(e.text, e.heightDots, e.bold, e.maxWidthDots ?? (w - e.x));
+            final dx = e.centered && e.maxWidthDots != null ? ((e.maxWidthDots! - tp.width) / 2).clamp(0, e.maxWidthDots!.toDouble()).toDouble() : 0.0;
+            tp.paint(c, ui.Offset(e.x + dx, e.y.toDouble()));
           }
+        case LabelBar():
+          c.drawRect(ui.Rect.fromLTWH(e.x.toDouble(), e.y.toDouble(), e.widthDots.toDouble(), e.heightDots.toDouble()), ui.Paint()..color = const ui.Color(0xFF000000));
         case LabelBarcode():
           final modules = e.type == LabelBarcodeType.ean13 ? BarcodeEncoder.ean13(e.value) : BarcodeEncoder.code128(e.value);
           final paint = ui.Paint()..color = const ui.Color(0xFF000000);
@@ -81,7 +85,7 @@ class PrintRasterizer {
   /// One character per fixed cell of the printer's built-in font (see [NativeFont]); what runs past the label edge is simply not printed.
   static void _nativeText(ui.Canvas c, LabelText e, int labelW) {
     final f = NativeFont.pick(e.heightDots);
-    var x = e.x;
+    var x = e.centered && e.maxWidthDots != null ? e.x + ((e.maxWidthDots! - e.text.runes.length * f.charW) ~/ 2).clamp(0, e.maxWidthDots!) : e.x;
     for (final r in e.text.runes) {
       final ch = String.fromCharCode(r);
       if (x + f.charW > labelW) break;

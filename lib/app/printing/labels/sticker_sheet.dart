@@ -76,7 +76,7 @@ class StickerSheetPdf {
       }
     }
     for (var k = 0; k < items.length; k++) {
-      final job = LabelLayout.build(template, items[k], dpi: _dpi, currency: currency, exponent: exponent, storeName: storeName, widthMm: layout.labelWmm.round(), heightMm: layout.labelHmm.round());
+      final job = LabelLayout.build(template, items[k], dpi: _dpi, currency: currency, exponent: exponent, storeName: storeName, widthMm: layout.labelWmm.round().toDouble(), heightMm: layout.labelHmm.round().toDouble());
       final bmp = await PrintRasterizer.label(job, dpi: _dpi);
       png[k] = pw.MemoryImage(await PrintRasterizer.png(bmp));
     }

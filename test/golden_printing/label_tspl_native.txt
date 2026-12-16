@@ -1,6 +1,7 @@
 SIZE 50 mm,30 mm\r\n
 GAP 2 mm,0 mm\r\n
 DIRECTION 1\r\n
+REFERENCE 0,0\r\n
 DENSITY 8\r\n
 SPEED 4\r\n
 CLS\r\n

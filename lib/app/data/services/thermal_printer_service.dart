@@ -196,7 +196,7 @@ class ThermalPrinterService extends GetxController {
   Future<void> setPaperMm(int mm) async {
     paperMm.value = mm == 58 ? 58 : 80;
     await AppPreferences.setString(_kPaper, '${paperMm.value}');
-    await _patchReceipt((r) => r.copyWith(widthMm: paperMm.value));
+    await _patchReceipt((r) => r.copyWith(widthMm: paperMm.value.toDouble()));
   }
 
   Future<void> setAutoPrint(bool v) async {
@@ -232,7 +232,7 @@ class ThermalPrinterService extends GetxController {
       name: printer.name,
       route: _routeForKind(printer.kind),
       address: printer.address,
-      widthMm: paperMm.value,
+      widthMm: paperMm.value.toDouble(),
       copies: copies.value,
       drawerKick: kickDrawer.value,
     );

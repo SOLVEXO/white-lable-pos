@@ -15,6 +15,12 @@ enum PrinterLanguage { escpos, tspl, zpl, cpcl }
 /// command (compatibility default for labels and any non-Latin text).
 enum PrintMode { native, raster }
 
+/// Millimetres for a printer command or a label: whole numbers stay whole ("50"), fractions keep their tenths ("50.8"), never "50.0".
+String mmText(num v) {
+  final r = (v * 10).round() / 10;
+  return r == r.roundToDouble() ? '${r.round()}' : '$r';
+}
+
 T _enumByName<T extends Enum>(List<T> values, Object? name, T fallback) {
   for (final v in values) {
     if (v.name == name) return v;
@@ -36,6 +42,10 @@ class PrinterProfile {
     this.heightMm = 0,
     this.dpi = 203,
     this.gapMm = 2,
+    this.offsetXmm = 0,
+    this.offsetYmm = 0,
+    this.direction = 1,
+    this.headWidthMm = 108,
     this.blackMark = false,
     this.cutter = true,
     this.drawerKick = false,
@@ -57,15 +67,25 @@ class PrinterProfile {
   final PrinterLanguage language;
   final PrintMode mode;
 
-  /// Paper (receipt) or label width in mm.
-  final int widthMm;
+  /// Paper (receipt) or label width in mm (tenths allowed: a 2″ label is 50.8 mm).
+  final double widthMm;
 
   /// Label height in mm; 0 = continuous paper (receipts).
-  final int heightMm;
+  final double heightMm;
   final int dpi;
 
   /// Gap between labels (mm). With [blackMark] the sensor looks for a black mark instead of a gap.
-  final int gapMm;
+  final double gapMm;
+
+  /// Label printers: where the print lands on the label, in mm (+X = right, +Y = down). Fixes a label that prints too high/low or too far
+  /// left/right without touching the design; applied to the job before it is encoded (every language, native and raster).
+  final double offsetXmm, offsetYmm;
+
+  /// The widest paper/label this printer's head can print, in mm (the POSPRO DT-150LP: 108). A label size wider than this is refused.
+  final double headWidthMm;
+
+  /// TSPL `DIRECTION` 0 or 1: which way the label is printed (1 = normal for most heads; 0 = turned 180°).
+  final int direction;
   final bool blackMark;
   final bool cutter;
   final bool drawerKick;
@@ -94,10 +114,14 @@ class PrinterProfile {
     String? address,
     PrinterLanguage? language,
     PrintMode? mode,
-    int? widthMm,
-    int? heightMm,
+    double? widthMm,
+    double? heightMm,
     int? dpi,
-    int? gapMm,
+    double? gapMm,
+    double? offsetXmm,
+    double? offsetYmm,
+    int? direction,
+    double? headWidthMm,
     bool? blackMark,
     bool? cutter,
     bool? drawerKick,
@@ -120,6 +144,10 @@ class PrinterProfile {
         heightMm: heightMm ?? this.heightMm,
         dpi: dpi ?? this.dpi,
         gapMm: gapMm ?? this.gapMm,
+        offsetXmm: offsetXmm ?? this.offsetXmm,
+        offsetYmm: offsetYmm ?? this.offsetYmm,
+        direction: direction ?? this.direction,
+        headWidthMm: headWidthMm ?? this.headWidthMm,
         blackMark: blackMark ?? this.blackMark,
         cutter: cutter ?? this.cutter,
         drawerKick: drawerKick ?? this.drawerKick,
@@ -144,6 +172,10 @@ class PrinterProfile {
         'heightMm': heightMm,
         'dpi': dpi,
         'gapMm': gapMm,
+        'offsetXmm': offsetXmm,
+        'offsetYmm': offsetYmm,
+        'direction': direction,
+        'headWidthMm': headWidthMm,
         'blackMark': blackMark,
         'cutter': cutter,
         'drawerKick': drawerKick,
@@ -161,6 +193,7 @@ class PrinterProfile {
     final id = j['id'];
     if (id is! String || id.isEmpty) return null;
     int i(String k, int d, int lo, int hi) => ((j[k] is num ? (j[k] as num).toInt() : d)).clamp(lo, hi);
+    double mm(String k, double d, double lo, double hi) => ((j[k] is num ? (j[k] as num).toDouble() : d)).clamp(lo, hi).toDouble();
     return PrinterProfile(
       id: id,
       name: (j['name'] as String?) ?? 'Printer',
@@ -169,10 +202,14 @@ class PrinterProfile {
       address: (j['address'] as String?) ?? '',
       language: _enumByName(PrinterLanguage.values, j['language'], PrinterLanguage.escpos),
       mode: _enumByName(PrintMode.values, j['mode'], _enumByName(PrinterRole.values, j['role'], PrinterRole.receipt) == PrinterRole.label ? PrintMode.raster : PrintMode.native),
-      widthMm: i('widthMm', 80, 20, 300),
-      heightMm: i('heightMm', 0, 0, 500),
+      widthMm: mm('widthMm', 80, 20, 300),
+      heightMm: mm('heightMm', 0, 0, 500),
       dpi: (j['dpi'] == 300) ? 300 : 203,
-      gapMm: i('gapMm', 2, 0, 20),
+      gapMm: mm('gapMm', 2, 0, 20),
+      offsetXmm: mm('offsetXmm', 0, -10, 10),
+      offsetYmm: mm('offsetYmm', 0, -10, 10),
+      direction: j['direction'] == 0 ? 0 : 1,
+      headWidthMm: mm('headWidthMm', 108, 20, 300),
       blackMark: j['blackMark'] == true,
       cutter: j['cutter'] != false,
       drawerKick: j['drawerKick'] == true,

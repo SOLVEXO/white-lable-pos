@@ -8,6 +8,8 @@ import 'package:solvexo_pos/app/printing/models/label_density.dart';
 import 'package:solvexo_pos/app/printing/printer_setup.dart';
 import 'package:solvexo_pos/app/printing/ui/add_printer_wizard.dart';
 import 'package:solvexo_pos/app/printing/ui/label_density_controls.dart';
+import 'package:solvexo_pos/app/printing/ui/label_position_controls.dart';
+import 'package:solvexo_pos/app/printing/ui/label_size_picker.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
 String roleLabel(PrinterRole r) => switch (r) { PrinterRole.receipt => 'Receipt', PrinterRole.label => 'Label', PrinterRole.kitchen => 'Kitchen' };
@@ -94,22 +96,28 @@ class PrintersSheet extends StatelessWidget {
 /// Settings of one LABEL printer that is already set up: darkness (in the language's own scale), speed (where the driver sends one) and the
 /// polarity switch, with "Print test label" right below so a change can be checked at once. Nothing is saved until Save.
 class PrinterSettingsSheet extends StatefulWidget {
-  const PrinterSettingsSheet({super.key, required this.service, required this.profile});
+  const PrinterSettingsSheet({super.key, required this.service, required this.profile, this.sizeLibrary});
   final ThermalPrinterService service;
   final PrinterProfile profile;
+
+  /// Tests share one library of saved label sizes; by default the picker makes its own.
+  final LabelSizeLibrary? sizeLibrary;
   @override
   State<PrinterSettingsSheet> createState() => _PrinterSettingsSheetState();
 }
 
 class _PrinterSettingsSheetState extends State<PrinterSettingsSheet> {
   late int _darkness = widget.profile.darkness, _speed = widget.profile.speed;
+  late double _wMm = widget.profile.widthMm, _hMm = widget.profile.heightMm == 0 ? 30 : widget.profile.heightMm, _gapMm = widget.profile.gapMm;
   late bool _invert = widget.profile.invertImage;
+  late double _ox = widget.profile.offsetXmm, _oy = widget.profile.offsetYmm;
+  late int _direction = widget.profile.direction;
   bool _busy = false, _ok = false;
   String? _message;
   late final PrinterSetup _setup = PrinterSetup(widget.service.dispatcher);
 
   PrinterPreset? get _preset => PrinterPresets.byId(widget.profile.presetId);
-  PrinterProfile get _draft => widget.profile.copyWith(darkness: _darkness, speed: _speed, invertImage: _invert);
+  PrinterProfile get _draft => widget.profile.copyWith(darkness: _darkness, speed: _speed, invertImage: _invert, offsetXmm: _ox, offsetYmm: _oy, direction: _direction, widthMm: _wMm, heightMm: _hMm, gapMm: _gapMm);
 
   Future<void> _test() async {
     setState(() => _busy = true);
@@ -135,6 +143,20 @@ class _PrinterSettingsSheetState extends State<PrinterSettingsSheet> {
       title: pr.name,
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          LabelSizePicker(
+            key: const Key('settingsSizePicker'),
+            widthMm: _wMm,
+            heightMm: _hMm,
+            gapMm: _gapMm,
+            maxWidthMm: pr.headWidthMm,
+            library: widget.sizeLibrary,
+            onChanged: (s) => setState(() {
+              _wMm = s.widthMm;
+              _hMm = s.heightMm;
+              _gapMm = s.gapMm;
+            }),
+          ),
+          const SizedBox(height: Space.s3),
           LabelDensityControls(
             language: pr.language,
             darkness: _darkness,
@@ -144,6 +166,8 @@ class _PrinterSettingsSheetState extends State<PrinterSettingsSheet> {
             onDarkness: (v) => setState(() => _darkness = v),
             onSpeed: (v) => setState(() => _speed = v),
           ),
+          const SizedBox(height: Space.s2),
+          LabelPositionControls(language: pr.language, offsetX: _ox, offsetY: _oy, direction: _direction, onX: (v) => setState(() => _ox = v), onY: (v) => setState(() => _oy = v), onDirection: (v) => setState(() => _direction = v)),
           SwitchListTile(
             key: const Key('settingsInvert'),
             contentPadding: EdgeInsets.zero,

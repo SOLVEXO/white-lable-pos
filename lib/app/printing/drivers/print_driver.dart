@@ -42,7 +42,10 @@ abstract class PrintDriver {
 /// The bitmap as the profile wants it: optionally polarity-flipped ([PrinterProfile.invertImage]).
 LogoBitmap _oriented(LogoBitmap b, PrinterProfile p) => p.invertImage ? LogoBitmap(width: b.width, height: b.height, bits: Uint8List.fromList([for (final v in b.bits) ~v & 0xFF])) : b;
 
-int _dots(int mm, int dpi) => (mm * dpi / 25.4).round();
+int _dots(num mm, int dpi) => (mm * dpi / 25.4).round();
+
+/// x of a centred text: [x] plus half of what is left of [regionW] after the text ([textW] dots wide); never left of [x].
+int _centeredX(int x, int? regionW, int textW) => regionW == null ? x : x + ((regionW - textW) ~/ 2).clamp(0, regionW);
 
 class EscPosDriver extends PrintDriver {
   const EscPosDriver();
@@ -86,9 +89,9 @@ class TsplDriver extends PrintDriver {
   @override
   PrinterLanguage get language => PrinterLanguage.tspl;
 
-  List<int> _header(PrinterProfile p, int wMm, int hMm) => PrintDriver.ascii('SIZE $wMm mm,$hMm mm\r\n'
-      '${p.blackMark ? 'BLINE ${p.gapMm} mm,0 mm' : 'GAP ${p.gapMm} mm,0 mm'}\r\n'
-      'DIRECTION 1\r\nDENSITY ${p.darkness.clamp(0, 15)}\r\nSPEED ${p.speed.clamp(1, 6)}\r\nCLS\r\n');
+  List<int> _header(PrinterProfile p, num wMm, num hMm) => PrintDriver.ascii('SIZE ${mmText(wMm)} mm,${mmText(hMm)} mm\r\n'
+      '${p.blackMark ? 'BLINE ${mmText(p.gapMm)} mm,0 mm' : 'GAP ${mmText(p.gapMm)} mm,0 mm'}\r\n'
+      'DIRECTION ${p.direction == 0 ? 0 : 1}\r\nREFERENCE 0,0\r\nDENSITY ${p.darkness.clamp(0, 15)}\r\nSPEED ${p.speed.clamp(1, 6)}\r\nCLS\r\n');
 
   List<int> _print(int copies) => PrintDriver.ascii('PRINT 1,${copies.clamp(1, 99)}\r\n');
 
@@ -104,11 +107,6 @@ class TsplDriver extends PrintDriver {
         ..._print(copies),
       ];
 
-  static (String font, int mult) _font(int heightDots) {
-    final f = NativeFont.pick(heightDots);
-    return ('${f.id}', f.mult);
-  }
-
   static String _q(String s) => LabelJob.latin1Safe(s).replaceAll('"', "'").replaceAll(RegExp(r'[\r\n]'), ' ');
 
   @override
@@ -117,8 +115,12 @@ class TsplDriver extends PrintDriver {
     for (final e in job.elements) {
       switch (e) {
         case LabelText():
-          final (font, m) = _font(e.heightDots);
-          b.write('TEXT ${e.x},${e.y},"$font",0,$m,$m,"${_q(e.text)}"\r\n');
+          final f = NativeFont.pick(e.heightDots);
+          final text = _q(e.text);
+          final x = e.centered ? _centeredX(e.x, e.maxWidthDots, text.length * f.charW) : e.x;
+          b.write('TEXT $x,${e.y},"${f.id}",0,${f.mult},${f.mult},"$text"\r\n');
+        case LabelBar():
+          b.write('BAR ${e.x},${e.y},${e.widthDots},${e.heightDots}\r\n');
         case LabelBarcode():
           final kind = e.type == LabelBarcodeType.ean13 ? 'EAN13' : '128';
           b.write('BARCODE ${e.x},${e.y},"$kind",${e.heightDots},${e.humanReadable ? 1 : 0},0,${e.moduleDots},${e.moduleDots * 2},"${_q(e.value)}"\r\n');
@@ -136,7 +138,8 @@ class TsplDriver extends PrintDriver {
 
   /// GAPDETECT makes the printer feed a short run of labels to measure the gap (BLINE: black mark via AUTODETECT).
   @override
-  List<int> calibrate(PrinterProfile p) => PrintDriver.ascii('SIZE ${p.widthMm} mm,${p.heightMm == 0 ? 30 : p.heightMm} mm\r\n${p.blackMark ? 'AUTODETECT' : 'GAPDETECT'}\r\n');
+  List<int> calibrate(PrinterProfile p) => PrintDriver.ascii(
+      'SIZE ${mmText(p.widthMm)} mm,${mmText(p.heightMm == 0 ? 30 : p.heightMm)} mm\r\n${p.blackMark ? 'BLINE ${mmText(p.gapMm)} mm,0 mm' : 'GAP ${mmText(p.gapMm)} mm,0 mm'}\r\n${p.blackMark ? 'AUTODETECT' : 'GAPDETECT'}\r\n');
 }
 
 class ZplDriver extends PrintDriver {
@@ -144,7 +147,7 @@ class ZplDriver extends PrintDriver {
   @override
   PrinterLanguage get language => PrinterLanguage.zpl;
 
-  String _setup(PrinterProfile p, int wMm, int hMm) =>
+  String _setup(PrinterProfile p, num wMm, num hMm) =>
       '~SD${p.darkness.clamp(0, 30).toString().padLeft(2, '0')}^XA^PW${_dots(wMm, p.dpi)}^LL${_dots(hMm, p.dpi)}^MN${p.blackMark ? 'M' : 'Y'}^PR${(p.speed + 1).clamp(2, 12)}';
 
   /// ASCII-hex `^GFA` (1 = black — same as our bitmap).
@@ -167,7 +170,11 @@ class ZplDriver extends PrintDriver {
     for (final e in job.elements) {
       switch (e) {
         case LabelText():
-          b.write('^FO${e.x},${e.y}^A0N,${e.heightDots},${e.heightDots}^FD${_d(e.text)}^FS');
+          final text = _d(e.text);
+          final x = e.centered ? _centeredX(e.x, e.maxWidthDots, (text.length * e.heightDots * 0.55).round()) : e.x;
+          b.write('^FO$x,${e.y}^A0N,${e.heightDots},${e.heightDots}^FD$text^FS');
+        case LabelBar():
+          b.write('^FO${e.x},${e.y}^GB${e.widthDots},${e.heightDots},${e.widthDots < e.heightDots ? e.widthDots : e.heightDots}^FS');
         case LabelBarcode():
           final cmd = e.type == LabelBarcodeType.ean13 ? '^BEN,${e.heightDots},${e.humanReadable ? 'Y' : 'N'},N' : '^BCN,${e.heightDots},${e.humanReadable ? 'Y' : 'N'},N,N';
           b.write('^BY${e.moduleDots}^FO${e.x},${e.y}$cmd^FD${_d(e.value)}^FS');
@@ -213,7 +220,19 @@ class CpclDriver extends PrintDriver {
     for (final e in job.elements) {
       switch (e) {
         case LabelText():
-          b.write('TEXT 0 0 ${e.x} ${e.y} ${_t(e.text)}\r\n');
+          final text = _t(e.text);
+          final f = NativeFont.pick(e.heightDots);
+          final x = e.centered ? _centeredX(e.x, e.maxWidthDots, text.length * f.charW) : e.x;
+          b.write('TEXT 0 0 $x ${e.y} $text\r\n');
+        case LabelBar():
+          // CPCL has no filled box: a LINE as thick as the bar is tall (wide bars) or wide (tall bars)
+          if (e.widthDots >= e.heightDots) {
+            final cy = e.y + e.heightDots ~/ 2;
+            b.write('LINE ${e.x} $cy ${e.x + e.widthDots} $cy ${e.heightDots}\r\n');
+          } else {
+            final cx = e.x + e.widthDots ~/ 2;
+            b.write('LINE $cx ${e.y} $cx ${e.y + e.heightDots} ${e.widthDots}\r\n');
+          }
         case LabelBarcode():
           b.write('BARCODE-TEXT ${e.humanReadable ? '7 0 5' : 'OFF'}\r\nBARCODE ${e.type == LabelBarcodeType.ean13 ? 'EAN13' : '128'} ${e.moduleDots} 1 ${e.heightDots} ${e.x} ${e.y} ${_t(e.value)}\r\n');
       }

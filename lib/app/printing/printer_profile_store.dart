@@ -29,7 +29,7 @@ class PrinterProfileStore {
       role: PrinterRole.receipt,
       route: kind == 'network' ? PrinterRoute.network : PrinterRoute.bluetoothClassic,
       address: address,
-      widthMm: paper,
+      widthMm: paper.toDouble(),
       cutter: true,
       drawerKick: (await AppPreferences.getString('pos_printer_drawer_kick')) == '1',
       copies: (int.tryParse(await AppPreferences.getString('pos_printer_copies') ?? '') ?? 1).clamp(1, 5),

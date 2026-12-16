@@ -187,8 +187,8 @@ void main() {
     final tc = LabelTemplatesController(store: LabelTemplateStore(repository: repo), storeId: 'st1')..onInit();
     await show(t, LabelTemplatesView(controller: tc));
     await shot(t, 'p3_05_template_editor');
-    await t.ensureVisible(find.byKey(const Key('tplSize_custom')));
-    await t.tap(find.byKey(const Key('tplSize_custom')));
+    await t.ensureVisible(find.byKey(const Key('size_custom')));
+    await t.tap(find.byKey(const Key('size_custom')));
     await settle(t);
     await t.drag(find.byType(Scrollable).first, const Offset(0, 1200)); // back to the top: the size chips and the custom fields
     await settle(t);

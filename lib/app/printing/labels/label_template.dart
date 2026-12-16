@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
+import 'package:solvexo_pos/app/printing/labels/label_size.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
+import 'package:solvexo_pos/app/printing/models/printer_profile.dart' show mmText;
 
 /// One label design of a store (synced to every till through `store/label-templates`; kept on the device too, so printing works offline).
 /// The design only chooses WHAT goes on the label; where it goes is [LabelLayout] (the same code draws the preview and the print).
@@ -23,26 +25,26 @@ class LabelTemplate {
 
   final String id;
   final String name;
-  final int widthMm;
-  final int heightMm;
+  final double widthMm;
+  final double heightMm;
   final LabelBarcodeType barcodeType;
   final bool showStoreName, showVariant, showPrice, showSku, showExpiry, showLot;
   final bool isDefault;
 
-  /// The sizes the brief names, then "custom" (any size inside the limits the server also enforces).
-  static const presetSizes = <(int, int)>[(40, 30), (50, 30), (38, 25), (50, 25)];
-  static const minWidthMm = 15, maxWidthMm = 110, minHeightMm = 10, maxHeightMm = 200;
+  /// The limits the server also enforces (templates: width up to its 110 mm cap; the printer head decides the real maximum at print time).
+  static const minWidthMm = LabelSizes.minWidthMm, maxWidthMm = 110.0, minHeightMm = LabelSizes.minHeightMm, maxHeightMm = LabelSizes.maxHeightMm;
 
   /// The pre-made default (used until the store saves its own).
   static const builtinDefault = LabelTemplate(id: 'default-50x30', name: 'Standard 50 × 30 mm', isDefault: true);
 
-  bool get isPresetSize => presetSizes.contains((widthMm, heightMm));
+  /// One of the built-in sizes (the shared list in [LabelSizes]).
+  bool get isPresetSize => LabelSizes.presets.any((s) => (s.widthMm - widthMm).abs() < 0.05 && (s.heightMm - heightMm).abs() < 0.05);
 
   LabelTemplate copyWith({
     String? id,
     String? name,
-    int? widthMm,
-    int? heightMm,
+    double? widthMm,
+    double? heightMm,
     LabelBarcodeType? barcodeType,
     bool? showStoreName,
     bool? showVariant,
@@ -70,8 +72,8 @@ class LabelTemplate {
   /// null = valid; otherwise the reason in words (the form shows it before anything is saved or sent).
   String? get problem {
     if (name.trim().isEmpty) return 'Give the template a name.';
-    if (widthMm < minWidthMm || widthMm > maxWidthMm) return 'Width must be $minWidthMm–$maxWidthMm mm.';
-    if (heightMm < minHeightMm || heightMm > maxHeightMm) return 'Height must be $minHeightMm–$maxHeightMm mm.';
+    if (widthMm < minWidthMm || widthMm > maxWidthMm) return 'Width must be ${mmText(minWidthMm)}–${mmText(maxWidthMm)} mm.';
+    if (heightMm < minHeightMm || heightMm > maxHeightMm) return 'Height must be ${mmText(minHeightMm)}–${mmText(maxHeightMm)} mm.';
     return null;
   }
 
@@ -92,7 +94,7 @@ class LabelTemplate {
 
   factory LabelTemplate.fromJson(Map<String, dynamic> j) {
     bool b(String k, bool d) => j[k] is bool ? j[k] as bool : d;
-    int n(String k, int d) => j[k] is num ? (j[k] as num).round() : d;
+    double n(String k, double d) => j[k] is num ? round1((j[k] as num).toDouble()) : d;
     return LabelTemplate(
       id: '${j['id'] ?? ''}',
       name: '${j['name'] ?? ''}',

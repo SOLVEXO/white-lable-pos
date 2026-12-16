@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/printing/labels/label_layout.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
@@ -7,14 +6,18 @@ import 'package:solvexo_pos/app/printing/labels/label_templates_controller.dart'
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
 import 'package:solvexo_pos/app/printing/raster/label_rasterizer.dart';
 import 'package:solvexo_pos/app/printing/ui/label_preview.dart';
+import 'package:solvexo_pos/app/printing/ui/label_size_picker.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/utils/receipt_logo.dart';
 
-/// Label templates: size (40×30, 50×30, 38×25, 50×25 or custom), what is printed, the barcode type, with a live preview of the exact dots.
+/// Label templates: size (the shared size picker: presets, custom, saved), what is printed, the barcode type, with a live preview of the exact dots.
 class LabelTemplatesView extends StatefulWidget {
-  const LabelTemplatesView({super.key, this.controller});
+  const LabelTemplatesView({super.key, this.controller, this.sizeLibrary});
   final LabelTemplatesController? controller;
+
+  /// Tests share one library of saved sizes; by default the picker makes its own.
+  final LabelSizeLibrary? sizeLibrary;
   @override
   State<LabelTemplatesView> createState() => _LabelTemplatesViewState();
 }
@@ -22,8 +25,6 @@ class LabelTemplatesView extends StatefulWidget {
 class _LabelTemplatesViewState extends State<LabelTemplatesView> {
   late final LabelTemplatesController c = widget.controller ?? LabelTemplatesController();
   final _name = TextEditingController();
-  final _w = TextEditingController();
-  final _h = TextEditingController();
   LogoBitmap? _bmp;
   int _seq = 0;
   String _synced = '';
@@ -47,8 +48,6 @@ class _LabelTemplatesViewState extends State<LabelTemplatesView> {
     if (_synced != key) {
       _synced = key;
       _name.text = t.name;
-      _w.text = '${t.widthMm}';
-      _h.text = '${t.heightMm}';
     }
     _render();
   }
@@ -68,8 +67,6 @@ class _LabelTemplatesViewState extends State<LabelTemplatesView> {
       w.dispose();
     }
     _name.dispose();
-    _w.dispose();
-    _h.dispose();
     if (widget.controller == null) Get.delete<LabelTemplatesController>(tag: 'tpl-${identityHashCode(c)}', force: true);
     super.dispose();
   }
@@ -99,30 +96,15 @@ class _LabelTemplatesViewState extends State<LabelTemplatesView> {
             const SizedBox(height: Space.s3),
             AppTextField(key: const Key('tplName'), label: 'Name', controller: _name, onChanged: c.rename),
             const SizedBox(height: Space.s3),
-            Text('Label size', style: t.subtitle.copyWith(color: p.textPrimary)),
-            const SizedBox(height: Space.s1),
-            Wrap(spacing: Space.s2, runSpacing: Space.s1, children: [
-              for (final (w, h) in LabelTemplate.presetSizes)
-                ChoiceChip(
-                  key: Key('tplSize_${w}x$h'),
-                  label: Text('$w × $h mm'),
-                  selected: cur.widthMm == w && cur.heightMm == h,
-                  onSelected: (_) {
-                    _w.text = '$w';
-                    _h.text = '$h';
-                    c.setSize(w, h);
-                  },
-                ),
-              ChoiceChip(key: const Key('tplSize_custom'), label: const Text('Custom'), selected: !cur.isPresetSize, onSelected: (_) => c.setSize(cur.widthMm + 1, cur.heightMm)),
-            ]),
-            if (!cur.isPresetSize) ...[
-              const SizedBox(height: Space.s2),
-              Row(children: [
-                Expanded(child: AppTextField(key: const Key('tplWidth'), label: 'Width (mm)', controller: _w, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], onChanged: (v) => c.setSize(int.tryParse(v) ?? 0, cur.heightMm))),
-                const SizedBox(width: Space.s2),
-                Expanded(child: AppTextField(key: const Key('tplHeight'), label: 'Height (mm)', controller: _h, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], onChanged: (v) => c.setSize(cur.widthMm, int.tryParse(v) ?? 0))),
-              ]),
-            ],
+            LabelSizePicker(
+              key: const Key('tplSizePicker'),
+              widthMm: cur.widthMm,
+              heightMm: cur.heightMm,
+              maxWidthMm: LabelTemplate.maxWidthMm,
+              library: widget.sizeLibrary,
+              fitProblem: (w, h) => LabelLayout.fitProblem(cur, w, h),
+              onChanged: (s) => c.setSize(s.widthMm, s.heightMm),
+            ),
             const SizedBox(height: Space.s3),
             Text('Barcode', style: t.subtitle.copyWith(color: p.textPrimary)),
             const SizedBox(height: Space.s1),

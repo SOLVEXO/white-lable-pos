@@ -31,6 +31,7 @@ import 'package:solvexo_pos/app/printing/raster/barcode_encoder.dart';
 import 'package:solvexo_pos/app/printing/raster/label_rasterizer.dart';
 import 'package:solvexo_pos/app/printing/labels/label_layout.dart';
 import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
+import 'package:solvexo_pos/app/printing/ui/label_size_picker.dart';
 import 'package:solvexo_pos/app/printing/ui/label_templates_view.dart';
 import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -59,6 +60,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'store_id': 'st1'});
     repo = MockPosRepository();
     when(() => repo.getLabelTemplates(any())).thenAnswer((_) async => null);
+    when(() => repo.getLabelSizes(any())).thenAnswer((_) async => null);
     when(() => repo.putLabelTemplates(any(), any())).thenAnswer((_) async => (success: true, message: null));
     ServerCapabilities.releaseTwo.value = null;
     ServerCapabilities.features.clear();
@@ -490,7 +492,7 @@ void main() {
     testWidgets('the sheet: preview, template, items with steppers, destination, print; Cancel while running', (t) async {
       final tr = FakeTransport();
       final c = make([_a, _b], t: tr);
-      await pump(t, PrintLabelsBody(controller: c));
+      await pump(t, PrintLabelsBody(controller: c, sizeLibrary: LabelSizeLibrary(store: LabelTemplateStore(repository: repo), storeId: 'st1')));
       expect(find.byKey(const Key('labelPreview')), findsOneWidget);
       expect(find.byKey(const Key('labelTemplatePicker')), findsOneWidget);
       expect(find.text('Print 5 labels'), findsOneWidget);
@@ -510,7 +512,7 @@ void main() {
       when(() => repo.generateVariantBarcode('st1', 'v2', approverToken: any(named: 'approverToken'))).thenAnswer((_) async => (success: true, message: null, code: null, barcode: '2000000000022'));
       final tr = FakeTransport();
       final c = make([_a, _nb], t: tr);
-      await pump(t, PrintLabelsBody(controller: c));
+      await pump(t, PrintLabelsBody(controller: c, sizeLibrary: LabelSizeLibrary(store: LabelTemplateStore(repository: repo), storeId: 'st1')));
       expect(find.byKey(const Key('labelNoBarcodeNote')), findsOneWidget);
       await t.tap(find.byKey(const Key('labelPrint')));
       await t.pump(const Duration(milliseconds: 100));
@@ -534,7 +536,7 @@ void main() {
     testWidgets('sheet alignment: X/Y steppers move in 0.5 mm steps within ±5 mm, are remembered per layout, and the test page can be printed', (t) async {
       final calls = <(PrintFallback, String)>[];
       final c = make([_a], label: false, sheetCalls: calls);
-      await pump(t, PrintLabelsBody(controller: c));
+      await pump(t, PrintLabelsBody(controller: c, sizeLibrary: LabelSizeLibrary(store: LabelTemplateStore(repository: repo), storeId: 'st1')));
       await t.tap(find.byKey(const Key('labelCalibrate')));
       for (var i = 0; i < 6; i++) {
         await t.pump(const Duration(milliseconds: 100));
@@ -557,7 +559,7 @@ void main() {
 
     testWidgets('without a label printer the sheet explains it and offers the A4 sticker sheet with the start position', (t) async {
       final c = make([_a], label: false);
-      await pump(t, PrintLabelsBody(controller: c));
+      await pump(t, PrintLabelsBody(controller: c, sizeLibrary: LabelSizeLibrary(store: LabelTemplateStore(repository: repo), storeId: 'st1')));
       expect(find.byKey(const Key('labelNoPrinterNote')), findsOneWidget);
       expect(find.byKey(const Key('labelPrintSheet')), findsOneWidget);
       expect(find.byKey(const Key('labelShareSheet')), findsOneWidget);
@@ -569,23 +571,24 @@ void main() {
       t.view.physicalSize = const Size(390, 1800);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
-      await t.pumpWidget(ResponsiveSizer(builder: (_, __, ___) => GetMaterialApp(theme: AppTheme.light, home: LabelTemplatesView(controller: c))));
+      await t.pumpWidget(ResponsiveSizer(builder: (_, __, ___) => GetMaterialApp(theme: AppTheme.light, home: LabelTemplatesView(controller: c, sizeLibrary: LabelSizeLibrary(store: LabelTemplateStore(repository: repo), storeId: 'st1')))));
       for (var i = 0; i < 8; i++) {
         await t.pump(const Duration(milliseconds: 200));
       }
       expect(find.byKey(const Key('labelPreview')), findsOneWidget);
-      for (final s in ['40x30', '50x30', '38x25', '50x25']) {
-        expect(find.byKey(Key('tplSize_$s')), findsOneWidget);
+      for (final s in ['p40x30', 'p50x30', 'p38x25', 'p50x25', 'p2x1in', 'p4x2in', 'p4x6in']) {
+        expect(find.byKey(Key('size_$s')), findsOneWidget);
       }
-      await t.ensureVisible(find.byKey(const Key('tplSize_38x25')));
-      await t.tap(find.byKey(const Key('tplSize_38x25')));
+      await t.ensureVisible(find.byKey(const Key('size_p38x25')));
+      await t.tap(find.byKey(const Key('size_p38x25')));
       await t.pump();
       expect((c.current.widthMm, c.current.heightMm), (38, 25));
-      await t.ensureVisible(find.byKey(const Key('tplSize_custom')));
-      await t.tap(find.byKey(const Key('tplSize_custom')));
+      await t.ensureVisible(find.byKey(const Key('size_custom')));
+      await t.tap(find.byKey(const Key('size_custom')));
       await t.pump();
-      expect(find.byKey(const Key('tplWidth')), findsOneWidget);
-      await t.enterText(find.byKey(const Key('tplWidth')), '60');
+      expect(find.byKey(const Key('sizeWidth')), findsOneWidget);
+      await t.enterText(find.byKey(const Key('sizeWidth')), '60');
+      await t.pump();
       await t.ensureVisible(find.byKey(const Key('tplShowSku')));
       await t.tap(find.byKey(const Key('tplShowSku')));
       await t.pump();

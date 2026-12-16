@@ -37,18 +37,37 @@ class PrinterSetup {
     return dispatcher.send(p, bytes);
   }
 
-  /// A test label that shows the size, the edges and a barcode: size line and an EAN-13 (a fixed GS1 in-store sample with a valid check digit).
+  /// "2x1 in" for the 2″ × 1″ stock, otherwise "W x H mm".
+  static String sizeName(double wMm, double hMm) => (wMm - 50.8).abs() < 0.05 && (hMm - 25.4).abs() < 0.05 ? '2x1 in' : '${mmText(wMm)}x${mmText(hMm)} mm';
+
+  /// The test / alignment label: a border 1 mm inside the label edge (so a label printed too high, low, left or right shows at once which
+  /// side is cut), a cross in the centre, the label size centred as text, and a sample EAN-13 with its digits (a fixed GS1 in-store sample with
+  /// a valid check digit). Everything is placed from the label's own size, so it fits any stock and stays inside the edge.
   static LabelJob testLabel(PrinterProfile p) {
-    final w = p.widthMm, h = p.heightMm == 0 ? 30 : p.heightMm;
-    return LabelJob(widthMm: w, heightMm: h, copies: 1, elements: [
-      const LabelText(8, 6, 'Solvexo test label', heightDots: 24, bold: true),
-      LabelText(8, 36, '$w x $h mm  ${p.dpi} dpi', heightDots: 20),
-      const LabelBarcode(8, 64, '2000000000015', type: LabelBarcodeType.ean13, heightDots: 56, moduleDots: 2),
+    final wMm = p.widthMm, hMm = p.heightMm == 0 ? 30.0 : p.heightMm;
+    int d(double mm) => (mm * p.dpi / 25.4).round();
+    final w = d(wMm), h = d(hMm);
+    final inset = d(1), t = d(0.25).clamp(2, 6);
+    final cx = w ~/ 2, cy = h ~/ 2, arm = d(3);
+    final textH = d(2.8), textY = inset + t + d(1);
+    const digits = 20; // the human-readable line under the bars
+    final barY = cy + arm + d(0.6);
+    final barH = (h - inset - t - digits - d(0.6) - barY).clamp(d(3), d(12));
+    final mod = w >= 95 * 2 + 2 * (inset + t) ? 2 : 1;
+    return LabelJob(widthMm: wMm, heightMm: hMm, copies: 1, elements: [
+      LabelBar(inset, inset, w - 2 * inset, t), // top
+      LabelBar(inset, h - inset - t, w - 2 * inset, t), // bottom
+      LabelBar(inset, inset, t, h - 2 * inset), // left
+      LabelBar(w - inset - t, inset, t, h - 2 * inset), // right
+      LabelBar(cx - arm, cy - t ~/ 2, 2 * arm, t), // cross, horizontal
+      LabelBar(cx - t ~/ 2, cy - arm, t, 2 * arm), // cross, vertical
+      LabelText(inset + t, textY, 'Solvexo ${sizeName(wMm, hMm)}', heightDots: textH, bold: true, maxWidthDots: w - 2 * (inset + t), centered: true),
+      LabelBarcode((w - 95 * mod) ~/ 2, barY, '2000000000015', type: LabelBarcodeType.ean13, heightDots: barH, moduleDots: mod),
     ]);
   }
 
   Future<List<int>> encodeTestLabel(PrinterProfile p) async {
-    final job = testLabel(p);
+    final job = p.applyOffset(testLabel(p));
     final driver = PrintDrivers.of(p.language);
     final needRaster = !driver.supportsNativeLabels || job.rasterOn(p);
     return driver.encodeLabel(job, p, bitmap: needRaster ? await PrintRasterizer.label(job, dpi: p.dpi) : null);

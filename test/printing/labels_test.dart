@@ -14,6 +14,7 @@ import 'package:solvexo_pos/app/printing/labels/sticker_sheet.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
 import 'package:solvexo_pos/app/printing/models/native_font.dart';
 import 'package:solvexo_pos/app/printing/models/printer_preset.dart';
+import 'package:solvexo_pos/app/printing/labels/label_size.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
 import 'package:solvexo_pos/app/printing/raster/label_rasterizer.dart';
@@ -23,17 +24,19 @@ import 'framework_test.dart' show FakeTransport;
 import 'golden_bytes.dart';
 
 const _item = LabelItem(name: 'Organic Coffee Beans 1kg', variant: 'Dark roast', priceMinor: 125000, barcode: '2000000000015', sku: 'COF-1', lot: 'L42', qty: 3);
-PrinterProfile _p({int w = 50, int h = 30, PrinterLanguage lang = PrinterLanguage.tspl, PrintMode mode = PrintMode.native}) =>
-    PrinterProfile(id: 'l1', name: 'POSPRO', role: PrinterRole.label, route: PrinterRoute.network, address: '10.0.0.5:9100', language: lang, mode: mode, widthMm: w, heightMm: h, dpi: 203);
+PrinterProfile _p({num w = 50, num h = 30, PrinterLanguage lang = PrinterLanguage.tspl, PrintMode mode = PrintMode.native}) =>
+    PrinterProfile(id: 'l1', name: 'POSPRO', role: PrinterRole.label, route: PrinterRoute.network, address: '10.0.0.5:9100', language: lang, mode: mode, widthMm: w.toDouble(), heightMm: h.toDouble(), dpi: 203);
 
 String dumpJob(LabelJob j) {
-  final b = StringBuffer('${j.widthMm}x${j.heightMm}mm copies=${j.copies}\n');
+  final b = StringBuffer('${mmText(j.widthMm)}x${mmText(j.heightMm)}mm copies=${j.copies}\n');
   for (final e in j.elements) {
     switch (e) {
       case LabelText():
         b.writeln('T ${e.x},${e.y} h=${e.heightDots}${e.bold ? ' bold' : ''} w<=${e.maxWidthDots} "${e.text}"');
       case LabelBarcode():
         b.writeln('B ${e.x},${e.y} ${e.type.name} ${e.value} h=${e.heightDots} m=${e.moduleDots}');
+      case LabelBar():
+        b.writeln('BAR ${e.x},${e.y} ${e.widthDots}x${e.heightDots}');
     }
   }
   return b.toString();
@@ -49,7 +52,7 @@ void expectGoldenText(String name, String actual) {
   expect(actual, f.readAsStringSync(), reason: '$name changed');
 }
 
-LabelJob _build(LabelTemplate t, {LabelItem item = _item, int dpi = 203, int? w, int? h}) => LabelLayout.build(t, item, dpi: dpi, currency: 'PKR', exponent: 2, storeName: 'Corner Cafe', widthMm: w, heightMm: h);
+LabelJob _build(LabelTemplate t, {LabelItem item = _item, int dpi = 203, int? w, int? h}) => LabelLayout.build(t, item, dpi: dpi, currency: 'PKR', exponent: 2, storeName: 'Corner Cafe', widthMm: w?.toDouble(), heightMm: h?.toDouble());
 
 void main() {
   group('templates', () {
@@ -60,9 +63,9 @@ void main() {
       expect(LabelTemplate.builtinDefault.isDefault, isTrue);
     });
     test('the brief\'s four sizes are presets; sizes outside the limits are refused in words', () {
-      expect(LabelTemplate.presetSizes, [(40, 30), (50, 30), (38, 25), (50, 25)]);
+      expect([for (final s in LabelSizes.presets) (s.widthMm, s.heightMm)], [(40.0, 30.0), (50.0, 30.0), (38.0, 25.0), (50.0, 25.0), (50.8, 25.4), (101.6, 50.8), (101.6, 152.4)]);
       expect(const LabelTemplate(id: 'x', name: 'n', widthMm: 5).problem, contains('Width'));
-      expect(const LabelTemplate(id: 'x', name: 'n', heightMm: 300).problem, contains('Height'));
+      expect(const LabelTemplate(id: 'x', name: 'n', heightMm: 301).problem, contains('Height'));
       expect(const LabelTemplate(id: 'x', name: '  ').problem, contains('name'));
       expect(const LabelTemplate(id: 'x', name: 'n', widthMm: 60, heightMm: 40).isPresetSize, isFalse);
     });
@@ -89,7 +92,7 @@ void main() {
   });
 
   group('layout (same code draws the preview and the print)', () {
-    for (final (w, h) in LabelTemplate.presetSizes) {
+    for (final (w, h) in [for (final s in LabelSizes.presets.where((s) => s.heightMm <= 60)) (s.widthMm, s.heightMm)]) {
       test('$w × $h mm default template: elements stay inside the label and the barcode keeps ≥ 6 mm', () {
         final j = _build(LabelTemplate.builtinDefault.copyWith(widthMm: w, heightMm: h, showSku: true, showLot: true));
         final wd = (w * 203 / 25.4).round(), hd = (h * 203 / 25.4).round();
@@ -105,7 +108,7 @@ void main() {
         }
         expect(j.elements.whereType<LabelBarcode>(), hasLength(1));
         expect(j.elements.whereType<LabelText>().any((e) => e.bold && e.text.startsWith('Organic')), isTrue);
-        expectGoldenText('label_layout_${w}x$h', dumpJob(j));
+        expectGoldenText('label_layout_${mmText(w)}x${mmText(h)}', dumpJob(j));
       });
     }
     test('price is the store currency in minor units (PKR 1,250.00), never a float guess', () {

@@ -7,7 +7,9 @@ import 'package:solvexo_pos/app/printing/models/label_density.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/ui/label_density_controls.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
+import 'package:solvexo_pos/app/printing/labels/label_size.dart';
 import 'package:solvexo_pos/app/printing/printer_setup.dart';
+import 'package:solvexo_pos/app/printing/ui/label_size_picker.dart';
 import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
 import 'package:solvexo_pos/app/printing/ui/printers_sheet.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -17,9 +19,12 @@ enum _Step { role, route, find, type, test }
 /// Add-printer wizard: role → connection (only routes possible on THIS platform; hidden ones explained) → find the printer → preset or custom →
 /// test / auto-detect language / calibrate → save. Nothing is saved until the last step.
 class AddPrinterWizard extends StatefulWidget {
-  const AddPrinterWizard({super.key, required this.service, this.discovery});
+  const AddPrinterWizard({super.key, required this.service, this.discovery, this.sizeLibrary});
   final ThermalPrinterService service;
   final NetworkPrinterDiscovery? discovery;
+
+  /// Tests share one library of saved label sizes; by default the picker makes its own.
+  final LabelSizeLibrary? sizeLibrary;
 
   @override
   State<AddPrinterWizard> createState() => _AddPrinterWizardState();
@@ -34,7 +39,8 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
   PrinterPreset? _preset;
   bool _custom = false;
   PrinterLanguage _language = PrinterLanguage.escpos;
-  int _widthMm = 80, _heightMm = 0, _dpi = 203;
+  double _widthMm = 80, _heightMm = 0, _gapMm = 2;
+  int _dpi = 203;
   PrintMode _mode = PrintMode.native;
   bool _invert = false;
   int _darkness = 8, _speed = 4;
@@ -79,7 +85,8 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
         heightMm: _heightMm,
         dpi: _dpi,
         cutter: _preset?.cutter ?? (_role != PrinterRole.label),
-        gapMm: _preset?.gapMm ?? 2,
+        gapMm: _gapMm,
+        headWidthMm: _preset?.headWidthMm ?? LabelSizes.defaultHeadMm,
         presetId: _custom ? null : _preset?.id,
         invertImage: _invert,
         darkness: _darkness,
@@ -98,6 +105,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
       _language = pr.language;
       _widthMm = pr.widthMm;
       _heightMm = pr.heightMm;
+      _gapMm = pr.gapMm;
       _dpi = pr.dpi;
       _mode = pr.mode;
       _invert = pr.invertImage;
@@ -109,6 +117,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
       _language = _role == PrinterRole.label ? PrinterLanguage.tspl : PrinterLanguage.escpos;
       _widthMm = _role == PrinterRole.label ? 50 : 80;
       _heightMm = _role == PrinterRole.label ? 30 : 0;
+      _gapMm = 2;
       _mode = _role == PrinterRole.label ? PrintMode.raster : PrintMode.native;
       _darkness = LabelDensity.of(_language)?.defaultValue ?? 8;
     }
@@ -416,8 +425,21 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
             _darkness = LabelDensity.of(v)?.defaultValue ?? _darkness; // each language counts darkness on its own scale
           }), keyPrefix: 'lang'),
       _chips<PrintMode>('Print mode (image mode prints any language correctly, e.g. Urdu; slightly slower)', [(PrintMode.native, _role == PrinterRole.label ? 'Native text · faster, but text may differ from the preview' : 'Native text'), (PrintMode.raster, _role == PrinterRole.label ? 'Image · prints exactly the preview (recommended)' : 'Image (recommended for labels)')], _mode, (v) => setState(() => _mode = v), keyPrefix: 'mode'),
-      _chips<int>(_role == PrinterRole.label ? 'Label width' : 'Paper width', [for (final w in (_role == PrinterRole.label ? const [38, 40, 50, 58, 80] : const [58, 80])) (w, '$w mm')], _widthMm, (v) => setState(() => _widthMm = v), keyPrefix: 'w'),
-      if (label) _chips<int>('Label height', [for (final h in const [25, 30, 40, 60]) (h, '$h mm')], _heightMm == 0 ? 30 : _heightMm, (v) => setState(() => _heightMm = v), keyPrefix: 'h'),
+      if (!label) _chips<double>('Paper width', [for (final w in const [58.0, 80.0]) (w, '${mmText(w)} mm')], _widthMm, (v) => setState(() => _widthMm = v), keyPrefix: 'w'),
+      if (label)
+        LabelSizePicker(
+          key: const Key('wizardSizePicker'),
+          widthMm: _widthMm,
+          heightMm: _heightMm == 0 ? 30 : _heightMm,
+          gapMm: _gapMm,
+          maxWidthMm: _preset?.headWidthMm ?? LabelSizes.defaultHeadMm,
+          library: widget.sizeLibrary,
+          onChanged: (s) => setState(() {
+            _widthMm = s.widthMm;
+            _heightMm = s.heightMm;
+            _gapMm = s.gapMm;
+          }),
+        ),
       _chips<int>('Resolution', const [(203, '203 dpi'), (300, '300 dpi')], _dpi, (v) => setState(() => _dpi = v), keyPrefix: 'dpi'),
       if (label)
         SwitchListTile(
