@@ -262,7 +262,7 @@ class _LabelSizePickerState extends State<LabelSizePicker> {
           child: Container(
             key: const Key('sizePreview'),
             decoration: BoxDecoration(border: Border.all(color: p.textSecondary, width: 1.5), borderRadius: BorderRadius.circular(3)),
-            child: Center(child: FittedBox(child: Padding(padding: const EdgeInsets.all(2), child: Text('${LabelSizes.format(s.widthMm, _unit)} × ${LabelSizes.format(s.heightMm, _unit)}', style: TextStyle(fontSize: 9, color: p.textSecondary))))),
+            child: Center(child: FittedBox(child: Padding(padding: const EdgeInsets.all(2), child: Text('${LabelSizes.format(s.widthMm, _unit)} × ${LabelSizes.format(s.heightMm, _unit)}', style: context.type.caption.copyWith(color: p.textSecondary))))),
           ),
         ),
       ),
