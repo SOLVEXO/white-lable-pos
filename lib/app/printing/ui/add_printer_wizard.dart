@@ -6,6 +6,7 @@ import 'package:solvexo_pos/app/printing/models/printer_preset.dart';
 import 'package:solvexo_pos/app/printing/models/label_density.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/ui/label_density_controls.dart';
+import 'package:solvexo_pos/app/printing/ui/label_position_controls.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
 import 'package:solvexo_pos/app/printing/labels/label_size.dart';
 import 'package:solvexo_pos/app/printing/printer_setup.dart';
@@ -43,6 +44,8 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
   int _dpi = 203;
   PrintMode _mode = PrintMode.native;
   bool _invert = false;
+  double _ox = 0, _oy = 0;
+  int _direction = 1;
   int _darkness = 8, _speed = 4;
 
   // find step
@@ -87,10 +90,14 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
         cutter: _preset?.cutter ?? (_role != PrinterRole.label),
         gapMm: _gapMm,
         headWidthMm: _preset?.headWidthMm ?? LabelSizes.defaultHeadMm,
+        mediaAlignment: _preset?.mediaAlignment ?? MediaAlignment.left,
         presetId: _custom ? null : _preset?.id,
         invertImage: _invert,
         darkness: _darkness,
         speed: _speed,
+        offsetXmm: _ox,
+        offsetYmm: _oy,
+        direction: _direction,
       );
 
   void _go(_Step s) => setState(() {
@@ -111,7 +118,12 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
       _invert = pr.invertImage;
       _darkness = pr.darkness ?? (LabelDensity.of(pr.language)?.defaultValue ?? 8);
       _speed = pr.speed ?? 4;
+      _ox = pr.offsetXmm;
+      _oy = pr.offsetYmm;
+      _direction = 1;
     } else {
+      _ox = _oy = 0;
+      _direction = 1;
       _invert = false;
       _speed = 4;
       _language = _role == PrinterRole.label ? PrinterLanguage.tspl : PrinterLanguage.escpos;
@@ -179,6 +191,14 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
     if (!mounted) return;
     setState(() => _busy = false);
     _report(r, _role == PrinterRole.label ? 'Test label sent. Check the size, the edges and that the barcode is crisp.' : 'Test page sent to the printer.');
+  }
+
+  Future<void> _ruler() async {
+    setState(() => _busy = true);
+    final r = await _setup.printRuler(_draft);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _report(r, 'Ruler sent. Read the first and last number you can see on the sticker, and where the sticker\'s left edge is on the ruler.');
   }
 
   Future<void> _startDetect() async {
@@ -462,8 +482,15 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
         ),
         const SizedBox(height: Space.s2),
       ],
+      if (label) ...[
+        LabelPositionControls(language: _language, offsetX: _ox, offsetY: _oy, direction: _direction, onX: (v) => setState(() => _ox = v), onY: (v) => setState(() => _oy = v), onDirection: (v) => setState(() => _direction = v)),
+        const SizedBox(height: Space.s2),
+      ],
       AppButton(key: const Key('wizardTest'), label: label ? 'Print test label' : 'Print test page', icon: Icons.print_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _test),
-      const SizedBox(height: Space.s2),
+      if (label) ...[
+        AppButton(key: const Key('wizardRuler'), label: 'Print ruler (measure where the sticker sits)', icon: Icons.straighten_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _ruler),
+        const SizedBox(height: Space.s2),
+      ],
       if (!detect)
         AppButton(key: const Key('wizardDetect'), label: 'Auto-detect language', icon: Icons.auto_fix_high_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _startDetect)
       else ...[

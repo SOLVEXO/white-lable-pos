@@ -83,7 +83,7 @@ void main() {
       for (final id in ['generic_escpos_58', 'generic_escpos_80', 'epson_tm', 'xprinter_receipt', 'xprinter_label', 'pospro_receipt', 'pospro_label', 'tsc', 'zebra', 'cpcl_portable']) {
         expect(ids, contains(id));
       }
-      expect(PrinterPresets.all.every((p) => p.untested), isTrue);
+      expect(PrinterPresets.all.where((p) => p.id != 'pospro_label').every((p) => p.untested), isTrue); // the POSPRO label preset (DT-150LP) is verified on a real unit
     });
     test('label presets are raster by default; receipt presets are ESC/POS native', () {
       for (final p in PrinterPresets.forRole(PrinterRole.label)) {

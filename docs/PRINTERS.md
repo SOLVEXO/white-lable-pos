@@ -51,6 +51,19 @@ All of them start at **Settings → Printers → Add printer**: pick the role, p
 6. **Calibrate labels** makes the printer measure the gap (or the black mark, if the roll has one). Do this whenever the roll type changes.
 7. Print labels from any entry point; the profile's label size wins over the template's size (the roll in the printer is what it is).
 
+### 3.2.1 Label size, media position and the ruler (any new label printer)
+
+**One size picker** is used everywhere (add-printer wizard, printer settings, template editor, Print labels sheet): presets (40×30, 50×30, 38×25, 50×25, 2″×1″ = 50.8×25.4, 4″×2″, 4″×6″), **Custom size…** (width, height, gap; mm or inch, 1″ = 25.4 mm, 0.1 mm precision) and saved custom sizes (named, per store; on the device when the server does not keep them). Width is limited to the printer's head (108 mm on the DT-150LP), height 10–300 mm, gap 0–10 mm. Template layouts use a **0.5 mm** inner margin (never 0: printers drift ±0.5–1 mm).
+
+**Where does the sticker sit under the head? Measure it with the ruler — do this for every new label printer:**
+1. Load the roll and **centre it with the media guides** (snug against the roll).
+2. Wizard / printer settings → **Print ruler**. ONE label as wide as the whole head (SIZE = head width, no offset): a tick every 1 mm (longer at 5 and 10 mm), numbers 0, 5, 10 … 105 on top, 2½, 7½ … at the bottom.
+3. Read the first and last number you can see on the sticker and where the sticker's left edge is on the ruler. That is the sticker's start position on the head.
+4. Compare with the firmware's behaviour: a **centred** printer puts a label of width W at (head − W) / 2 from the head's left edge; a **left-aligned** printer at 0. If the sticker starts where that formula says, **no X offset is needed for any size**. If it is off by d mm, set the X offset to the difference (− = left), print ONE alignment label and adjust in 0.5 mm steps until the margins are equal.
+5. A sticker that starts before 0 mm (outside the printable dots) cannot be fixed in software: move the roll / guides.
+
+**DT-150LP (POSPRO, 108 mm / 4 in head) — verified on a real unit (2026-12-16):** the firmware **centres the SIZE width on the head** (measured: SIZE 40 mm starts at 34 mm, SIZE 50.8 mm at 28.6 mm). The preset is therefore *centred*, 2″×1″ (50.8×25.4 mm, gap 2 mm). **This unit's roll sits ~3.6 mm left of centre** even with the guides as tight as they go (ruler: sticker 25.0–75.5 mm instead of 28.6–79.4), so the preset's default X offset is **−3.5 mm** (0.5 mm steps) and the alignment label then had equal margins. **Other units may differ — run the ruler and set the offset from it.** **Centre the roll with the guides first, then use the ruler**; a perfectly centred roll would read ≈ 28.6–79.4 mm on the ruler (offset 0). The printer ignores a negative `REFERENCE`/`SHIFT`, so the X/Y offset is applied **inside the image**: on a centred printer SIZE is widened symmetrically by the shift (the sticker stays where it is, the content moves by the offset, nothing is cut), limited to ±(head − width) / 2.
+
 ### 3.3 Bluetooth printer on Android
 1. Pair the printer in Android's Bluetooth settings first (PIN usually `0000` or `1234`).
 2. In the app: route **Bluetooth (paired)**, choose the printer from the list, then the same steps as above. Grant the Bluetooth permission when asked.

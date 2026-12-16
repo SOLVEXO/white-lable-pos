@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:solvexo_pos/app/printing/models/printer_preset.dart';
 import 'package:get/get.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,7 +66,8 @@ void main() {
     await t.enterText(find.byKey(const Key('netHost')), '192.168.1.60');
     await tapKey(t, 'netNext');
     await tapKey(t, 'preset-pospro_label');
-    expect(find.byKey(const Key('untestedNote')), findsOneWidget);
+    expect(find.byKey(const Key('untestedNote')), findsNothing); // the DT-150LP preset was verified on a real unit
+    expect(PrinterPresets.byId('pospro_label')!.untested, isFalse);
     await tapKey(t, 'invertImage');
     await tapAsync(t, 'wizardTest');
     expect(net.writes, hasLength(1));

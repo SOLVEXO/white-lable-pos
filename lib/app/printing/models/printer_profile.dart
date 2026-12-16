@@ -15,6 +15,10 @@ enum PrinterLanguage { escpos, tspl, zpl, cpcl }
 /// command (compatibility default for labels and any non-Latin text).
 enum PrintMode { native, raster }
 
+/// Where a label printer puts the stock under its print head: [left] = the label starts at the head's left edge (x = 0 is the label's left edge),
+/// [centred] = the firmware centres the SIZE width on the head (DT-150LP): a label of width W starts (head − W) / 2 from the head's left edge.
+enum MediaAlignment { left, centred }
+
 /// Millimetres for a printer command or a label: whole numbers stay whole ("50"), fractions keep their tenths ("50.8"), never "50.0".
 String mmText(num v) {
   final r = (v * 10).round() / 10;
@@ -29,6 +33,9 @@ T _enumByName<T extends Enum>(List<T> values, Object? name, T fallback) {
 }
 
 /// One printer as set up on THIS device. Stored locally; several per device (e.g. a receipt printer and a label printer).
+/// How far a label printer's print position may be moved (mm). X is wide because some printers place the stock far from the print origin.
+const double offsetLimitXmm = 30, offsetLimitYmm = 10;
+
 class PrinterProfile {
   const PrinterProfile({
     required this.id,
@@ -46,6 +53,7 @@ class PrinterProfile {
     this.offsetYmm = 0,
     this.direction = 1,
     this.headWidthMm = 108,
+    this.mediaAlignment = MediaAlignment.left,
     this.blackMark = false,
     this.cutter = true,
     this.drawerKick = false,
@@ -83,6 +91,7 @@ class PrinterProfile {
 
   /// The widest paper/label this printer's head can print, in mm (the POSPRO DT-150LP: 108). A label size wider than this is refused.
   final double headWidthMm;
+  final MediaAlignment mediaAlignment;
 
   /// TSPL `DIRECTION` 0 or 1: which way the label is printed (1 = normal for most heads; 0 = turned 180°).
   final int direction;
@@ -122,6 +131,7 @@ class PrinterProfile {
     double? offsetYmm,
     int? direction,
     double? headWidthMm,
+    MediaAlignment? mediaAlignment,
     bool? blackMark,
     bool? cutter,
     bool? drawerKick,
@@ -148,6 +158,7 @@ class PrinterProfile {
         offsetYmm: offsetYmm ?? this.offsetYmm,
         direction: direction ?? this.direction,
         headWidthMm: headWidthMm ?? this.headWidthMm,
+        mediaAlignment: mediaAlignment ?? this.mediaAlignment,
         blackMark: blackMark ?? this.blackMark,
         cutter: cutter ?? this.cutter,
         drawerKick: drawerKick ?? this.drawerKick,
@@ -176,6 +187,7 @@ class PrinterProfile {
         'offsetYmm': offsetYmm,
         'direction': direction,
         'headWidthMm': headWidthMm,
+        'mediaAlignment': mediaAlignment.name,
         'blackMark': blackMark,
         'cutter': cutter,
         'drawerKick': drawerKick,
@@ -206,10 +218,11 @@ class PrinterProfile {
       heightMm: mm('heightMm', 0, 0, 500),
       dpi: (j['dpi'] == 300) ? 300 : 203,
       gapMm: mm('gapMm', 2, 0, 20),
-      offsetXmm: mm('offsetXmm', 0, -10, 10),
-      offsetYmm: mm('offsetYmm', 0, -10, 10),
+      offsetXmm: mm('offsetXmm', 0, -offsetLimitXmm, offsetLimitXmm),
+      offsetYmm: mm('offsetYmm', 0, -offsetLimitYmm, offsetLimitYmm),
       direction: j['direction'] == 0 ? 0 : 1,
       headWidthMm: mm('headWidthMm', 108, 20, 300),
+      mediaAlignment: _enumByName(MediaAlignment.values, j['mediaAlignment'], MediaAlignment.left),
       blackMark: j['blackMark'] == true,
       cutter: j['cutter'] != false,
       drawerKick: j['drawerKick'] == true,

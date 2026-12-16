@@ -20,6 +20,9 @@ class PrinterPreset {
     this.darkness,
     this.speed,
     this.headWidthMm = 108,
+    this.mediaAlignment = MediaAlignment.left,
+    this.offsetXmm = 0,
+    this.offsetYmm = 0,
   });
 
   final String id;
@@ -40,6 +43,12 @@ class PrinterPreset {
 
   /// The widest label the printer head can print (mm).
   final double headWidthMm;
+
+  /// Where this printer needs the print moved on its stock (mm, + right / down): a measured value, 0 when the printer lands the print where it should.
+  final double offsetXmm, offsetYmm;
+
+  /// Where the printer's firmware puts the stock under the head (see [MediaAlignment]).
+  final MediaAlignment mediaAlignment;
 
   /// Default image polarity flip for this preset (false = the driver's spec-based polarity).
   final bool invertImage;
@@ -63,6 +72,9 @@ class PrinterPreset {
         darkness: darkness,
         speed: speed ?? 4,
         headWidthMm: headWidthMm,
+        mediaAlignment: mediaAlignment,
+        offsetXmm: offsetXmm,
+        offsetYmm: offsetYmm,
       );
 }
 
@@ -88,7 +100,10 @@ class PrinterPresets {
         mode: PrintMode.raster,
         darkness: 8,
         headWidthMm: 108,
-        note: 'DT-150LP: 108 mm (4 in) print head, labels up to 108 mm wide. Starts at 2 in × 1 in stickers (50.8 × 25.4 mm, 2 mm gap): change the size in the next step for other stock.'),
+        mediaAlignment: MediaAlignment.centred,
+        offsetXmm: -3.5,
+        untested: false,
+        note: 'DT-150LP (verified on a real unit): the firmware centres the SIZE on the 108 mm head; this unit\'s roll sits ~3.6 mm left of centre, so X is −3.5 mm. Other units may differ: run the ruler. DT-150LP: 108 mm (4 in) print head, labels up to 108 mm wide. Starts at 2 in × 1 in stickers (50.8 × 25.4 mm, 2 mm gap): change the size in the next step for other stock.'),
     PrinterPreset(id: 'tsc', name: 'TSC (TSPL)', role: PrinterRole.label, language: PrinterLanguage.tspl, widthMm: 50, heightMm: 30, mode: PrintMode.raster, note: 'TE200/TTP-244 and similar.'),
     PrinterPreset(id: 'zebra', name: 'Zebra (ZPL)', role: PrinterRole.label, language: PrinterLanguage.zpl, widthMm: 50, heightMm: 30, mode: PrintMode.raster, note: 'GK420/ZD220 and similar.'),
     PrinterPreset(id: 'cpcl_portable', name: 'Generic CPCL portable', role: PrinterRole.label, language: PrinterLanguage.cpcl, widthMm: 50, heightMm: 30, mode: PrintMode.raster),

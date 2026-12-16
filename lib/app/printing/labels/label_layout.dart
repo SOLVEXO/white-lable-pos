@@ -33,6 +33,9 @@ class LabelLayout {
   LabelLayout._();
   static const minBarcodeMm = 6.0;
 
+  /// The default inner margin of every label design (mm from the sticker edge): the minimum, never 0.
+  static const minMarginMm = 0.5;
+
   static int dots(double mm, int dpi) => (mm * dpi / 25.4).round();
 
   static String priceText(LabelItem i, {required String currency, required int exponent}) =>
@@ -84,7 +87,7 @@ class LabelLayout {
     final double hMm = heightMm ?? t.heightMm.toDouble();
     final w = dots(wMm, dpi);
     final h = dots(hMm, dpi);
-    final m = dots(1.5, dpi).clamp(6, 40);
+    final m = dots(minMarginMm, dpi).clamp(4, 40); // 0.5 mm: never 0 (printers drift ±0.5–1 mm and a 0 mm border gets cut)
     final avail = w - 2 * m;
     final gap = dots(0.5, dpi).clamp(2, 12);
     final fName = dots(3.2, dpi);

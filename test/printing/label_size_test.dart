@@ -430,7 +430,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 200));
       });
       await t.pump();
-      expect(dumpBytes(net.writes.single), allOf(contains('SIZE 101.6 mm,50.8 mm'), contains('GAP 2 mm,0 mm')));
+      expect(dumpBytes(net.writes.single), allOf(contains('SIZE 107.9 mm,50.8 mm'), contains('GAP 2 mm,0 mm'))); // 101.6 mm + the preset's −3.5 mm shift, limited to the 108 mm head (±3.2 mm)
     });
 
     testWidgets('printer settings: the size is changed here, validated against THIS printer head, and saved into the profile', (t) async {
@@ -528,7 +528,8 @@ void main() {
       expect(LabelLayout.fitProblem(LabelTemplate.builtinDefault, 50, 12), anyOf(contains('Too short'), contains('Not everything fits')));
       expect(LabelLayout.fitProblem(sticker, 50.8, 25.4), isNull);
       const all = LabelTemplate(id: 'a', name: 'a', showStoreName: true, showVariant: true, showPrice: true);
-      expect(LabelLayout.fitProblem(all, 50.8, 25.4), contains('left out')); // store name + variant + price + a 6 mm barcode do not all fit 25.4 mm
+      expect(LabelLayout.fitProblem(all, 50.8, 20), contains('left out')); // store name + variant + price + a 6 mm barcode do not all fit 20 mm
+      expect(LabelLayout.fitProblem(all, 50.8, 25.4), isNull); // … but with the 0.5 mm margin they do fit 25.4 mm
     });
   });
 }

@@ -1,11 +1,11 @@
 ! 0 200 200 240 3\r\n
 PW 400\r\n
-TEXT 0 0 12 12 Corner Cafe\r\n
-TEXT 0 0 12 34 Organic Coffee Beans 1kg\r\n
-TEXT 0 0 12 64 Dark roast\r\n
-TEXT 0 0 12 86 Rs1,250.00\r\n
-TEXT 0 0 12 124 SKU COF-1\r\n
+TEXT 0 0 4 4 Corner Cafe\r\n
+TEXT 0 0 4 26 Organic Coffee Beans 1kg\r\n
+TEXT 0 0 4 56 Dark roast\r\n
+TEXT 0 0 4 78 Rs1,250.00\r\n
+TEXT 0 0 4 116 SKU COF-1\r\n
 BARCODE-TEXT 7 0 5\r\n
-BARCODE EAN13 3 1 62 57 146 2000000000015\r\n
+BARCODE EAN13 4 1 78 10 138 2000000000015\r\n
 FORM\r\n
 PRINT\r\n

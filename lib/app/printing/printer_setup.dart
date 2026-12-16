@@ -66,11 +66,61 @@ class PrinterSetup {
     ]);
   }
 
+  /// The profile as the ruler uses it: the label is the FULL head width, no offsets, image mode, so whatever of the sticker sits under the head
+  /// shows which head positions it covers (independent of REFERENCE/SHIFT support).
+  static PrinterProfile rulerProfile(PrinterProfile p) => p.copyWith(widthMm: p.headWidthMm, heightMm: 25.4, offsetXmm: 0, offsetYmm: 0, mode: PrintMode.raster);
+
+  /// The measuring ruler: a tick every 1 mm (longer every 5 mm and 10 mm) across the whole head with the mm number every 5 mm (0, 5, 10 …) on top
+  /// and a second row of numbers half a step later (2½, 7½ …) at the bottom, so a 50 mm sticker still shows several readable numbers.
+  static LabelJob rulerLabel(PrinterProfile p) {
+    final hMm = 25.4;
+    int d(double mm) => (mm * p.dpi / 25.4).round();
+    final w = d(p.headWidthMm), h = d(hMm);
+    final t = d(0.25).clamp(2, 4);
+    final els = <LabelElement>[];
+    final fh = d(2.1); // number height
+    final nameH = d(2.6);
+    for (var mm = 0; mm <= p.headWidthMm.floor(); mm++) {
+      final x = d(mm.toDouble());
+      final len = d(mm % 10 == 0 ? 5 : mm % 5 == 0 ? 4 : 2);
+      if (x + t > w) break;
+      els.add(LabelBar(x, 0, t, len)); // top ticks, hanging down
+    }
+    for (var mm = 0; mm <= p.headWidthMm.floor(); mm++) {
+      final x = d(mm.toDouble());
+      if (x + t > w) break;
+      final len = d(mm % 10 == 0 ? 5 : mm % 5 == 0 ? 4 : 2);
+      els.add(LabelBar(x, h - len, t, len)); // bottom ticks, standing up
+    }
+    for (var mm = 0; mm <= p.headWidthMm.floor(); mm += 5) {
+      final x = d(mm.toDouble()) + t ~/ 2;
+      els.add(LabelText((x - d(2.5)).clamp(0, w - d(5)), d(5.6), '$mm', heightDots: fh, bold: true, maxWidthDots: d(5), centered: true));
+    }
+    for (var mm = 2.5; mm <= p.headWidthMm - 2.5; mm += 5) {
+      final x = d(mm) + t ~/ 2;
+      els.add(LabelBar(x, h - d(4), t, d(4))); // a tick under each half-step number
+      final txt = '${mm.floor()}½';
+      els.add(LabelText((x - d(3)).clamp(0, w - d(6)), h - d(4) - fh - d(0.8), txt, heightDots: fh, maxWidthDots: d(6), centered: true));
+    }
+    els.add(LabelText(d(8), (h - nameH) ~/ 2, 'Solvexo ruler · head ${mmText(p.headWidthMm)} mm · 1 tick = 1 mm', heightDots: nameH, maxWidthDots: w - d(16), centered: true));
+    return LabelJob(widthMm: p.headWidthMm, heightMm: hMm, elements: els);
+  }
+
+  static Future<List<int>> encodeRuler(PrinterProfile p) async {
+    final rp = rulerProfile(p);
+    final job = rulerLabel(rp);
+    return PrintDrivers.of(rp.language).encodeLabel(job, rp, bitmap: await PrintRasterizer.label(job, dpi: rp.dpi));
+  }
+
+  /// Prints ONE ruler label on a label printer (setup aid: where does the stock sit under the head?).
+  Future<PrintResult> printRuler(PrinterProfile p) => dispatcher.sendWith(p, () => encodeRuler(p));
+
   Future<List<int>> encodeTestLabel(PrinterProfile p) async {
-    final job = p.applyOffset(testLabel(p));
+    final placed = p.place(testLabel(p));
+    final job = placed.job;
     final driver = PrintDrivers.of(p.language);
     final needRaster = !driver.supportsNativeLabels || job.rasterOn(p);
-    return driver.encodeLabel(job, p, bitmap: needRaster ? await PrintRasterizer.label(job, dpi: p.dpi) : null);
+    return driver.encodeLabel(job, placed.profile, bitmap: needRaster ? await PrintRasterizer.label(job, dpi: p.dpi) : null);
   }
 
   /// The profile's test: receipt/kitchen → a short receipt-style page; label → the test label.

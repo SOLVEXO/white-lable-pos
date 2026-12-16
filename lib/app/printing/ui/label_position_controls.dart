@@ -12,17 +12,17 @@ class LabelPositionControls extends StatelessWidget {
   final ValueChanged<double> onX, onY;
   final ValueChanged<int> onDirection;
 
-  static const double step = 0.5, limit = 10;
+  static const double step = 0.5;
 
-  Widget _row(BuildContext context, String name, String keyName, double v, ValueChanged<double> on) {
+  Widget _row(BuildContext context, String name, String keyName, double v, double limit, ValueChanged<double> on) {
     final p = context.palette;
     final t = context.type;
     final shown = '${v > 0 ? '+' : ''}${mmText(v)} mm';
     return Row(children: [
       Expanded(child: Text(name, style: t.label.copyWith(color: p.textPrimary))),
-      IconButton(key: Key('${keyName}Minus'), onPressed: v <= -limit ? null : () => on((v - step).clamp(-limit, limit)), icon: const Icon(Icons.remove_circle_outline_rounded)),
+      IconButton(key: Key('${keyName}Minus'), onPressed: v <= -limit ? null : () => on((v - step).clamp(-limit, limit).toDouble()), icon: const Icon(Icons.remove_circle_outline_rounded)),
       SizedBox(width: 72, child: Text(shown, key: Key('${keyName}Value'), textAlign: TextAlign.center, style: t.subtitle.copyWith(color: p.textPrimary))),
-      IconButton(key: Key('${keyName}Plus'), onPressed: v >= limit ? null : () => on((v + step).clamp(-limit, limit)), icon: const Icon(Icons.add_circle_outline_rounded)),
+      IconButton(key: Key('${keyName}Plus'), onPressed: v >= limit ? null : () => on((v + step).clamp(-limit, limit).toDouble()), icon: const Icon(Icons.add_circle_outline_rounded)),
     ]);
   }
 
@@ -38,8 +38,8 @@ class LabelPositionControls extends StatelessWidget {
           onY(0);
         }, child: const Text('Reset')),
       ]),
-      _row(context, 'Left / right (X)', 'offsetX', offsetX, onX),
-      _row(context, 'Up / down (Y)', 'offsetY', offsetY, onY),
+      _row(context, 'Left / right (X)', 'offsetX', offsetX, offsetLimitXmm, onX),
+      _row(context, 'Up / down (Y)', 'offsetY', offsetY, offsetLimitYmm, onY),
       Text('Moves the whole print on the label: + is right / down. Use it when the border of the test label is cut off on one side.', style: t.caption.copyWith(color: p.textSecondary)),
       if (language == PrinterLanguage.tspl) ...[
         const SizedBox(height: Space.s2),

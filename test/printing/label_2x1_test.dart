@@ -43,9 +43,9 @@ void main() {
       expect((p.widthMm, p.heightMm, p.gapMm, p.offsetXmm, p.offsetYmm, p.direction), (50.0, 30.0, 2.0, 0.0, 0.0, 1));
     });
 
-    test('offsets are limited to ±10 mm', () {
+    test('X offset is limited to ±30 mm, Y to ±10 mm', () {
       final p = PrinterProfile.fromJson({'id': 'x', 'offsetXmm': 99, 'offsetYmm': -99})!;
-      expect((p.offsetXmm, p.offsetYmm), (10.0, -10.0));
+      expect((p.offsetXmm, p.offsetYmm), (30.0, -10.0));
     });
   });
 
