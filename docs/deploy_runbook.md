@@ -26,6 +26,13 @@ npx ts-node -r tsconfig-paths/register src/scripts/pos-preflight-open-sessions.t
 Read-only. Exit 0 = safe. Exit 2 = a register has more than one open session: close all but one (Shift History → force-close, or admin tooling), re-run until exit 0. **Why:** the API builds the unique partial index `uniq_open_session_per_register` on boot; with duplicates present the index build fails.
 **Rollback:** n/a (read-only).
 
+## 2b. Preflight: duplicate barcodes (blocks the barcode unique index)
+```
+MONGO_URI=<read-only user> npx ts-node --transpile-only scripts/report-duplicate-barcodes.ts
+```
+Read-only (refuses any argument; only `aggregate` / `countDocuments`). Exit 0 = safe; exit 2 = at least one store has two live variants with the same barcode — fix each group (change one barcode, or delete/archive one variant) and re-run until exit 0. **Why:** the API builds the unique partial index `storeId_1_barcode_1_unique_live` on boot; with duplicates present the build fails. The report also prints, for information only (none blocks the index): empty-string barcodes, variants with a null/missing `storeId` (not covered by the index or by barcode generation) and archived variants that still hold a barcode. Never run it against a database you have not been told to use.
+**Rollback:** n/a (read-only). To drop the index later: `db.productvariants.dropIndex('storeId_1_barcode_1_unique_live')`.
+
 ## 3. Deploy the API with the safe flags
 Set (or confirm) in the production environment **before** the new build starts:
 ```

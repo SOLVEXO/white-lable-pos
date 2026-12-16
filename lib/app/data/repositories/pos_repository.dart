@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:solvexo_pos/app/printing/labels/label_size.dart';
+import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_connectors_models.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart' show CapabilityProbe;
 import 'package:solvexo_pos/app/data/models/common_models/store_model.dart';
@@ -2902,6 +2904,96 @@ class PosRepository {
   Future<({bool success, String? code, String? message, String? data})> assignPriceBook(String storeId, String customerId, String? priceBookId) async {
     final r = await _adminWrite('priceBookAssign', 'POST', '${_cat(storeId, 'price-books')}/customers/$customerId', {'priceBookId': priceBookId});
     return _catResult<String?>(r, (d) => d['priceBookId'] as String?);
+  }
+
+  // ── P3 label templates (the store's label designs; any till reads, managers / the owner write) ──
+  String _labelTemplatesUrl(String storeId) => '${ApiConstants.apiPrefix}/pos/store/label-templates/$storeId';
+
+  /// null = could not read (offline / older backend / refused); an empty list = the store has none yet.
+  Future<List<LabelTemplate>?> getLabelTemplates(String storeId) => _invGet<List<LabelTemplate>>(
+        'labelTemplates',
+        _labelTemplatesUrl(storeId),
+        (d) => [for (final x in (d['templates'] as List? ?? const [])) if (x is Map) LabelTemplate.fromJson(x.cast<String, dynamic>())],
+      );
+
+  /// The store's saved custom label sizes (same route as the templates; needs the `labelSizes` capability). null = could not read.
+  Future<List<LabelSize>?> getLabelSizes(String storeId) => _invGet<List<LabelSize>>(
+        'labelSizes',
+        _labelTemplatesUrl(storeId),
+        (d) => [for (final x in (d['sizes'] as List? ?? const [])) if (LabelSize.fromJson(x) != null) LabelSize.fromJson(x)!],
+      );
+
+  /// [sizes] null = leave the store's saved sizes alone (a server without `labelSizes`, or a caller that only edits templates).
+  Future<({bool success, String? message})> putLabelTemplates(String storeId, List<Map<String, dynamic>> templates, {List<Map<String, dynamic>>? sizes}) async {
+    try {
+      final res = await _client.put(_labelTemplatesUrl(storeId), data: {'templates': templates, 'sizes': ?sizes}, requiresAuth: true, headers: await _employeeAuthHeaders());
+      return (success: _ok(res), message: null);
+    } on DioException catch (e) {
+      _logDioError('putLabelTemplates', e);
+      return (success: false, message: _dioMessage(e));
+    } catch (e) {
+      debugPrint('❌ putLabelTemplates: $e');
+      return (success: false, message: null);
+    }
+  }
+
+  // ── P2 barcodes (online only; the server owns every rule: check digit, per-store uniqueness, never replacing an existing code) ──
+  /// Checks a typed barcode. `valid:false` carries the server's reason ([code] e.g. BAD_CHECK_DIGIT / BARCODE_TAKEN, [message] in words).
+  Future<({bool success, bool valid, String? code, String? message})> checkBarcode(String storeId, String barcode) async {
+    try {
+      final res = await _client.post('${_cat(storeId, 'barcodes')}/check', data: {'barcode': barcode}, requiresAuth: true, headers: await _employeeAuthHeaders());
+      final d = _data(res);
+      if (d is! Map) return (success: false, valid: false, code: null, message: null);
+      return (success: true, valid: d['valid'] == true, code: d['code'] as String?, message: d['message'] as String?);
+    } on DioException catch (e) {
+      _logDioError('checkBarcode', e);
+      return (success: false, valid: false, code: _dioCode(e), message: _dioMessage(e));
+    } catch (e) {
+      debugPrint('❌ checkBarcode: $e');
+      return (success: false, valid: false, code: null, message: null);
+    }
+  }
+
+  /// Gives ONE variant a new in-store EAN-13. A manager's token ([approverToken]) is sent when a cashier is signed in.
+  Future<({bool success, String? message, String? code, String? barcode})> generateVariantBarcode(String storeId, String variantId, {String? approverToken}) async {
+    try {
+      final res = await _client.post(
+        '${_cat(storeId, 'barcodes')}/variants/$variantId/generate',
+        data: const <String, dynamic>{},
+        requiresAuth: true,
+        headers: {...await _writeHeaders('barcodeGen-$variantId-${DateTime.now().microsecondsSinceEpoch}'), if (approverToken != null) 'x-pos-employee-token': approverToken},
+      );
+      final d = _data(res);
+      return (success: true, message: null, code: null, barcode: d is Map ? d['barcode'] as String? : null);
+    } on DioException catch (e) {
+      _logDioError('generateVariantBarcode', e);
+      return (success: false, message: _dioMessage(e) ?? 'Could not generate a barcode.', code: _dioCode(e), barcode: null);
+    } catch (e) {
+      debugPrint('❌ generateVariantBarcode: $e');
+      return (success: false, message: 'Could not generate a barcode.', code: null, barcode: null);
+    }
+  }
+
+  /// Bulk "barcode for every item without one". [dryRun] only counts; applying needs the count the owner confirmed ([expectedCount]).
+  /// Returns `count`/`willProcess` for a dry run, `generated`/`remaining` after an apply; a changed count is COUNT_CHANGED with the new `count`.
+  Future<({bool success, String? message, String? code, Map<String, dynamic>? data})> bulkGenerateBarcodes(String storeId, {required bool dryRun, int? expectedCount, String? approverToken}) async {
+    try {
+      final res = await _client.post(
+        '${_cat(storeId, 'barcodes')}/bulk-generate',
+        data: {'dryRun': dryRun, 'expectedCount': ?expectedCount},
+        requiresAuth: true,
+        headers: {...await _writeHeaders('barcodeBulk-${DateTime.now().microsecondsSinceEpoch}'), if (approverToken != null) 'x-pos-employee-token': approverToken},
+      );
+      final d = _data(res);
+      return (success: true, message: null, code: null, data: d is Map ? d.cast<String, dynamic>() : null);
+    } on DioException catch (e) {
+      _logDioError('bulkGenerateBarcodes', e);
+      final body = e.response?.data;
+      return (success: false, message: _dioMessage(e) ?? 'Could not generate barcodes.', code: _dioCode(e), data: body is Map && body['count'] is num ? {'count': body['count']} : null);
+    } catch (e) {
+      debugPrint('❌ bulkGenerateBarcodes: $e');
+      return (success: false, message: 'Could not generate barcodes.', code: null, data: null);
+    }
   }
 
   Future<List<CatalogCategory>?> getCatalogCategories(String storeId) => _invGet('catalogCategories', _cat(storeId, 'categories'), CatalogCategory.listFrom);

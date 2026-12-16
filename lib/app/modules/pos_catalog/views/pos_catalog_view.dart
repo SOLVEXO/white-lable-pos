@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -106,7 +107,13 @@ class PosCatalogItemView extends StatelessWidget {
           Obx(() => c.isManager.value ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(bottom: Space.s3), child: Text('A manager will be asked to approve each change.', key: const Key('catalogApprovalNote'), style: t.caption.copyWith(color: p.warningFg)))),
           AppTextField(key: const Key('catalogPrice'), label: 'Price', controller: c.price, mono: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}'))]),
           const SizedBox(height: Space.s3),
-          AppTextField(key: const Key('catalogBarcode'), label: 'Barcode', controller: c.barcode, mono: true),
+          Obx(() => AppTextField(key: const Key('catalogBarcode'), label: 'Barcode', controller: c.barcode, mono: true, errorText: c.barcodeError.value, onChanged: c.onBarcodeChanged)),
+          Obx(() => c.canGenerateBarcode || c.generating.value
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(key: const Key('catalogGenerateBarcode'), onPressed: c.generating.value ? null : c.generateBarcode, icon: const Icon(Icons.qr_code_2_rounded), label: Text(c.generating.value ? 'Generating…' : 'Generate barcode')),
+                )
+              : const SizedBox.shrink()),
           const SizedBox(height: Space.s3),
           AppTextField(key: const Key('catalogHs'), label: 'PCT / HS code', controller: c.hsCode, mono: true, hint: 'e.g. 0902.40.90', keyboardType: TextInputType.number),
           const SizedBox(height: Space.s3),
@@ -123,7 +130,12 @@ class PosCatalogItemView extends StatelessWidget {
           const SizedBox(height: Space.s4),
           Obx(() => AppButton(key: const Key('catalogSave'), label: 'Save changes', loading: c.saving.value, onPressed: c.saving.value ? null : () async {
                 final ok = await c.save();
-                if (ok) Get.back<void>();
+                if (!ok) return;
+                // P3: a price change makes the shelf labels wrong — offer to reprint them (not now = just close)
+                final newPrice = c.priceChangedTo;
+                final reprint = newPrice != null && context.mounted && await AppDialog.confirm(context, title: 'Reprint labels?', message: 'The price changed to ${Money.format(newPrice)}. Print new labels for ${product.name}?', confirmLabel: 'Reprint labels', cancelLabel: 'Not now');
+                Get.back<void>();
+                if (reprint) await showPrintLabels([c.labelItem()], title: 'New price labels');
               })),
           const SizedBox(height: Space.s5),
           Text('Stock', style: t.title.copyWith(color: p.textPrimary)),

@@ -599,6 +599,7 @@ void main() {
             ],
           },
         ],
+        'generateBarcodes': true, // P2: the "Generate barcodes automatically" switch is on by default (capability unknown = shown)
       });
       expect(find.byKey(const Key('prodCreated')), findsOneWidget);
       expect(find.textContaining('Drinks'), findsOneWidget);

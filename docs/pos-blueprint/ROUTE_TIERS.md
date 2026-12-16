@@ -4,10 +4,60 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 164 routes — owner 33, manager-with-limit 74, cashier 49, public 8. Other GET routes (no cost / settings data): 51.
+**Declared:** 218 routes — owner 37, manager-with-limit 124, cashier 49, public 8. Other GET routes (no cost / settings data): 77.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|
+| GET | `/api/pos-web/:storeId/approval-limits` | manager-with-limit | PosWebOpsController.limits | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PUT | `/api/pos-web/:storeId/approval-limits` | owner | PosWebOpsController.setLimits | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/audit-logs` | manager-with-limit | PosWebController.auditLogs | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/cash/daybook` | manager-with-limit | PosWebOpsController.daybook | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/cash/expenses` | manager-with-limit | PosWebOpsController.recordExpense | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/cash/expenses/:id/decision` | manager-with-limit | PosWebOpsController.decideExpense | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/catalog/modifiers` | manager-with-limit | PosWebOpsController.modifiers | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/catalog/modifiers` | manager-with-limit | PosWebOpsController.modifierCreate | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PATCH | `/api/pos-web/:storeId/catalog/modifiers/:id` | manager-with-limit | PosWebOpsController.modifierUpdate | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/catalog/price-books` | manager-with-limit | PosWebOpsController.priceBooks | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/catalog/price-books` | manager-with-limit | PosWebOpsController.priceBookCreate | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PATCH | `/api/pos-web/:storeId/catalog/price-books/:id` | manager-with-limit | PosWebOpsController.priceBookUpdate | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/catalog/price-books/customers/:customerId` | manager-with-limit | PosWebOpsController.assignBook | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PATCH | `/api/pos-web/:storeId/customer-config/loyalty` | manager-with-limit | PosWebOpsController.setLoyalty | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/customers` | manager-with-limit | PosWebOpsController.createCustomer | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PATCH | `/api/pos-web/:storeId/customers/:id` | manager-with-limit | PosWebOpsController.updateCustomer | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/customers/:id/credit-adjust` | manager-with-limit | PosWebOpsController.creditAdjust | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/devices/:deviceId/revoke` | manager-with-limit | PosWebController.revokeDevice | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/employees` | manager-with-limit | PosWebController.addEmployee | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| DELETE | `/api/pos-web/:storeId/employees/:employeeId` | manager-with-limit | PosWebController.removeEmployee | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PATCH | `/api/pos-web/:storeId/employees/:employeeId` | manager-with-limit | PosWebController.updateEmployee | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/employees/:employeeId/reset-pin` | manager-with-limit | PosWebController.resetPin | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/employees/:employeeId/unlock-pin` | manager-with-limit | PosWebController.unlockPin | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/permissions` | manager-with-limit | PosWebOpsController.permissions | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PUT | `/api/pos-web/:storeId/permissions` | owner | PosWebOpsController.setPermissions | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/permissions/preset` | owner | PosWebOpsController.applyPreset | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/permissions/reset` | owner | PosWebOpsController.resetPermissions | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/registers` | manager-with-limit | PosWebController.addRegister | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| DELETE | `/api/pos-web/:storeId/registers/:registerId` | manager-with-limit | PosWebController.removeRegister | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PATCH | `/api/pos-web/:storeId/registers/:registerId` | manager-with-limit | PosWebController.updateRegister | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/reports/daily` | manager-with-limit | PosWebController.dailyReport | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/reports/daily/export` | manager-with-limit | PosWebController.exportDaily | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/reports/employee/:employeeId` | manager-with-limit | PosWebController.employeeReport | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/reports/range` | manager-with-limit | PosWebController.rangeReport | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/reports/register/:registerId` | manager-with-limit | PosWebController.registerReport | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/sales/:saleId/refund` | manager-with-limit | PosWebController.refund | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/sales/:saleId/resolve-review` | manager-with-limit | PosWebController.resolveReview | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/sales/:saleId/void` | manager-with-limit | PosWebController.voidSale | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/sessions/:sessionId/cash-adjustment` | manager-with-limit | PosWebController.cashAdjustment | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/sessions/:sessionId/force-close` | manager-with-limit | PosWebController.forceClose | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| GET | `/api/pos-web/:storeId/settings` | manager-with-limit | PosWebController.settings | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PATCH | `/api/pos-web/:storeId/settings` | manager-with-limit | PosWebController.updateSettings | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/team/anomalies/ack` | manager-with-limit | PosWebOpsController.ack | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/team/corrections` | manager-with-limit | PosWebOpsController.correct | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/team/roster` | manager-with-limit | PosWebOpsController.rosterCreate | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PATCH | `/api/pos-web/:storeId/team/roster/:id` | manager-with-limit | PosWebOpsController.rosterUpdate | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/team/roster/:id/cancel` | manager-with-limit | PosWebOpsController.rosterCancel | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| POST | `/api/pos-web/:storeId/work-shifts` | manager-with-limit | PosWebController.addWorkShift | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| DELETE | `/api/pos-web/:storeId/work-shifts/:shiftId` | manager-with-limit | PosWebController.deleteWorkShift | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
+| PATCH | `/api/pos-web/:storeId/work-shifts/:shiftId` | manager-with-limit | PosWebController.updateWorkShift | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard + PosPlanGuard |
 | POST | `/api/pos/api-keys/:storeId` | owner | PosApiKeysController.create | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/api-keys/:storeId/:keyId/revoke` | owner | PosApiKeysController.revoke | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/audit-logs/:storeId` | manager-with-limit | PosController.getAuditLogs | FeatureFlagGuard + PosAuthGuard + RolesGuard + manager PIN |
@@ -18,6 +68,9 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/cash/expenses/:storeId/:id/receipt` | cashier | PosCashController.receipt | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/cash/movements/:storeId` | cashier | PosCashController.move | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/cash/movements/:storeId/:requestId/receipt` | cashier | PosCashController.movementReceipt | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
+| POST | `/api/pos/catalog-admin/barcodes/:storeId/bulk-generate` | manager-with-limit | PosCatalogAdminController.barcodeBulk | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
+| POST | `/api/pos/catalog-admin/barcodes/:storeId/check` | manager-with-limit | PosCatalogAdminController.barcodeCheck | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
+| POST | `/api/pos/catalog-admin/barcodes/:storeId/variants/:variantId/generate` | manager-with-limit | PosCatalogAdminController.barcodeGenerate | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | GET | `/api/pos/catalog-admin/categories/:storeId` | cashier | PosCatalogAdminController.categories | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/catalog-admin/categories/:storeId` | manager-with-limit | PosCatalogAdminController.categoryCreate | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | PATCH | `/api/pos/catalog-admin/categories/:storeId/:id` | manager-with-limit | PosCatalogAdminController.categoryUpdate | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
@@ -136,6 +189,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/shifts/:storeId` | owner | PosController.addShift | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | DELETE | `/api/pos/shifts/:storeId/:shiftId` | owner | PosController.deleteShift | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | PATCH | `/api/pos/shifts/:storeId/:shiftId` | owner | PosController.updateShift | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
+| PUT | `/api/pos/store/label-templates/:storeId` | manager-with-limit | PosStoreSettingsController.putLabelTemplates | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/store/settings/:storeId` | manager-with-limit | PosStoreController.getSettings | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | PATCH | `/api/pos/store/settings/:storeId` | owner | PosStoreController.setSettings | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/store/settings/:storeId/receipt-logo` | owner | PosStoreController.uploadLogo | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |

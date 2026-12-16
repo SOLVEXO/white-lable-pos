@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/controllers/csv_file_picker.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_catalog_admin_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_customer_models.dart';
+import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/controllers/catalog_admin_common.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/controllers/reports_common.dart';
 
@@ -186,6 +187,32 @@ class NewProductController extends CatalogAdminController {
     return r.ok && r.data != null;
   }
 
+  /// P2: a new in-store EAN-13 for a variant that has none (after the create, when its id exists). The server never replaces a code.
+  Future<bool> generateBarcode(CatalogVariant v) async {
+    final p = product.value;
+    if (p == null) return false;
+    final r = await write<String>('Generating a barcode needs an internet connection.', (sid) async {
+      final g = await repo.generateVariantBarcode(sid, v.id);
+      return (success: g.success, code: g.code, message: g.message, data: g.barcode);
+    }, done: 'Barcode generated for ${v.label}.');
+    final code = r.data;
+    if (!r.ok || code == null) return false;
+    product.value = CatalogProduct(
+      cur: p.cur,
+      id: p.id,
+      name: p.name,
+      categoryId: p.categoryId,
+      status: p.status,
+      variants: [
+        for (final x in p.variants)
+          x.id == v.id
+              ? CatalogVariant(id: x.id, sku: x.sku, barcode: code, options: x.options, priceMinor: x.priceMinor, costMinor: x.costMinor, stock: x.stock, unlimitedStock: x.unlimitedStock, trackLots: x.trackLots, status: x.status)
+              : x,
+      ],
+    );
+    return true;
+  }
+
   Future<bool> archiveVariant(CatalogVariant v) async {
     final p = product.value;
     if (p == null) return false;
@@ -269,5 +296,82 @@ class CsvImportController extends CatalogAdminController {
     final r = await write('Importing needs an internet connection.', (sid) => repo.importCatalogCsv(sid, kind: kind.value, csv: csv.value));
     if (r.ok && r.data != null) report.value = r.data;
     return r.ok;
+  }
+}
+
+/// P2 bulk "barcode for every item without one": a dry run counts first, the owner confirms that count, and the apply sends it back
+/// (the server refuses with COUNT_CHANGED when it moved). Big stores are done in batches: apply repeats while items remain.
+class BulkBarcodeController {
+  BulkBarcodeController({PosRepository? repository, String? storeId}) : _repo = repository ?? PosRepository(), _storeId = storeId;
+  final PosRepository _repo;
+  final String? _storeId;
+
+  final RxBool busy = false.obs;
+  final RxnInt count = RxnInt(); // items without a barcode (from the dry run)
+  final RxnInt generated = RxnInt();
+  final RxnString error = RxnString();
+
+  Future<String> _sid() => reportsStoreId(_storeId);
+
+  Future<bool> preview() async {
+    if (busy.value) return false;
+    error.value = null;
+    generated.value = null;
+    if (!reportsOnline()) {
+      error.value = 'This needs an internet connection.';
+      return false;
+    }
+    busy.value = true;
+    try {
+      final r = await _repo.bulkGenerateBarcodes(await _sid(), dryRun: true);
+      if (!r.success) {
+        error.value = catalogErrorMessage(r.code, message: r.message);
+        return false;
+      }
+      count.value = (r.data?['count'] as num?)?.toInt() ?? 0;
+      return true;
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  /// Applies the confirmed [count]; repeats batches until none remain. Stops on the first refusal (e.g. the count changed → [count] is updated
+  /// and the owner confirms again).
+  Future<bool> apply({String? approverToken}) async {
+    final expected = count.value;
+    if (busy.value || expected == null || expected == 0) return false;
+    error.value = null;
+    if (!reportsOnline()) {
+      error.value = 'This needs an internet connection.';
+      return false;
+    }
+    busy.value = true;
+    var total = 0;
+    var want = expected;
+    try {
+      final sid = await _sid();
+      for (var round = 0; round < 200; round++) {
+        final r = await _repo.bulkGenerateBarcodes(sid, dryRun: false, expectedCount: want, approverToken: approverToken);
+        if (!r.success) {
+          if (r.code == 'COUNT_CHANGED' && r.data?['count'] is num) count.value = (r.data!['count'] as num).toInt();
+          error.value = catalogErrorMessage(r.code, message: r.message);
+          generated.value = total;
+          return false;
+        }
+        total += (r.data?['generated'] as num?)?.toInt() ?? 0;
+        final remaining = (r.data?['remaining'] as num?)?.toInt() ?? 0;
+        final done = (r.data?['generated'] as num?)?.toInt() ?? 0;
+        if (remaining <= 0 || done == 0) {
+          generated.value = total;
+          count.value = remaining;
+          return remaining == 0;
+        }
+        want = remaining; // the next batch confirms what is left
+      }
+      generated.value = total;
+      return false;
+    } finally {
+      busy.value = false;
+    }
   }
 }

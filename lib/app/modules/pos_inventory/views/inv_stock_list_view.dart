@@ -5,6 +5,8 @@ import 'package:solvexo_pos/app/modules/pos_stock_ops/views/draft_po_sheet.dart'
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/modules/pos_inventory/controllers/inv_stock_list_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_inventory/views/inv_widgets.dart';
+import 'package:solvexo_pos/app/printing/labels/label_template.dart';
+import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -23,7 +25,21 @@ class InvStockListView extends StatelessWidget {
     return InvScaffold(
       title: c.lowOnly ? 'Low stock' : 'Stock',
       // G4.6: the low items of one supplier → a draft purchase order (managers; the server decides)
-      actions: c.lowOnly ? [TextButton.icon(key: const Key('draftPoButton'), onPressed: () => DraftPoSheet.open(), icon: const Icon(Icons.post_add_rounded), label: const Text('Draft PO'))] : null,
+      actions: [
+        if (c.lowOnly) TextButton.icon(key: const Key('draftPoButton'), onPressed: () => DraftPoSheet.open(), icon: const Icon(Icons.post_add_rounded), label: const Text('Draft PO')),
+        // P3: choose items, then print their labels
+        Obx(() => c.selectMode.value
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                TextButton.icon(
+                  key: const Key('stockPrintLabels'),
+                  onPressed: c.selected.isEmpty ? null : () => showPrintLabels([for (final r in c.selectedRows) r.toLabelItem()], title: 'Print labels'),
+                  icon: const Icon(Icons.label_outline_rounded),
+                  label: Text('Labels (${c.selected.length})'),
+                ),
+                IconButton(key: const Key('stockSelectDone'), tooltip: 'Cancel selection', icon: const Icon(Icons.close_rounded), onPressed: c.toggleSelectMode),
+              ])
+            : IconButton(key: const Key('stockSelect'), tooltip: 'Select items to print labels', icon: const Icon(Icons.label_outline_rounded), onPressed: c.toggleSelectMode)),
+      ],
       body: Column(
         children: [
           Padding(
@@ -103,7 +119,7 @@ class InvStockListView extends StatelessWidget {
                         ),
                       );
                     }
-                    return InvStockRowTile(row: c.items[i], role: role, cur: c.cur.value);
+                    return InvStockRowTile(row: c.items[i], role: role, cur: c.cur.value, selection: c);
                   },
                 ),
               );
@@ -116,26 +132,38 @@ class InvStockListView extends StatelessWidget {
 }
 
 class InvStockRowTile extends StatelessWidget {
-  const InvStockRowTile({super.key, required this.row, this.role, this.cur});
+  const InvStockRowTile({super.key, required this.row, this.role, this.cur, this.selection});
   final InvRow row;
+
+  /// P3: when given, the row can be selected (long press, or a tap while selecting) — the Obx is HERE so only this row rebuilds
+  final InvStockListController? selection;
   final String? role;
   /// the page's currency (a row may state its own, e.g. the barcode lookup); null = not stated → no money is shown
   final InvCur? cur;
 
   @override
   Widget build(BuildContext context) {
+    final sel = selection;
+    if (sel == null) return _tile(context, false, false);
+    return Obx(() => _tile(context, sel.selectMode.value, sel.selected.contains(row.variantId)));
+  }
+
+  Widget _tile(BuildContext context, bool selecting, bool selected) {
     final p = context.palette;
     final t = context.type;
     final money = row.cur ?? cur;
     final sub = [if (row.optionsLabel.isNotEmpty) row.optionsLabel, if (row.sku.isNotEmpty) row.sku].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s2),
-      child: AppCard(
+      child: GestureDetector(
+        onLongPress: selection == null ? null : () => selection!.toggleSelected(row.variantId),
+        child: AppCard(
         key: Key('invRow_${row.variantId}'),
         radius: Radii.rMd,
-        onTap: () => Get.toNamed(Routes.posStockDetail, arguments: {'variantId': row.variantId, if (role != null) 'role': role}),
+        onTap: selecting ? () => selection!.toggleSelected(row.variantId) : () => Get.toNamed(Routes.posStockDetail, arguments: {'variantId': row.variantId, if (role != null) 'role': role}),
         child: Row(
           children: [
+            if (selecting) Padding(padding: const EdgeInsets.only(right: Space.s2), child: Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, key: Key('invSel_${row.variantId}'), color: selected ? p.accentFg : p.textMuted)),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,8 +204,9 @@ class InvStockRowTile extends StatelessWidget {
                 if (row.locationStock != null && !row.unlimited) Text('of ${row.stock} in store', style: t.caption.copyWith(color: p.textMuted)) else InvStockBadge(row),
               ],
             ),
-            Icon(Icons.chevron_right_rounded, color: p.textMuted),
+            if (!selecting) Icon(Icons.chevron_right_rounded, color: p.textMuted),
           ],
+        ),
         ),
       ),
     );

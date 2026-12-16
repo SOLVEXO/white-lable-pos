@@ -8,6 +8,7 @@ import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_settings_model.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
+import 'package:solvexo_pos/app/printing/ui/print_fallback_sheet.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
 import 'package:solvexo_pos/utils/pos_role.dart';
 import 'package:solvexo_pos/utils/receipt_pdf_builder.dart';
@@ -214,6 +215,8 @@ class PosSaleDetailController extends GetxController {
       if (error != null) {
         // The receipt is never lost: offer the PDF/share route right away.
         CustomAppSnackbar.error('$error You can also share it as PDF.');
+        final data = _receipt(s);
+        await PrintFallbackSheet.offer(message: error, title: 'Receipt ${s.saleNumber}', pdf: () async => Uint8List.fromList(await ReceiptPdfBuilder.build(data: data)));
       } else {
         CustomAppSnackbar.success('Receipt printed.');
       }

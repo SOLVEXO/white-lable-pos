@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_hub_widgets.dart';
+import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/bulk_barcode_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/views/report_widgets.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 
@@ -24,6 +26,14 @@ class CatalogAdminHubView extends StatelessWidget {
           onTap: () => Get.toNamed(Routes.posCatalogNewProduct),
         ),
         HubRow(key: const Key('hubCategories'), icon: Icons.category_outlined, title: 'Categories', subtitle: 'Add, rename and delete', onTap: () => Get.toNamed(Routes.posCatalogCategories)),
+        if (ServerCapabilities.has('barcodeGenerate'))
+          HubRow(
+            key: const Key('hubBulkBarcodes'),
+            icon: Icons.qr_code_2_rounded,
+            title: 'Generate missing barcodes',
+            subtitle: 'Give every item without a barcode its own EAN-13',
+            onTap: () => showBulkBarcodeSheet(context),
+          ),
         HubRow(
           key: const Key('hubImport'),
           icon: Icons.upload_file_rounded,

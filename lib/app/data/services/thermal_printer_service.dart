@@ -2,55 +2,23 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show TextAlign;
 import 'package:get/get.dart';
-import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
+import 'package:solvexo_pos/app/printing/transport/printer_transport.dart';
 import 'package:solvexo_pos/app/data/services/network_printer_transport.dart';
+import 'package:solvexo_pos/app/printing/drivers/print_driver.dart';
+import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
+import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
+import 'package:solvexo_pos/app/printing/printer_profile_store.dart';
+import 'package:solvexo_pos/app/printing/raster/doc_raster.dart';
+import 'package:solvexo_pos/app/printing/raster/label_rasterizer.dart';
+import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
 import 'package:solvexo_pos/utils/tax_document_escpos.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:solvexo_pos/utils/receipt_data.dart';
 import 'package:solvexo_pos/utils/receipt_escpos_builder.dart';
 
-/// A candidate printer, surfaced to the picker UI before connecting.
-class PosPrinterOption {
-  final String name;
-  final String address;
-
-  /// `bluetooth` (address = MAC / BLE id) or `network` (address = `ip:port`).
-  final String kind;
-  PosPrinterOption({required this.name, required this.address, this.kind = ThermalPrinterService.kindBluetooth});
-}
-
-/// The bytes-level transport, behind an interface so printing can be tested without hardware.
-abstract class PrinterTransport {
-  Future<bool> get bluetoothEnabled;
-  Future<bool> get permissionGranted;
-  Future<bool> connect(String address);
-  Future<bool> write(List<int> bytes);
-  Future<void> disconnect();
-  Future<List<PosPrinterOption>> discover();
-}
-
-class BluetoothPrinterTransport implements PrinterTransport {
-  @override
-  Future<bool> get bluetoothEnabled => PrintBluetoothThermal.bluetoothEnabled;
-  @override
-  Future<bool> get permissionGranted => PrintBluetoothThermal.isPermissionBluetoothGranted;
-  @override
-  Future<bool> connect(String address) => PrintBluetoothThermal.connect(macPrinterAddress: address);
-  @override
-  Future<bool> write(List<int> bytes) => PrintBluetoothThermal.writeBytes(bytes);
-  @override
-  Future<void> disconnect() async {
-    await PrintBluetoothThermal.disconnect;
-  }
-
-  @override
-  Future<List<PosPrinterOption>> discover() async {
-    final devices = await PrintBluetoothThermal.pairedBluetooths;
-    return devices.map((d) => PosPrinterOption(name: d.name, address: d.macAdress)).toList();
-  }
-}
+export 'package:solvexo_pos/app/printing/transport/printer_transport.dart';
 
 /// Receipt printing. What is supported where:
 ///  * **Android** — Bluetooth *Classic* (SPP) ESC/POS printers paired in the system Bluetooth settings, and **network
@@ -66,25 +34,38 @@ class BluetoothPrinterTransport implements PrinterTransport {
 ///
 /// Settings (paper width, auto-print, copies, cash-drawer kick) are per DEVICE and kept in preferences.
 class ThermalPrinterService extends GetxController {
-  ThermalPrinterService({PrinterTransport? transport, PrinterTransport? networkTransport, Duration reconnectDelay = const Duration(milliseconds: 700)})
-      : _bluetooth = transport ?? BluetoothPrinterTransport(),
-        _network = networkTransport ?? NetworkPrinterTransport(),
-        _reconnectDelay = reconnectDelay;
+  ThermalPrinterService({
+    PrinterTransport? transport,
+    PrinterTransport? networkTransport,
+    Duration reconnectDelay = const Duration(milliseconds: 700),
+    PrintDispatcher? dispatcher,
+    PrinterProfileStore? store,
+    PrintPlatform? platform,
+  })  : platform = platform ?? currentPrintPlatform(),
+        dispatcher = dispatcher ?? PrintDispatcher(bluetooth: transport, network: networkTransport, reconnectDelay: reconnectDelay, platform: platform),
+        _store = store ?? PrinterProfileStore(),
+        _bluetooth = transport ?? BluetoothPrinterTransport();
 
   static const kindBluetooth = 'bluetooth';
   static const kindNetwork = 'network';
 
+  final PrintPlatform platform;
+
+  /// The route layer (Network / Bluetooth / BLE / USB / system print / vendor SDK) used for every printer of this device.
+  final PrintDispatcher dispatcher;
+  final PrinterProfileStore _store;
   final PrinterTransport _bluetooth;
-  final PrinterTransport _network;
-  final Duration _reconnectDelay;
+
+  /// Every printer set up on this device (several roles). The RECEIPT printer's fields are mirrored into the legacy Rx values below, so
+  /// existing screens and controllers keep working unchanged.
+  final RxList<PrinterProfile> profiles = <PrinterProfile>[].obs;
 
   final RxString savedPrinterName = ''.obs;
   final RxString savedPrinterAddress = ''.obs;
 
-  /// Which transport the remembered printer uses.
+  /// Which transport the remembered receipt printer uses (`bluetooth` or `network`).
   final RxString savedPrinterKind = kindBluetooth.obs;
   bool get isNetworkPrinter => savedPrinterKind.value == kindNetwork;
-  PrinterTransport get _transport => isNetworkPrinter ? _network : _bluetooth;
 
   /// 58 or 80 (mm).
   final RxInt paperMm = 80.obs;
@@ -109,14 +90,113 @@ class ThermalPrinterService extends GetxController {
     autoPrint.value = (await AppPreferences.getString(_kAuto)) == '1';
     copies.value = (int.tryParse(await AppPreferences.getString(_kCopies) ?? '') ?? 1).clamp(1, 5);
     kickDrawer.value = (await AppPreferences.getString(_kDrawer)) == '1';
+    profiles.assignAll(await _store.loadMigrating());
+    _fixLegacyRoutes();
+    _syncFromReceiptProfile();
   }
+
+  // ── profiles ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// A migrated "bluetooth" printer on an iPhone is a BLE printer (the only Bluetooth iOS can use).
+  void _fixLegacyRoutes() {
+    for (var i = 0; i < profiles.length; i++) {
+      final p = profiles[i];
+      if (platform == PrintPlatform.ios && p.route == PrinterRoute.bluetoothClassic) profiles[i] = p.copyWith(route: PrinterRoute.ble);
+    }
+  }
+
+  PrinterProfile? get receiptProfile {
+    for (final p in profiles) {
+      if (p.id == PrinterProfileStore.legacyReceiptId) return p;
+    }
+    for (final p in profiles) {
+      if (p.role == PrinterRole.receipt) return p;
+    }
+    return null;
+  }
+
+  /// The printer for [role]. Kitchen tickets use the receipt printer unless a kitchen printer is set up.
+  PrinterProfile? profileFor(PrinterRole role) {
+    for (final p in profiles) {
+      if (p.role == role) return p;
+    }
+    return role == PrinterRole.kitchen ? receiptProfile : null;
+  }
+
+  List<PrinterProfile> profilesOf(PrinterRole role) => [for (final p in profiles) if (p.role == role) p];
+
+  void _syncFromReceiptProfile() {
+    final r = receiptProfile;
+    if (r == null) return;
+    savedPrinterName.value = r.name;
+    savedPrinterAddress.value = r.address;
+    savedPrinterKind.value = r.route == PrinterRoute.network ? kindNetwork : kindBluetooth;
+    paperMm.value = r.widthMm == 58 ? 58 : 80;
+    copies.value = r.copies.clamp(1, 5);
+    kickDrawer.value = r.drawerKick;
+  }
+
+  Future<void> _mirrorLegacy(PrinterProfile? r) async {
+    if (r == null) {
+      await AppPreferences.clearPosPrinter();
+      await AppPreferences.removeKey(_kKind);
+      return;
+    }
+    await AppPreferences.setPosPrinter(address: r.address, name: r.name);
+    await AppPreferences.setString(_kKind, r.route == PrinterRoute.network ? kindNetwork : kindBluetooth);
+    await AppPreferences.setString(_kPaper, '${r.widthMm == 58 ? 58 : 80}');
+    await AppPreferences.setString(_kCopies, '${r.copies}');
+    await AppPreferences.setString(_kDrawer, r.drawerKick ? '1' : '0');
+  }
+
+  /// Adds or replaces a profile (matched by id) and saves. The receipt printer also refreshes the legacy values.
+  Future<void> saveProfile(PrinterProfile p) async {
+    final i = profiles.indexWhere((e) => e.id == p.id);
+    if (i >= 0) {
+      profiles[i] = p;
+    } else {
+      profiles.add(p);
+    }
+    await _store.save(profiles.toList());
+    if (identical(receiptProfile, p) || receiptProfile?.id == p.id) {
+      _syncFromReceiptProfile();
+      await _mirrorLegacy(p);
+    }
+  }
+
+  Future<void> removeProfile(String id) async {
+    final wasReceipt = receiptProfile?.id == id;
+    profiles.removeWhere((e) => e.id == id);
+    await _store.save(profiles.toList());
+    if (wasReceipt) {
+      final next = receiptProfile;
+      await _mirrorLegacy(next);
+      if (next == null) {
+        savedPrinterName.value = '';
+        savedPrinterAddress.value = '';
+        savedPrinterKind.value = kindBluetooth;
+      } else {
+        _syncFromReceiptProfile();
+      }
+    }
+  }
+
+  String newProfileId() => 'p${DateTime.now().microsecondsSinceEpoch}';
+
+  // ── legacy single-printer API (the receipt printer) ─────────────────────────────────────────────────────────────────────
 
   bool get hasSavedPrinter => savedPrinterAddress.value.isNotEmpty;
   PaperSize get paperSize => paperMm.value == 58 ? PaperSize.mm58 : PaperSize.mm80;
 
+  Future<void> _patchReceipt(PrinterProfile Function(PrinterProfile) f) async {
+    final r = receiptProfile;
+    if (r != null) await saveProfile(f(r));
+  }
+
   Future<void> setPaperMm(int mm) async {
     paperMm.value = mm == 58 ? 58 : 80;
     await AppPreferences.setString(_kPaper, '${paperMm.value}');
+    await _patchReceipt((r) => r.copyWith(widthMm: paperMm.value.toDouble()));
   }
 
   Future<void> setAutoPrint(bool v) async {
@@ -127,11 +207,13 @@ class ThermalPrinterService extends GetxController {
   Future<void> setCopies(int n) async {
     copies.value = n.clamp(1, 5);
     await AppPreferences.setString(_kCopies, '${copies.value}');
+    await _patchReceipt((r) => r.copyWith(copies: copies.value));
   }
 
   Future<void> setKickDrawer(bool v) async {
     kickDrawer.value = v;
     await AppPreferences.setString(_kDrawer, v ? '1' : '0');
+    await _patchReceipt((r) => r.copyWith(drawerKick: v));
   }
 
   Future<bool> get isBluetoothEnabled => _bluetooth.bluetoothEnabled;
@@ -141,12 +223,23 @@ class ThermalPrinterService extends GetxController {
     return _bluetooth.discover();
   }
 
+  PrinterRoute _routeForKind(String kind) => kind == kindNetwork ? PrinterRoute.network : (platform == PrintPlatform.ios ? PrinterRoute.ble : PrinterRoute.bluetoothClassic);
+
+  /// Makes [printer] THE receipt printer (the one the old single-printer picker chooses).
   Future<void> selectPrinter(PosPrinterOption printer) async {
-    await AppPreferences.setPosPrinter(address: printer.address, name: printer.name);
-    await AppPreferences.setString(_kKind, printer.kind);
-    savedPrinterName.value = printer.name;
-    savedPrinterAddress.value = printer.address;
-    savedPrinterKind.value = printer.kind;
+    final existing = receiptProfile;
+    final p = (existing ?? PrinterProfile(id: PrinterProfileStore.legacyReceiptId, name: printer.name, cutter: true)).copyWith(
+      name: printer.name,
+      route: _routeForKind(printer.kind),
+      address: printer.address,
+      widthMm: paperMm.value.toDouble(),
+      copies: copies.value,
+      drawerKick: kickDrawer.value,
+    );
+    await saveProfile(p);
+    // saveProfile mirrors only when the profile is already the receipt one; for a first printer do it explicitly
+    await _mirrorLegacy(p);
+    _syncFromReceiptProfile();
   }
 
   /// Remembers a network printer by IP. Returns an error text for an invalid address, or null when saved.
@@ -159,6 +252,11 @@ class ThermalPrinterService extends GetxController {
   }
 
   Future<void> forgetPrinter() async {
+    final r = receiptProfile;
+    if (r != null) {
+      profiles.removeWhere((e) => e.id == r.id);
+      await _store.save(profiles.toList());
+    }
     await AppPreferences.clearPosPrinter();
     await AppPreferences.removeKey(_kKind);
     savedPrinterName.value = '';
@@ -166,54 +264,61 @@ class ThermalPrinterService extends GetxController {
     savedPrinterKind.value = kindBluetooth;
   }
 
-  /// Runs [job] over a fresh connection to the remembered printer: checks Bluetooth/permission, connects (one automatic
-  /// retry — printers drop idle links), and always disconnects. Returns a plain-language error, or null on success.
-  Future<String?> _withPrinter(Future<List<int>> Function() bytes) async {
-    final address = savedPrinterAddress.value;
-    if (address.isEmpty) return 'No printer selected. Pick one in Settings → Receipt printer first.';
-    final net = isNetworkPrinter;
-    final t = _transport;
-    try {
-      if (!net) {
-        if (!await t.bluetoothEnabled) return 'Bluetooth is turned off. Turn it on to print.';
-        if (!await t.permissionGranted) return 'Bluetooth permission is needed to print. Allow it in the device settings.';
-      }
-      var connected = await t.connect(address);
-      if (!connected) {
-        await Future<void>.delayed(_reconnectDelay);
-        connected = await t.connect(address);
-      }
-      if (!connected) {
-        return net
-            ? "Couldn't reach the printer at $address. Check that it is on, connected to the same Wi-Fi/network as this device, and that the IP address is right. On iPhone/iPad also allow Local Network access for this app in Settings."
-            : "Couldn't reach the printer ($savedPrinterName). Check that it is on, has paper and is in range.";
-      }
-      try {
-        final ok = await t.write(await bytes());
-        return ok
-            ? null
-            : net
-                ? 'The printer was reached but the print job was not accepted (it went offline or the connection dropped). Try again.'
-                : 'The printer connected but did not accept the print job (out of paper, cover open, or it went to sleep).';
-      } finally {
-        await t.disconnect();
-      }
-    } catch (e) {
-      debugPrint('printer error: ${e.runtimeType}');
-      return 'Printing failed (the printer disconnected). The sale is saved — try again, or share the receipt as PDF.';
-    }
+  // ── printing ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// Runs [bytes] over the receipt printer. Returns a plain-language error, or null on success.
+  Future<String?> _withPrinter(Future<List<int>> Function() bytes, {PrinterProfile? profile}) async {
+    final p = profile ?? receiptProfile;
+    if (p == null || p.address.isEmpty) return 'No printer selected. Pick one in Settings → Receipt printer first.';
+    return (await dispatcher.sendWith(p, bytes)).error;
   }
 
+  Future<List<int>> _rasterBytes(List<RasterLine> lines, PrinterProfile p) async {
+    final bmp = await PrintRasterizer.lines(lines, widthDots: _dotsFor(p));
+    return PrintDrivers.of(p.language).raster(bmp, p, copies: 1);
+  }
+
+  /// Printable dots across a receipt: 58 mm → 384, 80 mm → 576 (203 dpi), derived from the profile's dpi otherwise.
+  int _dotsFor(PrinterProfile p) => p.widthMm <= 58 ? 384 : 576;
+
   /// Prints [receipt] [copies] times (and kicks the drawer first when [openDrawer]). Returns an error message or null.
-  Future<String?> printReceipt({required ReceiptData receipt, bool openDrawer = false, PaperSize? paperSize}) =>
-      _withPrinter(() => ReceiptEscPosBuilder.build(data: receipt, paperSize: paperSize ?? this.paperSize, copies: copies.value, openDrawer: openDrawer));
+  Future<String?> printReceipt({required ReceiptData receipt, bool openDrawer = false, PaperSize? paperSize}) {
+    final p = receiptProfile;
+    if (p != null && p.mode == PrintMode.raster) {
+      return _withPrinter(() async {
+        final one = await _rasterBytes(DocRaster.receipt(receipt, paperMm: p.widthMm <= 58 ? 58 : 80), p.copyWith(language: p.language));
+        return [
+          if (openDrawer) ...const [0x1B, 0x70, 0x00, 0x19, 0xFA],
+          for (var i = 0; i < copies.value.clamp(1, 5); i++) ...one,
+        ];
+      });
+    }
+    return _withPrinter(() => ReceiptEscPosBuilder.build(data: receipt, paperSize: paperSize ?? this.paperSize, copies: copies.value, openDrawer: openDrawer));
+  }
 
   /// Prints a tax document (invoice / credit note / return receipt) laid out by [TaxDocumentEscPos]. [build] gets the characters per line
   /// for the CURRENT paper width. Returns an error message or null, exactly like [printReceipt].
-  Future<String?> printDocument(List<DocLine> Function(int cols) build) =>
-      _withPrinter(() => TaxDocumentEscPos.bytes(build(ReceiptEscPosBuilder.columnsFor(paperMm.value)), paperSize: paperSize));
+  Future<String?> printDocument(List<DocLine> Function(int cols) build) {
+    final p = receiptProfile;
+    final lines = build(ReceiptEscPosBuilder.columnsFor(paperMm.value));
+    if (p != null && p.mode == PrintMode.raster) {
+      return _withPrinter(() => _rasterBytes(DocRaster.fromDocLines(lines, widthDots: _dotsFor(p)), p));
+    }
+    return _withPrinter(() => TaxDocumentEscPos.bytes(lines, paperSize: paperSize));
+  }
 
-  Future<String?> printTest() => _withPrinter(() => ReceiptEscPosBuilder.buildTest(paperSize: paperSize, openDrawer: kickDrawer.value));
+  Future<String?> printTest() {
+    final p = receiptProfile;
+    if (p != null && p.mode == PrintMode.raster) {
+      return _withPrinter(() => _rasterBytes(const [
+            RasterLine('Solvexo POS', size: 40, bold: true, align: TextAlign.center),
+            RasterLine('Test print (image mode)', align: TextAlign.center),
+            RasterLine('اردو ٹیسٹ — Urdu test', align: TextAlign.center),
+            RasterLine('If this line is readable, printing is set up.', align: TextAlign.center),
+          ], p));
+    }
+    return _withPrinter(() => ReceiptEscPosBuilder.buildTest(paperSize: paperSize, openDrawer: kickDrawer.value));
+  }
 
   /// Just the drawer pulse (cash sale with no receipt to print).
   Future<String?> openDrawer() async {

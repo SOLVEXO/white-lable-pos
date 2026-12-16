@@ -5,6 +5,7 @@ import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_supply_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_supply/controllers/supply_common.dart';
+import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 
 /// One line being received: how many arrived good and how many damaged, plus the lot number / expiry when the product tracks lots.
 class ReceiveLine {
@@ -241,5 +242,45 @@ class ReceiveController extends GetxController {
     } finally {
       busy.value = false;
     }
+  }
+
+  /// P3: the labels for what just arrived — one per good unit (editable in the sheet). Price and barcode are read from the stock row
+  /// (best effort: a line whose row cannot be read still gets a label from the receipt's name and SKU, without a price).
+  Future<List<LabelItem>> labelItems() async {
+    final rc = result.value?.receipt;
+    if (rc == null || labelsBusy.value) return const [];
+    labelsBusy.value = true;
+    try {
+      return await _labelItems(rc);
+    } finally {
+      labelsBusy.value = false;
+    }
+  }
+
+  final RxBool labelsBusy = false.obs;
+
+  Future<List<LabelItem>> _labelItems(SupplyReceipt rc) async {
+    final sid = await supplyStoreId(_storeIdOverride);
+    final out = <LabelItem>[];
+    for (final l in rc.lines) {
+      if (l.qtyGood <= 0) continue;
+      InvDetail? d;
+      try {
+        d = await _repo.getInventoryVariant(sid, l.variantId);
+      } catch (_) {}
+      final row = d?.row;
+      out.add(LabelItem(
+        name: row?.productName.isNotEmpty == true ? row!.productName : l.name,
+        variant: row?.optionsLabel ?? '',
+        priceMinor: row?.priceMinor,
+        barcode: row?.barcode ?? '',
+        sku: row?.sku.isNotEmpty == true ? row!.sku : (l.sku ?? ''),
+        lot: l.lotNumber ?? '',
+        expiry: l.expiryDate,
+        qty: l.qtyGood,
+        variantId: l.variantId,
+      ));
+    }
+    return out;
   }
 }

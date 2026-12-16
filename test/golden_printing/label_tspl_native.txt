@@ -1,0 +1,14 @@
+SIZE 50 mm,30 mm\r\n
+GAP 2 mm,0 mm\r\n
+DIRECTION 1\r\n
+REFERENCE 0,0\r\n
+DENSITY 8\r\n
+SPEED 4\r\n
+CLS\r\n
+TEXT 4,4,"2",0,1,1,"Corner Cafe"\r\n
+TEXT 4,26,"3",0,1,1,"Organic Coffee Beans 1kg"\r\n
+TEXT 4,56,"2",0,1,1,"Dark roast"\r\n
+TEXT 4,78,"4",0,1,1,"Rs1,250.00"\r\n
+TEXT 4,116,"2",0,1,1,"SKU COF-1"\r\n
+BARCODE 10,138,"EAN13",78,1,0,4,8,"2000000000015"\r\n
+PRINT 1,3\r\n

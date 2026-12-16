@@ -15,3 +15,38 @@
 - INCIDENT (stopped): the local API was first started with `node dist/main` from solvexo-api/, which loaded `.env` -> the remote Mongo database `edudeen` (another product's). ~11:45-11:57 PKT on 2026-12-11; stopped by PID. Report given to the owner; nothing was undone on that database.
 - API for the demo now: `solvexo-api/dev/demo-api.sh` (env file `.env.demo` created by the owner, empty cwd, DB-name guard against DEMO_DB_NAME, side-effect flags). `tool/demo_tour.sh` re-checks the database name and masks the password / PIN.
 - NOT yet run on the phone: no chapter has been executed on a device; the owner runs `tool/demo_tour.sh 1` and pastes the output.
+
+## Printing programme — P1 printer framework (status: built, awaiting owner approval)
+- Audit: docs/printing_p1_audit.md. New code: lib/app/printing/ (models, drivers, raster, transport, ui). `ThermalPrinterService` is now a facade over per-device profiles; the receipt/tax-doc/daybook byte builders are untouched (golden thermal tests unchanged and green).
+- Layers: transport (Network, Bluetooth Classic, BLE [iOS via print_bluetooth_thermal; Android = needs approval], USB stub, SystemPrint PDF fallback, VendorSdk interface) · language (EscPos/Tspl/Zpl/Cpcl drivers, each with a raster path) · role (receipt/label/kitchen).
+- Profiles stored in pref `pos_printer_profiles_v1`; the old single printer migrates once to profile `receipt-main`; legacy keys keep being mirrored (safe downgrade).
+- Bug caught by the golden snapshots: command text lost CR/LF (control chars → '?'); fixed in PrintDriver.ascii / LabelJob.latin1Safe.
+- Design guard: label_rasterizer.dart allow-listed (printer bitmap, not UI); baseline stays empty.
+- No new package. No API / database touched. Tests: test/printing/* (68) + golden_printing/*.
+
+## Printing programme — P2 barcode generation (status: built, awaiting owner approval)
+- Backend (solvexo-api): barcode.util (GS1 EAN-13 check digit, in-store prefix 20–29), unique partial index storeId+barcode on live variants, routes under catalog-admin/barcodes (check, per-variant generate, bulk generate with dry run + expectedCount), tier manager-with-limit, capability `barcodeGenerate`, audit rows; scripts/report-duplicate-barcodes.ts must be run on production data BEFORE the index is deployed.
+- App: Generate barcode on item edit + after creating a product, inline server check of a typed code (blocks save), Products & pricing → "Generate missing barcodes" (count → confirm → batches). Online only; hidden when the server lacks `barcodeGenerate`.
+- Tests: test/p2_barcodes_test.dart (14) + backend barcode.util (7), integration on the in-memory Mongo (16), route tiers / capabilities / report script. No local API, no real database.
+
+## Printing programme — P3 labels (status: built, awaiting owner approval)
+- Backend: per-store synced label templates (`label-templates/:storeId` GET/PUT, capability `labelTemplates`), `priceMinor` on inventory rows (additive), BARCODE_TAKEN 409 on every write path, archive releases the barcode (`archivedBarcode`), new-product `generateBarcodes` in the same create. Tests on the in-memory harness only.
+- App: lib/app/printing/labels (template, shared layout for preview/print/sheet, A4 sticker sheet 65/40/24 with start position, batch print with Cancel), template editor, entry points (product page, after receive, stock-list multi-select, price-change reprint prompt).
+- Tests: test/p3_labels_test.dart, test/printing/labels_test.dart, goldens label_*.txt. Screenshots (P2 + P3, one simulator): docs/printing_p2p3_screens.
+- Open: A4 sheet geometry is Avery-style approximate; real-device label checks go in the P4 checklist.
+
+## Printing programme — P3 fixes + P4 docs (status: built, awaiting owner approval)
+- Labels always scan: no SKU-as-Code128 fallback (the till's catalogue lookup matches barcodes only, so a SKU code could never be found). Print is held back with "N items have no barcode" → "Generate barcodes now" (per-variant server route, manager approval on a cashier till) / Cancel. A barcode with characters no printer can draw is blocked, not printed altered. Test: generate → print (native bytes + decoded raster dots) → addProductByBarcode adds the right variant.
+- Preview = print: label printers default to image mode (presets, wizard, stored profiles without a mode); native mode is labelled "Faster, but text may differ from the preview" and its preview uses the printer's fixed-pitch font cells and the same cut (one `NativeFont` table shared by the TSPL driver, layout and preview). Goldens: label_layout_longname_{native,raster}, label_preview_longname_{native,raster}.
+- A4 sheets: per-device, per-layout X/Y calibration (±5 mm, 0.5 steps) + "Print alignment test" (outlines only).
+- Screenshots re-shot on the one simulator: docs/printing_p2p3_screens (p3_02/p3_03 were showing the finished state; fixed). New: p3_09–p3_12.
+- docs/PRINTERS.md written (docs only; nothing run on hardware). First POSPRO check: TSPL polarity / Invert image.
+
+## Repository rules
+- **Never merge into, push to, reset, revert or force-push `main` in either repo (`pos`, `solvexo-api`) unless the owner explicitly asks for it in that message.** Work only on `feature/jamibranch`; no PRs or merges either. (Owner, 15 Dec 2026: pos `main` currently points at `317f3f9` — the Phase A branding + demo tour fast-forward — and stays as it is; GitHub branch protection on `main` is being added by the owner.)
+- **Backend deployed (owner's explicit request, 15 Dec 2026):** `solvexo-api` `feature/jamibranch` was merged into `main` and pushed — merge commit `1363fab9` (backup tags `backup/pre-deploy-main-2026-12-15` = `950f42e0`, `backup/pre-deploy-main-2026-12-15b` = `383eae63`). The service auto-deployed (new build 13:59 UTC; `/api/pos/capabilities` lists `barcodeGenerate` and `labelTemplates`; the branding route answers 401 without a token). Rollback: `git revert -m 1 1363fab9` and a normal push. **The `pos` repo rule is unchanged:** no merge into or push to `pos` `main` without the owner's explicit ask in that message.
+
+## Printing programme — darkness / speed control (status: built, awaiting the real-device run)
+- Label printers: Darkness slider in the Add-printer wizard (starts at the preset's default, "Preset default" button) and in Settings → Printers → sliders icon (new printer settings sheet with Speed, Invert image and "Print test label" beside the controls). Darkness is stored and sent in each language's own scale: TSPL `DENSITY` 0–15 (default 8), ZPL `~SD` 0–30 (default 15; replaces the old relative `^MD`), CPCL `TONE` 0–200 (default 0 = printer's own; sent only when > 0; unverified). Speed 1–6 only for TSPL/ZPL (the CPCL driver sends none). Changing the language resets to that language's default.
+- Golden bytes changed on purpose: zpl_native, zpl_raster, label_zpl_native (`~SD08^XA…`, no `^MD`), cpcl_native / cpcl_raster (`TONE 8`, the fixture sets darkness 8 explicitly).
+- Tests: test/printing/density_test.dart (10). docs/PRINTERS.md updated (3.6, troubleshooting, POSPRO checklist step 5).
