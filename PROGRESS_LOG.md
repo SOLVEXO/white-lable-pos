@@ -59,3 +59,7 @@
 ## Parity programme — Phase L1 local-first checkout (status: built, awaiting owner approval)
 - Charge writes the whole sale + receipt + stock to the encrypted queue in one transaction, then prints; no quote call. Batched background sync (`POST /pos/sales/batch`), reachability breaker, device catalogue delta sync, online-only tender fast-fail, calm status pill, "Price differences" report (backend + app).
 - Tests: Flutter full suite 2335 pass; backend `src/pos` all pass; `npm run build` OK. Perf numbers are host-machine only. No screenshots / integration_test run. See docs/pos-blueprint/L1_SUMMARY.md and L1_ADMIN_API.md.
+
+## Parity programme — Phase L1.1 fixes (status: built, awaiting owner approval)
+- Customer price books priced on the till (new pricing delta feed), stock never blocks a sale (warn + sell anyway, store setting "Block sales when stock is 0", default OFF), register receipt numbers (R1-000123, no OFF-/OFFLINE on normal receipts), older-backend contract proven by test, "Prices updated … ago" label (amber after a per-device age, default 24 h).
+- See docs/pos-blueprint/L1_1_SUMMARY.md and the L1.1 section of L1_ADMIN_API.md.

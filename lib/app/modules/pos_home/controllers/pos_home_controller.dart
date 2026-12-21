@@ -1,5 +1,7 @@
+import 'package:solvexo_pos/core/design/components/app_dialog.dart' show AppDialog;
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/data/services/online_gate.dart';
+import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart' show PendingSaleLocalStore;
 import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:solvexo_pos/utils/receipt_logo.dart';
 import 'package:solvexo_pos/utils/receipt_data.dart';
@@ -212,6 +214,8 @@ class PosHomeController extends GetxController {
   bool _usingLocalCatalog = false;
   List<PosProductModel> _localAll = [];
   Worker? _catalogRevision;
+  Worker? _pricingRevision;
+  Worker? _syncedAtWorker;
 
   final SettingsCacheStore _settingsCache;
   final PosPaymentsRepository _payRepo;
@@ -237,6 +241,7 @@ class PosHomeController extends GetxController {
   // ── Session context (loaded from prefs) ───────────────────────────────────
   final RxString sessionId = ''.obs;
   final RxString registerId = ''.obs;
+  String? _registerName; // L1.1: its short code starts the receipt numbers (R1-000123)
   final RxString shiftId = ''.obs;
   final RxString employeeId = ''.obs;
   final RxString storeId = ''.obs;
@@ -655,6 +660,46 @@ class PosHomeController extends GetxController {
   /// the price book the cashier picked for this sale (null = normal prices, or the customer's own book, which the server applies)
   final Rxn<PriceBook> priceBook = Rxn<PriceBook>();
 
+  /// L1.1: the price book of the customer on this sale (from the device's own copy of the assignments, or the picker's answer). The server
+  /// applies it too when no book is picked, so a correct customer-priced sale leaves no price difference.
+  final Rxn<PriceBook> customerBook = Rxn<PriceBook>();
+
+  /// The book that prices this sale: the one the cashier picked, else the customer's — the server's own rule (a picked book wins).
+  PriceBook? get effectiveBook {
+    final picked = priceBook.value;
+    if (picked != null) return picked;
+    final b = customerBook.value;
+    return b != null && b.inForceAt(DateTime.now().toUtc()) ? b : null;
+  }
+
+  Future<void> _reloadLocalBooks() async {
+    final cs = _catalogSync;
+    if (cs == null || storeId.value.isEmpty) return;
+    final local = await cs.loadBooks(storeId.value);
+    if (local.isNotEmpty) priceBooks.assignAll(local);
+    await resolveCustomerBook(selectedCustomer.value?.id);
+  }
+
+  /// Looks up [customerId]'s book — [hintBookId] (the picker just told us) first, else the assignment kept on this device — and re-prices the cart lines.
+  Future<void> resolveCustomerBook(String? customerId, {String? hintBookId}) async {
+    PriceBook? found;
+    if (customerId != null && customerId.isNotEmpty) {
+      final cs = _catalogSync;
+      final bookId = hintBookId ?? (cs == null ? null : await cs.customerBookId(storeId.value, customerId));
+      if (bookId != null) {
+        found = priceBooks.firstWhereOrNull((b) => b.id == bookId);
+        if (found == null && cs != null) found = (await cs.loadBooks(storeId.value)).firstWhereOrNull((b) => b.id == bookId);
+      }
+    }
+    // the customer may have been changed while we were looking
+    if ((selectedCustomer.value?.id) != customerId && customerId != null) return;
+    customerBook.value = found;
+    for (final i in cartItems) {
+      _applyBookEstimate(i);
+    }
+    cartItems.refresh();
+  }
+
   Future<void> _loadPricing() async {
     final sid = storeId.value;
     if (sid.isEmpty) return;
@@ -671,7 +716,8 @@ class PosHomeController extends GetxController {
         priceBooks.assignAll(b.books);
         unawaited(CatalogPricingCache.saveBooks(sid, b));
       } else if (priceBooks.isEmpty) {
-        priceBooks.assignAll((await CatalogPricingCache.books(sid))?.books ?? const <PriceBook>[]);
+        final local = _catalogSync == null ? const <PriceBook>[] : await _catalogSync!.loadBooks(sid);
+        priceBooks.assignAll(local.isNotEmpty ? local : ((await CatalogPricingCache.books(sid))?.books ?? const <PriceBook>[]));
       }
     } catch (e) {
       debugPrint('pricing: $e'); // options and books are extras: selling never waits for them
@@ -693,7 +739,7 @@ class PosHomeController extends GetxController {
   void _applyBookEstimate(CartItem i) {
     if (i.isCustom) return;
     i.serverUnitPrice = null;
-    final m = priceBook.value?.entries[i.variant?.variantId];
+    final m = effectiveBook?.entries[i.variant?.variantId];
     i.bookUnitPrice = m == null ? null : Money.fromMinor(m);
   }
 
@@ -720,6 +766,14 @@ class PosHomeController extends GetxController {
       unawaited(_loadPricing());
       final cs = _catalogSync;
       if (cs != null) _catalogRevision = ever<int>(cs.revision, (_) => unawaited(_loadLocalCatalog())); // a background pass changed something: refresh the grid from the device
+      if (cs != null) {
+        _syncedAtWorker = ever<DateTime?>(cs.lastSyncedAt, (at) {
+          if (_usingLocalCatalog && at != null) {
+            catalogUpdatedAt.value = at; // a pass that changed nothing still means the prices are current
+          }
+        });
+      }
+      if (cs != null) _pricingRevision = ever<int>(cs.pricingRevision, (_) => unawaited(_reloadLocalBooks())); // price books / assignments changed
       // After the context: the store's own categories are only returned when the store id is sent.
       unawaited(_loadCategoryNames());
     });
@@ -746,6 +800,8 @@ class PosHomeController extends GetxController {
   @override
   void onClose() {
     _catalogRevision?.dispose();
+    _pricingRevision?.dispose();
+    _syncedAtWorker?.dispose();
     _debounce?.cancel();
     _lots.dispose();
     _hidScanDetector.stop();
@@ -769,6 +825,7 @@ class PosHomeController extends GetxController {
   Future<void> _loadContext() async {
     sessionId.value = await AppPreferences.getPosSessionId() ?? '';
     registerId.value = await AppPreferences.getPosRegisterId() ?? '';
+    _registerName = await AppPreferences.getPosRegisterName();
     shiftId.value = await AppPreferences.getPosShiftId() ?? '';
     employeeId.value = await AppPreferences.getPosEmployeeId() ?? '';
     storeId.value = await AppPreferences.getStoreId() ?? '';
@@ -1021,13 +1078,40 @@ class PosHomeController extends GetxController {
   // ── Cart actions ──────────────────────────────────────────────────────────
   /// [modifiers] = the options chosen in the modifier sheet; null = not asked yet (a product sold with options opens the sheet first).
   void addToCart(PosProductModel product, [PosProductVariant? variant, List<ChosenModifier>? modifiers]) {
-    if (!product.inStock) return;
     if (product.hasMultipleVariants && variant == null) {
       _showVariantSheet(product);
       return;
     }
     variant ??= product.defaultVariant;
     if (variant == null) return;
+    // L1.1: the count on a till can be behind (a delivery, a return, another till). Never silently refuse a sale over it: warn, then let the
+    // cashier go on — unless the store switched "Block sales when stock is 0" on. (Choosing the options of an item already accepted skips this.)
+    if (modifiers == null && !variant.isAvailable && !cartItems.any((c) => c.product.productId == product.productId && c.variant?.variantId == variant!.variantId)) {
+      if (settings.value?.blockSalesAtZeroStock == true) {
+        CustomAppSnackbar.warning('${product.name} shows 0 in stock and this store does not allow selling it.');
+        return;
+      }
+      final v = variant;
+      lastStockPrompt = confirmSellAnyway(product, v).then((ok) {
+        if (ok) _addChecked(product, v, modifiers);
+      });
+      unawaited(lastStockPrompt);
+      return;
+    }
+    _addChecked(product, variant, modifiers);
+  }
+
+  /// "Stock shows 0 here, sell anyway?" (replaceable in tests). Resolves false on Cancel / dismiss.
+  Future<bool> Function(PosProductModel product, PosProductVariant variant) confirmSellAnyway = (product, variant) async {
+    final ctx = Get.context;
+    if (ctx == null) return true;
+    return AppDialog.confirm(ctx, title: 'Stock shows 0 here, sell anyway?', message: '${product.name} shows ${variant.stock < 0 ? variant.stock : 0} in stock on this till. The count may be behind (a delivery, a return). The sale is recorded either way and a manager sees any real oversell.', confirmLabel: 'Sell anyway', cancelLabel: 'Cancel');
+  };
+
+  /// The last "sell anyway?" question (tests await it).
+  Future<void> lastStockPrompt = Future<void>.value();
+
+  void _addChecked(PosProductModel product, PosProductVariant variant, List<ChosenModifier>? modifiers) {
     final groups = modifiers == null ? (modifierGroups.value?.of(product.productId) ?? const <ModifierGroup>[]) : const <ModifierGroup>[];
     if (groups.isNotEmpty) {
       // after this event: the variant sheet that called us closes itself (Get.back) right after this returns
@@ -1145,6 +1229,7 @@ class PosHomeController extends GetxController {
       if (snap.customerId != null && snap.customerName.isNotEmpty) {
         selectedCustomer.value = CustomerModel(id: snap.customerId!, name: snap.customerName);
         saleCustomer.attach(PosCustomer(id: snap.customerId!, kind: 'pos', name: snap.customerName), null);
+        unawaited(resolveCustomerBook(snap.customerId));
       }
       noteController.text = snap.note;
       selectedPayment.value = snap.payment;
@@ -1180,6 +1265,7 @@ class PosHomeController extends GetxController {
     unawaited(_cartStore.clear());
     cartItems.clear();
     priceBook.value = null;
+    customerBook.value = null;
     appliedCoupon.value = null;
     _approverToken = null;
     _expiredApproverToken = null;
@@ -1250,6 +1336,7 @@ class PosHomeController extends GetxController {
     selectedCustomer.value = CustomerModel(id: c.id, name: c.name, email: c.email, phone: c.phone);
     customerController.text = c.name;
     saleCustomer.attach(c, cur);
+    unawaited(resolveCustomerBook(c.id, hintBookId: c.priceBookId));
     if (c.existing) CustomAppSnackbar.warning('${c.name} already has that phone number, so that customer was used.');
   }
 
@@ -1259,6 +1346,7 @@ class PosHomeController extends GetxController {
     if (selectedCustomer.value != null && value != selectedCustomer.value!.name) {
       selectedCustomer.value = null;
       saleCustomer.detach();
+      unawaited(resolveCustomerBook(null));
     }
   }
 
@@ -1309,6 +1397,7 @@ class PosHomeController extends GetxController {
     final chargeTotal = total;
     final key = _pendingKey!;
     final madeAt = _pendingAt ?? DateTime.now();
+    _registerName ??= await AppPreferences.getPosRegisterName(); // (read once; normally loaded with the context)
     final items = _buildItems();
     final hasCustom = cartItems.any((c) => c.isCustom);
     final needsToken = _rawDiscountInput > 0 || hasCustom;
@@ -1351,6 +1440,7 @@ class PosHomeController extends GetxController {
       payload: payload,
       employeeToken: employeeToken,
       stockTaken: taken,
+      registerPrefix: PendingSaleLocalStore.registerCodeOf(_registerName, registerId.value),
       buildReceipt: (number) => receiptInputs(number),
     );
     // a crash after the write but before the screen moved on: the same key came back → show the receipt that was already saved
@@ -1425,6 +1515,7 @@ class PosHomeController extends GetxController {
           cashier: cashier,
           customer: cust,
           clientKey: key, // G4.9: the QR resolves to "syncing" until this sale reaches the server, then to its receipt
+          showOfflineNote: false, // L1.1: every sale is written on the till first; the paper does not say OFFLINE (it still says "Fiscal pending" when it applies)
         );
   }
 
@@ -1955,8 +2046,8 @@ class PosHomeController extends GetxController {
     // 1) the catalogue already on this device: no network, so the line is added (and the feedback given) at once
     for (final p in (_usingLocalCatalog ? _localAll : allProducts)) {
       final v = p.variants.firstWhereOrNull((v) => (v.barcode ?? '') == code);
-      if (v != null && p.inStock) {
-        addToCart(p, v);
+      if (v != null) {
+        addToCart(p, v); // sold out? addToCart warns / refuses as the store decided
         _scanFeedback();
         lastScanMs = watch.elapsedMilliseconds;
         return;

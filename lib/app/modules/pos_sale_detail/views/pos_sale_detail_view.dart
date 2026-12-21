@@ -9,6 +9,7 @@ import 'package:solvexo_pos/app/modules/pos_sale_detail/controllers/pos_sale_det
 import 'package:solvexo_pos/app/modules/pos_sale_detail/widgets/pos_sale_detail_shimmer.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/utils/receipt_data.dart' show receiptRefLine;
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
@@ -123,7 +124,7 @@ class _HeaderCard extends StatelessWidget {
         Text(DateFormat('MMM d, y  h:mm a').format(sale.createdAt.toLocal()), style: meta),
         if (offlineRef != null) ...[
           const SizedBox(height: Space.s1),
-          Text('Offline receipt ref $offlineRef', style: meta),
+          Text(receiptRefLine(offlineRef!), style: meta),
         ],
         const SizedBox(height: Space.s3),
         Wrap(

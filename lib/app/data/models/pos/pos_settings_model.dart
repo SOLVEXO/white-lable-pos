@@ -36,6 +36,9 @@ class PosSettingsModel {
   final bool requirePinForReprint;
   final bool hideCostsFromManagers;
 
+  /// L1.1: refuse to ring up an item whose stock shows 0 (default OFF = warn, then let the cashier sell anyway: the counts on a till can be behind)
+  final bool blockSalesAtZeroStock;
+
   /// G4.9: the store's public id and the base of the receipt link a till builds OFFLINE (`<base><sale client key>`) — cached with the settings
   final String? storePublicId;
 
@@ -68,6 +71,7 @@ class PosSettingsModel {
     this.receiptOptions = const ReceiptOptions(),
     this.requirePinForReprint = false,
     this.hideCostsFromManagers = false,
+    this.blockSalesAtZeroStock = false,
     this.storePublicId,
     this.receiptLinkBase,
     this.receiptLogoUrl,
@@ -99,6 +103,7 @@ class PosSettingsModel {
         receiptOptions: json['receiptOptions'] is Map ? ReceiptOptions.fromJson((json['receiptOptions'] as Map).cast<String, dynamic>()) : const ReceiptOptions(),
         requirePinForReprint: (json['securityPrefs'] is Map && json['securityPrefs']['requirePinForReprint'] == true) || json['requirePinForReprint'] == true,
         hideCostsFromManagers: (json['securityPrefs'] is Map && json['securityPrefs']['hideCostsFromManagers'] == true) || json['hideCostsFromManagers'] == true,
+        blockSalesAtZeroStock: (json['securityPrefs'] is Map && json['securityPrefs']['blockSalesAtZeroStock'] == true) || json['blockSalesAtZeroStock'] == true,
         storePublicId: json['storePublicId'] as String?,
         receiptLinkBase: json['receiptLinkBase'] as String?,
         receiptLogoUrl: json['receiptLogoUrl'] as String?,
@@ -114,6 +119,7 @@ class PosSettingsModel {
         receiptOptions: receiptOptions,
         requirePinForReprint: requirePinForReprint,
         hideCostsFromManagers: hideCostsFromManagers,
+        blockSalesAtZeroStock: blockSalesAtZeroStock,
         storePublicId: storePublicId,
         receiptLinkBase: receiptLinkBase,
         receiptLogoUrl: receiptLogoUrl,
@@ -144,6 +150,7 @@ class PosSettingsModel {
         'receiptOptions': receiptOptions.toJson(),
         'requirePinForReprint': requirePinForReprint,
         'hideCostsFromManagers': hideCostsFromManagers,
+        'blockSalesAtZeroStock': blockSalesAtZeroStock,
         'storePublicId': storePublicId,
         'receiptLogoUrl': receiptLogoUrl,
         'receiptLinkBase': receiptLinkBase,

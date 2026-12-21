@@ -1066,8 +1066,18 @@ class PosRepository {
     required ReceiptData Function(String number) buildReceipt,
     Map<String, int> stockTaken = const {},
     String? employeeToken,
+    String? registerPrefix,
   }) {
-    return Get.find<PendingSaleSyncService>().enqueueLocalSale(payload, buildReceipt: buildReceipt, stockTaken: stockTaken, employeeToken: employeeToken);
+    return Get.find<PendingSaleSyncService>().enqueueLocalSale(payload, buildReceipt: buildReceipt, stockTaken: stockTaken, employeeToken: employeeToken, registerPrefix: registerPrefix);
+  }
+
+  /// The lookup reference sent with a synced sale. The backend's DTO (and every older one) only takes `OFF-<letters/digits>-<digits>`, so a register
+  /// number `R1-000123` goes as `OFF-R1-000123` (shown again as `R1-000123`, see [displayReceiptRef]); anything that would not validate is left out
+  /// (the sale still syncs — the number is a lookup aid only, never a reason to refuse a sale).
+  static String? wireProvisional(String? number) {
+    if (number == null || number.isEmpty) return null;
+    final wire = number.startsWith('OFF-') ? number : 'OFF-$number';
+    return RegExp(r'^OFF-[A-Za-z0-9]{1,12}-\d{1,8}$').hasMatch(wire) ? wire : null;
   }
 
   /// POST sales/batch (capability `salesBatch`): up to 25 queued sales, oldest first, each answered on its own. `unsupported` = the backend has no such
@@ -1082,7 +1092,7 @@ class PosRepository {
         ApiConstants.posSalesBatch,
         data: {
           'sales': [
-            for (final s in sales) {'sale': s.provisional == null ? s.payload : {...s.payload, 'provisionalNumber': s.provisional}, if (s.employeeToken != null) 'employeeToken': s.employeeToken},
+            for (final s in sales) {'sale': wireProvisional(s.provisional) == null ? s.payload : {...s.payload, 'provisionalNumber': wireProvisional(s.provisional)}, if (s.employeeToken != null) 'employeeToken': s.employeeToken},
           ],
         },
         requiresAuth: true,
@@ -1147,6 +1157,26 @@ class PosRepository {
     }
   }
 
+  /// L1.1: price books + customer→book assignments changed since [updatedSince] (capability `pricingSync`).
+  Future<PricingDeltaPage?> getPricingDelta(String storeId, {DateTime? updatedSince, String? cursor, int limit = 1000}) async {
+    try {
+      final res = await _client.get(
+        ApiConstants.posPricingDelta(storeId),
+        queryParameters: {if (updatedSince != null) 'updatedSince': updatedSince.toUtc().toIso8601String(), 'cursor': ?cursor, 'limit': limit},
+        requiresAuth: true,
+      );
+      final d = _data(res);
+      if (d is! Map<String, dynamic>) return null;
+      return PricingDeltaPage.fromJson(d);
+    } on DioException catch (e) {
+      _logDioError('getPricingDelta', e);
+      return null;
+    } catch (e) {
+      debugPrint('❌ getPricingDelta: $e');
+      return null;
+    }
+  }
+
   /// The "Price differences" report (manager / owner): sales the server priced differently from what the till charged.
   Future<({List<Map<String, dynamic>> sales, int total})?> getPriceDifferences(String storeId, {bool alertOnly = false, int page = 1}) async {
     try {
@@ -1193,7 +1223,7 @@ class PosRepository {
       } catch (_) {}
       final res = await _client.post(
         ApiConstants.posSales,
-        data: provisional == null ? payload : {...payload, 'provisionalNumber': provisional},
+        data: wireProvisional(provisional) == null ? payload : {...payload, 'provisionalNumber': wireProvisional(provisional)},
         requiresAuth: true,
         headers: headers,
       );
@@ -1661,6 +1691,15 @@ class PosRepository {
   Future<List<PosSaleModel>> lookupSales(String storeId, String ref) async {
     final q = ref.trim();
     if (q.isEmpty) return [];
+    final found = await _lookupOnce(storeId, q);
+    // L1.1: a register number (R1-000123) is stored on the sale as OFF-R1-000123 (what an older backend accepts); try that form when the plain one finds nothing
+    if (found.isEmpty && RegExp(r'^[A-Za-z0-9]{1,12}-\d{6,8}$').hasMatch(q) && !q.toUpperCase().startsWith('INV-') && !q.toUpperCase().startsWith('CN-')) {
+      return _lookupOnce(storeId, 'OFF-$q');
+    }
+    return found;
+  }
+
+  Future<List<PosSaleModel>> _lookupOnce(String storeId, String q) async {
     try {
       final res = await _client.get(ApiConstants.posSalesLookup(storeId, q), requiresAuth: true);
       final data = _data(res);

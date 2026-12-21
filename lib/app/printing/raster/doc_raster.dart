@@ -57,7 +57,7 @@ class DocRaster {
     if (d.address != null) center(d.address!);
     if (d.taxId != null) center(d.taxId!);
     center('Receipt ${d.receiptNumber}', bold: true);
-    if (d.offlineRef != null) center('Offline ref ${d.offlineRef}');
+    if (d.offlineRef != null) center(receiptRefLine(d.offlineRef!));
     center(d.dateText);
     if (d.cashier != null) center('Cashier: ${d.cashier}');
     rule();

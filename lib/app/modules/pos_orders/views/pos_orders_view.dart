@@ -32,7 +32,7 @@ class PosOrdersView extends StatelessWidget {
               style: context.type.body.copyWith(color: p.textPrimary),
               decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search_rounded, color: p.textMuted),
-                hintText: 'Find by receipt no. (OFF-…, INV-…, CN-…)',
+                hintText: 'Find by receipt no. (R1-000123, INV-…, CN-…)',
                 isDense: true,
               ),
               onSubmitted: controller.searchByReceipt,

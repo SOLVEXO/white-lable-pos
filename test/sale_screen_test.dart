@@ -231,7 +231,7 @@ void main() {
       },
     );
 
-    testWidgets('a sold-out product cannot be added; an unlimited one can', (
+    testWidgets('a sold-out product asks "Stock shows 0 here, sell anyway?" (Cancel adds nothing, Sell anyway adds it); an unlimited one needs no question', (
       t,
     ) async {
       h.products = [
@@ -240,10 +240,18 @@ void main() {
       ];
       await h.mount(t, size: phone);
       await t.tap(find.text('Gone'), warnIfMissed: false);
-      await t.pump(const Duration(milliseconds: 300));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('Stock shows 0 here, sell anyway?'), findsOneWidget);
+      await t.tap(find.text('Cancel'));
+      await t.pump(const Duration(milliseconds: 400));
       expect(h.c.hasItems, isFalse);
-      await tapProduct(t, 'Endless');
+      await t.tap(find.text('Gone'), warnIfMissed: false);
+      await t.pump(const Duration(milliseconds: 400));
+      await t.tap(find.text('Sell anyway'));
+      await t.pump(const Duration(milliseconds: 400));
       expect(h.c.itemCount, 1);
+      await tapProduct(t, 'Endless');
+      expect(h.c.itemCount, 2);
     });
 
     testWidgets(

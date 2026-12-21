@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/data/services/price_freshness.dart';
 import 'package:solvexo_pos/app/data/services/theme_preference.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -61,3 +62,51 @@ Future<void> showAppearanceSheet(BuildContext context, ThemePreference pref) => 
         );
       }),
     );
+
+
+/// Settings → "Price freshness" (L1.1): after how long the sale screen's "Prices updated … ago" turns amber. This device only.
+class PriceFreshnessSection extends StatelessWidget {
+  const PriceFreshnessSection({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final h = PriceFreshness.staleHours.value;
+      return AppSection('Prices', [
+        AppListRow(
+          key: const Key('settingsPriceFreshness'),
+          icon: Icons.update_rounded,
+          title: 'Warn when prices are old',
+          subtitle: 'The sale screen shows when prices were last updated and turns amber after this long. This device only.',
+          trailing: Text(PriceFreshness.hoursLabel(h), style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
+          onTap: () => AppBottomSheet.show<void>(
+            context,
+            title: 'Warn when prices are older than',
+            builder: (ctx) => Obx(
+              () => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final c in PriceFreshness.choices) ...[
+                    AppListRow(
+                      key: Key('priceFresh_$c'),
+                      icon: Icons.schedule_rounded,
+                      title: PriceFreshness.hoursLabel(c),
+                      tone: c == PriceFreshness.staleHours.value ? StatusTone.accent : StatusTone.neutral,
+                      chevron: false,
+                      trailing: c == PriceFreshness.staleHours.value ? Icon(Icons.check_rounded, color: ctx.palette.accentFg) : null,
+                      onTap: () async {
+                        await PriceFreshness.set(c);
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                      },
+                    ),
+                    const SizedBox(height: Space.s2),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ]);
+    });
+  }
+}

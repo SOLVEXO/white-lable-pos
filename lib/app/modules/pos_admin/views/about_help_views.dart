@@ -102,7 +102,7 @@ class HelpView extends StatelessWidget {
       ('Share a receipt', 'Open the sale and tap Share link to send the receipt link through any app on this phone.'),
     ]),
     ('Offline', Icons.cloud_off_rounded, [
-      ('No connection', 'Cash sales keep working and are saved on this device with an OFF- number. They sync by themselves when the connection is back. Do not ring them up again.'),
+      ('No connection', 'Cash sales keep working and are saved on this device first and get a register receipt number (like R1-000123). They sync by themselves when the connection is back. Do not ring them up again.'),
       ('Needs attention', 'If the server refuses an offline sale (for example the price changed), it appears under Needs attention for a manager.'),
     ]),
     ('Returns', Icons.assignment_return_outlined, [

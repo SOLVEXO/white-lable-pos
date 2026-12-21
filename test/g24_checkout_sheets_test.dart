@@ -97,12 +97,19 @@ void main() {
       expect(h.c.cartItems.single.variant!.variantId, 'm_m');
     });
 
-    testWidgets('a sold-out product shows "Sold out" and cannot be added from here', (t) async {
+    testWidgets('a sold-out product shows "Sold out"; L1.1: it can still be added after "Stock shows 0 here, sell anyway?"', (t) async {
       h.products = [product('x', stock: 0)];
       await h.mount(t, size: tablet);
       await t.longPress(find.descendant(of: find.byType(ProductGrid), matching: find.text('Product x')));
       await settle(t);
-      expect(t.widget<AppButton>(find.byKey(const Key('detailAdd'))).onPressed, isNull);
+      expect(t.widget<AppButton>(find.byKey(const Key('detailAdd'))).onPressed, isNotNull);
+      expect(find.text('Sold out — add anyway'), findsOneWidget);
+      await t.tap(find.byKey(const Key('detailAdd')));
+      await settle(t);
+      expect(find.text('Stock shows 0 here, sell anyway?'), findsOneWidget);
+      await t.tap(find.text('Sell anyway'));
+      await settle(t);
+      expect(h.c.itemCount, 1);
     });
   });
 

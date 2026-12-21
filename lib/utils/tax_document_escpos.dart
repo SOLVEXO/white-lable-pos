@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/receipt_data.dart' show receiptRefLine;
 import 'package:solvexo_pos/utils/fiscal_print.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:intl/intl.dart';
@@ -95,7 +96,7 @@ class TaxDocumentEscPos {
       ..._printLabel(reprintNumber, original: original, copy: copy),
       DocLine(inv?.number ?? sale.saleNumber, align: PosAlign.center, bold: true),
       ..._fiscalNumber(fiscal),
-      if (inv?.offlineRef != null) DocLine('Offline ref ${inv!.offlineRef}', align: PosAlign.center),
+      if (inv?.offlineRef != null) DocLine(receiptRefLine(inv!.offlineRef!), align: PosAlign.center),
       DocLine(when, align: PosAlign.center),
       const DocLine.rule(),
       for (final i in sale.items) ...[

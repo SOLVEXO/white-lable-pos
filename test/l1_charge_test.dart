@@ -168,7 +168,7 @@ void main() {
       verifyZeroInteractions(client); // nothing on the Charge path touched the network (the test environment would also have refused it)
       expect(c.lastOutcome.value, SaleOutcome.recorded);
       expect(c.lastReceipt.value, isNotNull);
-      expect(c.lastReceipt.value!.receiptNumber, startsWith('OFF-AAAAAA-'));
+      expect(c.lastReceipt.value!.receiptNumber, matches(RegExp(r'^[A-Z0-9]{1,6}-\d{6}$')), reason: 'a register number (R1-000123), never OFF-');
       expect(c.hasItems, isFalse, reason: 'cart cleared at once');
       expect(c.lastChargeMs, isNotNull);
       expect(c.lastChargeMs!, lessThan(300));

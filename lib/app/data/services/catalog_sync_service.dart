@@ -4,10 +4,12 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/local/catalog_local_store.dart';
 import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart';
+import 'package:solvexo_pos/app/data/models/pos/pos_catalog_admin_models.dart' show PriceBook;
 import 'package:solvexo_pos/app/data/models/pos/pos_product_model.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
 import 'package:solvexo_pos/app/data/services/reachability_service.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 
 /// L1 — keeps the till's local catalogue ([CatalogLocalStore]) current IN THE BACKGROUND by delta sync (`updatedSince`), so selling never
@@ -125,6 +127,7 @@ class CatalogSyncService extends GetxController with WidgetsBindingObserver {
       await _store.setMeta(storeId, 'syncedAt', lastSyncedAt.value!.toIso8601String());
       await _purge?.call(storeId, startedAt);
       if (changed > 0) revision.value++;
+      await _syncPricing(storeId, reach);
     } catch (e) {
       debugPrint('catalog sync: $e');
     } finally {
@@ -132,6 +135,44 @@ class CatalogSyncService extends GetxController with WidgetsBindingObserver {
       syncing.value = false;
     }
   }
+
+  /// L1.1: price books and customer → book assignments, same delta idea (own `pricingSince`). Only when the backend says it has the feed; an older
+  /// backend keeps the old full price-book refresh the sale screen already does. A failure keeps what is there.
+  Future<void> _syncPricing(String storeId, ReachabilityService? reach) async {
+    if (!pricingFeedAvailable) return;
+    try {
+      final sinceRaw = await _store.meta(storeId, 'pricingSince');
+      final since = sinceRaw == null ? null : DateTime.tryParse(sinceRaw);
+      String? cursor;
+      DateTime? nextSince;
+      var changed = 0;
+      for (var guard = 0; guard < 200; guard++) {
+        final page = await _repo.getPricingDelta(storeId, updatedSince: since, cursor: cursor);
+        if (page == null) {
+          if (changed > 0) pricingRevision.value++;
+          return;
+        }
+        nextSince ??= page.serverTime;
+        changed += await _store.applyPricing(storeId, page);
+        if (!page.more || page.nextCursor == null) break;
+        cursor = page.nextCursor;
+      }
+      if (nextSince != null) await _store.setMeta(storeId, 'pricingSince', nextSince.toUtc().toIso8601String());
+      if (changed > 0) pricingRevision.value++;
+    } catch (e) {
+      debugPrint('pricing sync: $e');
+    }
+  }
+
+  /// Backend has the pricing feed (tests can force it).
+  bool Function() pricingFeedAvailableProbe = () => ServerCapabilities.releaseTwo.value == true && ServerCapabilities.features.contains('pricingSync');
+  bool get pricingFeedAvailable => pricingFeedAvailableProbe();
+
+  /// Ticks when price books / assignments changed.
+  final RxInt pricingRevision = 0.obs;
+
+  Future<List<PriceBook>> loadBooks(String storeId) => _store.loadBooks(storeId);
+  Future<String?> customerBookId(String storeId, String customerId) => _store.customerBookId(storeId, customerId);
 
   /// Forget everything about [storeId] (store switch / sign-out of a store) — the next pass starts from a full snapshot.
   Future<void> reset(String storeId) => _store.clear(storeId);

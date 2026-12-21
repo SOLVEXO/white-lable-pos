@@ -41,12 +41,10 @@ class ProductDetailSheet extends StatelessWidget {
                 key: Key('detailVariant_${v.variantId}'),
                 radius: Radii.rMd,
                 child: InkWell(
-                  onTap: v.isAvailable
-                      ? () {
-                          c.addToCart(product, v);
-                          Get.back();
-                        }
-                      : null,
+                  onTap: () {
+                    Get.back(); // sheet first (see the variant picker)
+                    c.addToCart(product, v);
+                  },
                   child: Row(
                     children: [
                       Expanded(
@@ -69,14 +67,12 @@ class ProductDetailSheet extends StatelessWidget {
         if (!product.hasMultipleVariants)
           AppButton(
             key: const Key('detailAdd'),
-            label: product.inStock ? 'Add to sale' : 'Sold out',
+            label: product.inStock ? 'Add to sale' : 'Sold out — add anyway',
             icon: Icons.add_rounded,
-            onPressed: product.inStock
-                ? () {
-                    c.addToCart(product);
-                    Get.back();
-                  }
-                : null,
+            onPressed: () {
+              Get.back(); // sheet first
+              c.addToCart(product);
+            },
           ),
       ],
     );

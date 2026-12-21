@@ -467,6 +467,14 @@ class SecuritySettingsView extends StatelessWidget {
             value: s.security.hideCostsFromManagers,
             onChanged: edit ? c.setHideCostsFromManagers : null,
           ),
+          const InvSectionTitle('Selling'),
+          _Switch(
+            key: const Key('blockSalesAtZeroStock'),
+            title: 'Block sales when stock is 0',
+            subtitle: 'Off: a cashier sees "Stock shows 0 here, sell anyway?" and can go on (counts on a till can be behind). On: the item cannot be sold at all.',
+            value: s.security.blockSalesAtZeroStock,
+            onChanged: edit ? c.setBlockSalesAtZeroStock : null,
+          ),
           const InvSectionTitle('PINs & sessions'),
           Text(
             'PIN tries are limited per employee and per device by the server; managers approve above the limits set in Roles & permissions.',

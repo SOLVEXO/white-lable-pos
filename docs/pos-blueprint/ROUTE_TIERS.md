@@ -4,7 +4,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 221 routes — owner 37, manager-with-limit 125, cashier 51, public 8. Other GET routes (no cost / settings data): 77.
+**Declared:** 222 routes — owner 37, manager-with-limit 125, cashier 52, public 8. Other GET routes (no cost / settings data): 77.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|
@@ -83,6 +83,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/catalog-admin/price-books/:storeId` | manager-with-limit | PosCatalogAdminController.priceBookCreate | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | PATCH | `/api/pos/catalog-admin/price-books/:storeId/:id` | manager-with-limit | PosCatalogAdminController.priceBookUpdate | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/catalog-admin/price-books/:storeId/customers/:customerId` | manager-with-limit | PosCatalogAdminController.assignBook | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
+| GET | `/api/pos/catalog-admin/price-books/:storeId/sync` | cashier | PosCatalogAdminController.priceBooksDelta | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/catalog-admin/products/:storeId` | manager-with-limit | PosCatalogAdminController.createProduct | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | GET | `/api/pos/catalog-admin/products/:storeId/:productId` | cashier | PosProductEditController.view | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | PATCH | `/api/pos/catalog-admin/products/:storeId/:productId` | manager-with-limit | PosProductEditController.update | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |

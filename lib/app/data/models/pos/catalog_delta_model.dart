@@ -35,3 +35,25 @@ class CatalogDeltaPage {
     );
   }
 }
+
+/// One page of `GET api/pos/catalog-admin/price-books/:storeId/sync` (L1.1): the price books changed since `updatedSince` (first page only) and
+/// the customers whose price-book assignment changed (`priceBookId` null = no book any more). Ids only: no customer details travel here.
+class PricingDeltaPage {
+  const PricingDeltaPage({required this.serverTime, required this.more, required this.nextCursor, required this.books, required this.customers});
+  final DateTime serverTime;
+  final bool more;
+  final String? nextCursor;
+  final List<Map<String, dynamic>> books;
+  final List<({String id, String? priceBookId})> customers;
+
+  factory PricingDeltaPage.fromJson(Map<String, dynamic> j) => PricingDeltaPage(
+        serverTime: DateTime.tryParse('${j['serverTime']}') ?? DateTime.now().toUtc(),
+        more: j['more'] == true,
+        nextCursor: j['nextCursor'] as String?,
+        books: [for (final e in (j['books'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+        customers: [
+          for (final e in (j['customers'] as List? ?? const []))
+            if (e is Map) (id: '${e['id']}', priceBookId: e['priceBookId'] == null ? null : '${e['priceBookId']}'),
+        ],
+      );
+}

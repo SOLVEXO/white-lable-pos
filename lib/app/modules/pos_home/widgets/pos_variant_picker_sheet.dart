@@ -29,12 +29,10 @@ class PosVariantPickerSheet extends StatelessWidget {
                 color: p.fill,
                 radius: Radii.rMd,
                 semanticLabel: '${v.label}, ${v.unlimitedStock ? 'unlimited stock' : (v.stock > 0 ? '${v.stock} in stock' : 'out of stock')}, ${Money.format(v.price)}',
-                onTap: v.isAvailable
-                    ? () {
-                        controller.addToCart(product, v);
-                        Get.back();
-                      }
-                    : null,
+                onTap: () {
+                  Get.back(); // close this sheet FIRST: addToCart may open the "sell anyway?" dialog, which Get.back() would otherwise close instead
+                  controller.addToCart(product, v);
+                },
                 child: Opacity(
                   opacity: v.isAvailable ? 1 : 0.55,
                   child: Row(

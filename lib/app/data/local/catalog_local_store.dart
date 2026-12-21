@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:path/path.dart';
 import 'package:solvexo_pos/app/data/models/pos/catalog_delta_model.dart';
+import 'package:solvexo_pos/app/data/models/pos/pos_catalog_admin_models.dart' show PriceBook;
 import 'package:solvexo_pos/app/data/models/pos/pos_product_model.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -21,8 +22,12 @@ class CatalogLocalStore {
     final path = dbPath ?? join(await getDatabasesPath(), _dbName);
     final db = await openDatabase(
       path,
-      version: 1,
+      version: 2,
+      onUpgrade: (db, from, to) async {
+        if (from < 2) await _createPricing(db);
+      },
       onCreate: (db, v) async {
+        await _createPricing(db);
         await db.execute('CREATE TABLE products (storeId TEXT NOT NULL, productId TEXT NOT NULL, name TEXT NOT NULL, nameLc TEXT NOT NULL, categoryId TEXT, json TEXT NOT NULL, PRIMARY KEY (storeId, productId))');
         await db.execute('CREATE TABLE variants (storeId TEXT NOT NULL, variantId TEXT NOT NULL, productId TEXT NOT NULL, sku TEXT, barcode TEXT, json TEXT NOT NULL, PRIMARY KEY (storeId, variantId))');
         await db.execute('CREATE INDEX idx_variants_product ON variants (storeId, productId)');
@@ -32,6 +37,42 @@ class CatalogLocalStore {
     );
     _db = db;
     return db;
+  }
+
+  /// L1.1: the price books (JSON as the server sent them) and the customer → price-book assignments.
+  static Future<void> _createPricing(Database db) async {
+    await db.execute('CREATE TABLE IF NOT EXISTS price_books (storeId TEXT NOT NULL, bookId TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (storeId, bookId))');
+    await db.execute('CREATE TABLE IF NOT EXISTS customer_books (storeId TEXT NOT NULL, customerId TEXT NOT NULL, bookId TEXT NOT NULL, PRIMARY KEY (storeId, customerId))');
+  }
+
+  /// Applies one pricing page in ONE transaction. A customer whose `priceBookId` is null loses the assignment.
+  Future<int> applyPricing(String storeId, PricingDeltaPage page) async {
+    final db = await _open();
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      for (final b in page.books) {
+        batch.insert('price_books', {'storeId': storeId, 'bookId': '${b['id']}', 'json': jsonEncode(b)}, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      for (final c in page.customers) {
+        if (c.priceBookId == null) {
+          batch.delete('customer_books', where: 'storeId = ? AND customerId = ?', whereArgs: [storeId, c.id]);
+        } else {
+          batch.insert('customer_books', {'storeId': storeId, 'customerId': c.id, 'bookId': c.priceBookId}, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+      }
+      await batch.commit(noResult: true);
+    });
+    return page.books.length + page.customers.length;
+  }
+
+  Future<List<PriceBook>> loadBooks(String storeId) async {
+    final rows = await (await _open()).query('price_books', columns: ['json'], where: 'storeId = ?', whereArgs: [storeId]);
+    return [for (final r in rows) PriceBook.fromJson(jsonDecode(r['json'] as String) as Map<String, dynamic>)];
+  }
+
+  Future<String?> customerBookId(String storeId, String customerId) async {
+    final r = await (await _open()).query('customer_books', columns: ['bookId'], where: 'storeId = ? AND customerId = ?', whereArgs: [storeId, customerId], limit: 1);
+    return r.isEmpty ? null : r.first['bookId'] as String?;
   }
 
   Future<String?> meta(String storeId, String key) async {
@@ -126,6 +167,8 @@ class CatalogLocalStore {
       await txn.delete('products', where: 'storeId = ?', whereArgs: [storeId]);
       await txn.delete('variants', where: 'storeId = ?', whereArgs: [storeId]);
       await txn.delete('meta', where: 'storeId = ?', whereArgs: [storeId]);
+      await txn.delete('price_books', where: 'storeId = ?', whereArgs: [storeId]);
+      await txn.delete('customer_books', where: 'storeId = ?', whereArgs: [storeId]);
     });
   }
 

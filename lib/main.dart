@@ -7,6 +7,7 @@ import 'package:solvexo_pos/app/data/services/network_status_service.dart';
 import 'package:solvexo_pos/app/data/services/reachability_service.dart';
 import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:solvexo_pos/app/data/services/theme_preference.dart';
+import 'package:solvexo_pos/app/data/services/price_freshness.dart';
 import 'package:solvexo_pos/app/data/services/idle_lock_service.dart';
 import 'package:solvexo_pos/config/app_brand.dart';
 import 'package:solvexo_pos/config/app_env.dart';
@@ -85,6 +86,7 @@ Future<void> _bootstrap() async {
   await AppPreferences.warmCache();
   // G6.4: the device's appearance choice, before the first frame (no light → dark flash)
   await Get.put(ThemePreference(), permanent: true).init();
+  await PriceFreshness.load(); // L1.1: how old prices may get before the sale screen turns amber
   // G6.2: what the backend supports — the cached answer first (offline starts), then one probe in the background on every start; a store switch
   // re-checks (the home screen also re-checks after each login)
   await ServerCapabilities.loadCached();

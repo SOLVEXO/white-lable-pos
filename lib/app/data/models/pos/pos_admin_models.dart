@@ -316,14 +316,15 @@ abstract final class AlertKeys {
 }
 
 class SecurityPrefs {
-  const SecurityPrefs({this.autoLockMinutes = 5, this.lockOnBackground = false, this.requirePinForReprint = false, this.hideCostsFromManagers = false});
+  const SecurityPrefs({this.autoLockMinutes = 5, this.lockOnBackground = false, this.requirePinForReprint = false, this.hideCostsFromManagers = false, this.blockSalesAtZeroStock = false});
   final int autoLockMinutes;
-  final bool lockOnBackground, requirePinForReprint, hideCostsFromManagers;
+  final bool lockOnBackground, requirePinForReprint, hideCostsFromManagers, blockSalesAtZeroStock;
   factory SecurityPrefs.fromJson(Map<String, dynamic> j) => SecurityPrefs(
     autoLockMinutes: j['autoLockMinutes'] is num ? (j['autoLockMinutes'] as num).toInt() : 5,
     lockOnBackground: j['lockOnBackground'] == true,
     requirePinForReprint: j['requirePinForReprint'] == true,
     hideCostsFromManagers: j['hideCostsFromManagers'] == true,
+    blockSalesAtZeroStock: j['blockSalesAtZeroStock'] == true,
   );
 }
 

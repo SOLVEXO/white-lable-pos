@@ -27,6 +27,7 @@ class PosCustomer {
     this.loyaltyPoints = 0,
     this.loyaltyTier,
     this.existing = false,
+    this.priceBookId,
   });
 
   final String id, name;
@@ -35,6 +36,9 @@ class PosCustomer {
   final String kind;
   final String? phone, email, address, ntn, cnic, registrationType, group, notes, linkedUserId, loyaltyTier;
   final bool marketingConsent;
+
+  /// L1.1: the price book this customer buys at (the till prices their sale with it, exactly as the server does)
+  final String? priceBookId;
 
   /// null when the store's credit ledger is off
   final int? creditBalanceMinor;
@@ -64,6 +68,7 @@ class PosCustomer {
     loyaltyPoints: _int(j['loyaltyPoints']) ?? 0,
     loyaltyTier: _str(j['loyaltyTier']),
     existing: j['existing'] == true,
+    priceBookId: _str(j['priceBookId']),
   );
 
   Map<String, dynamic> toJson() => {

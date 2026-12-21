@@ -29,6 +29,7 @@ class AppPreferences {
   static const String _posEmployeeTokenKey = 'pos_employee_token';
   static const String _posSessionIdKey = 'pos_session_id';
   static const String _posRegisterIdKey = 'pos_register_id';
+  static const String _posRegisterNameKey = 'pos_register_name';
   static const String _posShiftIdKey = 'pos_shift_id';
   static const String _posEmployeeEmailKey = 'pos_employee_email';
 
@@ -255,8 +256,10 @@ class AppPreferences {
     final queueKey = wipeQueueKey ? null : await _secureStorage.read(key: AesGcmQueueCipher.storageKey);
     // G6.4: the device's Appearance choice is a device preference, not account data — it survives sign-out
     final appearance = prefs.getString(ThemePreference.prefsKey);
+    final staleHours = prefs.getInt('pos_price_stale_hours'); // L1.1: also a device preference
     await prefs.clear();
     if (appearance != null) await prefs.setString(ThemePreference.prefsKey, appearance);
+    if (staleHours != null) await prefs.setInt('pos_price_stale_hours', staleHours);
     await _secureStorage.deleteAll();
     // G5.1: on iOS `deleteAll` can leave an item behind (found on the simulator: the write-back then failed with "already exists", -25299, and
     // threw out of sign-out). Put the queue key back only if it is not already there, and replace a leftover instead of failing.
@@ -457,8 +460,10 @@ class AppPreferences {
     required String sessionId,
     required String registerId,
     required String shiftId,
+    String? registerName,
   }) async {
     final prefs = await SharedPreferences.getInstance();
+    if (registerName != null && registerName.trim().isNotEmpty) await prefs.setString(_posRegisterNameKey, registerName.trim());
     await prefs.setString(_posSessionIdKey, sessionId);
     await prefs.setString(_posRegisterIdKey, registerId);
     await prefs.setString(_posShiftIdKey, shiftId);
@@ -475,6 +480,12 @@ class AppPreferences {
     return prefs.getString(_posRegisterIdKey);
   }
 
+  /// L1.1: the register's name as shown when the shift was opened (its short code starts the receipt numbers); null on older sessions.
+  static Future<String?> getPosRegisterName() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_posRegisterNameKey);
+  }
+
   static Future<String?> getPosShiftId() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_posShiftIdKey);
@@ -484,6 +495,7 @@ class AppPreferences {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_posSessionIdKey);
     await prefs.remove(_posRegisterIdKey);
+    await prefs.remove(_posRegisterNameKey);
     await prefs.remove(_posShiftIdKey);
     _cachedHasPosSession = false;
   }

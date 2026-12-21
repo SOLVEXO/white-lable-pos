@@ -110,7 +110,10 @@ class OfflineReceiptRecord {
   final ReceiptData? snapshot; // null until the till saved it (or if it can't be read)
   final String? realNumber;
   final String? saleId;
-  const OfflineReceiptRecord({required this.key, required this.provisionalNumber, this.snapshot, this.realNumber, this.saleId});
+
+  /// the server's price difference for this sale in minor units (sold − what the server would charge); null = none recorded
+  final int? priceDiffMinor;
+  const OfflineReceiptRecord({required this.key, required this.provisionalNumber, this.snapshot, this.realNumber, this.saleId, this.priceDiffMinor});
 
   bool get isSynced => realNumber != null && realNumber!.isNotEmpty;
 
@@ -313,6 +316,25 @@ class PendingSaleLocalStore {
     return clean.length <= 6 ? clean : clean.substring(clean.length - 6);
   }
 
+  /// L1.1: the short code a register's receipt numbers start with ("Register 1" → R1, "Main counter" → MC, "Till 12" → T12). Letters and digits only,
+  /// at most 6 characters (an older backend takes 12, and the code travels as `OFF-<code>-<6 digits>`); falls back to R + the last 2 characters of the id.
+  static String registerCodeOf(String? registerName, String? registerId) {
+    final name = (registerName ?? '').trim();
+    final words = name.split(RegExp(r'[^A-Za-z0-9]+')).where((w) => w.isNotEmpty).toList();
+    var code = '';
+    for (final w in words) {
+      code += RegExp(r'^\d+$').hasMatch(w) ? w : w[0];
+    }
+    code = code.toUpperCase();
+    if (code.length > 6) code = code.substring(0, 6);
+    if (code.isNotEmpty && RegExp(r'^\d+$').hasMatch(code)) code = 'R$code'; // "1" → R1
+    if (code.isEmpty) {
+      final id = (registerId ?? '').replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
+      code = 'R${id.length <= 2 ? id : id.substring(id.length - 2)}';
+    }
+    return code;
+  }
+
   /// Adds a sale and gives it a provisional receipt number. If a row with this key already exists it is left exactly as it
   /// is (the same intent queued twice must not reset its retry state, resurrect a failed/discarded one, or burn another
   /// receipt number) and its existing number is returned. The sequence is per device, only ever goes up and is NOT rolled
@@ -325,7 +347,7 @@ class PendingSaleLocalStore {
   }
 
   /// The body of [enqueue], inside the caller's transaction. Returns the (possibly already existing) provisional number.
-  Future<String?> _enqueueIn(DatabaseExecutor txn, String id, Map<String, dynamic> payload, {required String? encToken, required String short}) async {
+  Future<String?> _enqueueIn(DatabaseExecutor txn, String id, Map<String, dynamic> payload, {required String? encToken, required String short, String? registerPrefix}) async {
     final existing = await txn.query(_table, columns: ['provisionalNumber'], where: 'id = ?', whereArgs: [id], limit: 1);
     if (existing.isNotEmpty) return existing.first['provisionalNumber'] as String?;
     final known = await txn.query(_receiptTable, columns: ['provisional'], where: 'key = ?', whereArgs: [id], limit: 1);
@@ -333,10 +355,12 @@ class PendingSaleLocalStore {
     if (known.isNotEmpty) {
       number = known.first['provisional'] as String; // row was removed (synced) and the same key came back: same number
     } else {
-      await txn.rawInsert('INSERT OR IGNORE INTO $_seqTable (device, last) VALUES (?, 0)', [short]);
-      await txn.rawUpdate('UPDATE $_seqTable SET last = last + 1 WHERE device = ?', [short]);
-      final seq = Sqflite.firstIntValue(await txn.rawQuery('SELECT last FROM $_seqTable WHERE device = ?', [short])) ?? 1;
-      number = 'OFF-$short-${seq.toString().padLeft(4, '0')}';
+      // L1.1: a register number is `<code>-<6 digits>` (its own gap-free sequence per device and code); the old offline format stays `OFF-<device>-<4 digits>`
+      final seqKey = registerPrefix == null ? short : 'reg:$registerPrefix';
+      await txn.rawInsert('INSERT OR IGNORE INTO $_seqTable (device, last) VALUES (?, 0)', [seqKey]);
+      await txn.rawUpdate('UPDATE $_seqTable SET last = last + 1 WHERE device = ?', [seqKey]);
+      final seq = Sqflite.firstIntValue(await txn.rawQuery('SELECT last FROM $_seqTable WHERE device = ?', [seqKey])) ?? 1;
+      number = registerPrefix == null ? 'OFF-$short-${seq.toString().padLeft(4, '0')}' : '$registerPrefix-${seq.toString().padLeft(6, '0')}';
       await txn.insert(_receiptTable, {'key': id, 'provisional': number, 'createdAt': DateTime.now().toIso8601String()});
     }
     final encPayload = await _cipher.encrypt(jsonEncode(payload)); // (the provisional OFF- number is deliberately NOT part of what is sent to the server — see offline_receipt_number_test)
@@ -369,6 +393,7 @@ class PendingSaleLocalStore {
     Map<String, dynamic> payload, {
     String? employeeToken,
     String? deviceShort,
+    String? registerPrefix,
     required ReceiptData Function(String number) buildReceipt,
     Map<String, int> stockTaken = const {},
   }) async {
@@ -377,7 +402,7 @@ class PendingSaleLocalStore {
     final short = deviceShortOf(deviceShort);
     return db.transaction((txn) async {
       final existed = (await txn.query(_table, columns: ['id'], where: 'id = ?', whereArgs: [id], limit: 1)).isNotEmpty;
-      final number = (await _enqueueIn(txn, id, payload, encToken: encToken, short: short))!;
+      final number = (await _enqueueIn(txn, id, payload, encToken: encToken, short: short, registerPrefix: registerPrefix))!;
       if (existed) return (number: number, created: false);
       final receipt = buildReceipt(number);
       await txn.update(_receiptTable, {'snapshot': await _cipher.encrypt(jsonEncode(receipt.toJson()))}, where: 'key = ?', whereArgs: [id]);
@@ -500,6 +525,7 @@ class PendingSaleLocalStore {
       snapshot: snap,
       realNumber: r['realNumber'] as String?,
       saleId: r['saleId'] as String?,
+      priceDiffMinor: (r['priceDiffMinor'] as num?)?.toInt(),
     );
   }
 

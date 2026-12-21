@@ -26,6 +26,7 @@ class ProductTile extends StatelessWidget {
     this.cartKey,
     this.inCartQty = 0,
     this.onLongPress,
+    this.tapWhenSoldOut = false,
   });
 
   final String name;
@@ -40,6 +41,9 @@ class ProductTile extends StatelessWidget {
   final bool unlimited;
   final GlobalKey? cartKey;
 
+  /// A sold-out tile still answers a tap (the caller decides: warn and allow, or refuse). It stays dimmed and labelled "Sold out"; no fly-to-cart.
+  final bool tapWhenSoldOut;
+
   /// Shows an accent count badge when > 0.
   final int inCartQty;
 
@@ -48,7 +52,7 @@ class ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final enabled = onAdd != null && !_soldOut;
+    final enabled = onAdd != null && (!_soldOut || tapWhenSoldOut);
     return Semantics(
       button: true,
       enabled: enabled,
@@ -84,7 +88,7 @@ class ProductTile extends StatelessWidget {
                       ? () {
                           HapticFeedback.lightImpact();
                           onAdd!();
-                          if (cartKey != null) {
+                          if (cartKey != null && !_soldOut) {
                             FlyToCart.run(
                               tileContext,
                               cartKey!,

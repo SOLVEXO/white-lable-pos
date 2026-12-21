@@ -40,6 +40,7 @@ class PosSettingsView extends StatelessWidget {
                         PosSettingsProfileCard(controller: controller),
                         const SizedBox(height: Space.s6),
                         const AppearanceSection(), // G6.4: every role, this device only
+                        const PriceFreshnessSection(), // L1.1: when the sale screen's price age turns amber
                         ...controller.sections.map((s) => PosSettingsSectionWidget(section: s)),
                         const SizedBox(height: Space.s2),
                         PosCloseShiftButton(onTap: controller.showCloseShiftDialog),

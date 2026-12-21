@@ -217,6 +217,11 @@ class StoreSettingsController extends GetxController {
     'security': {'requirePinForReprint': on},
   }, on ? 'Reprints by a cashier now need a manager\'s PIN.' : 'Cashiers can reprint without a manager.');
 
+  /// L1.1: stock counts on a till can be behind, so by default a cashier is WARNED at 0 and may sell anyway; on = the till refuses (grid and scanner).
+  Future<bool> setBlockSalesAtZeroStock(bool on) => _save({
+    'security': {'blockSalesAtZeroStock': on},
+  }, on ? 'Items showing 0 stock can no longer be sold.' : 'Items showing 0 stock can be sold after a warning.');
+
   /// G4.8: managers no longer see costs, margins or stock value (the server removes them from every response; the owner still sees them)
   Future<bool> setHideCostsFromManagers(bool on) => _save({
     'security': {'hideCostsFromManagers': on},

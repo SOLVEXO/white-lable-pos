@@ -202,6 +202,7 @@ class PosPinLoginController extends GetxController {
       sessionId: s.id,
       registerId: s.registerId,
       shiftId: s.shiftId,
+      registerName: selectedRegister.value?['name'],
     );
   }
 
