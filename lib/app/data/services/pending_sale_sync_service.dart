@@ -142,7 +142,7 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     String? registerPrefix,
   }) async {
     final key = payload['idempotencyKey'] as String;
-    final r = await _store.enqueueLocalSale(key, payload, employeeToken: employeeToken, deviceShort: await _currentDeviceId(), registerPrefix: registerPrefix, buildReceipt: buildReceipt, stockTaken: stockTaken);
+    final r = await _store.enqueueLocalSale(key, payload, employeeToken: employeeToken, deviceShort: await _currentDeviceId(), registerPrefix: registerPrefix == null ? null : '$registerPrefix${PendingSaleLocalStore.deviceCodeOf(await _currentDeviceId())}', buildReceipt: buildReceipt, stockTaken: stockTaken);
     pendingCount.value = pendingCount.value + (r.created ? 1 : 0);
     unresolvedCount.value = pendingCount.value + failedCount.value;
     oldestPendingAt.value ??= DateTime.now();

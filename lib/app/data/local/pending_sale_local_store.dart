@@ -322,8 +322,12 @@ class PendingSaleLocalStore {
     final name = (registerName ?? '').trim();
     final words = name.split(RegExp(r'[^A-Za-z0-9]+')).where((w) => w.isNotEmpty).toList();
     var code = '';
-    for (final w in words) {
-      code += RegExp(r'^\d+$').hasMatch(w) ? w : w[0];
+    if (words.length == 1 && words.first.length <= 6) {
+      code = words.first; // one short word is already a code ("R1", "Till", "Bar2")
+    } else {
+      for (final w in words) {
+        code += RegExp(r'^\d+$').hasMatch(w) ? w : w[0];
+      }
     }
     code = code.toUpperCase();
     if (code.length > 6) code = code.substring(0, 6);
@@ -333,6 +337,28 @@ class PendingSaleLocalStore {
       code = 'R${id.length <= 2 ? id : id.substring(id.length - 2)}';
     }
     return code;
+  }
+
+  /// L1.1: a short, stable code for THIS device (2 characters, 0-9 A-Z) appended to the register code, so two tills on one register never print the
+  /// same number offline ("R1" + "A3" → `R1A3-000123`). Taken from the device id the server assigned at registration: a Mongo ObjectId ends in a
+  /// counter, so devices registered one after another always differ; any other id is hashed. 1296 values; stable for the life of the registration.
+  static String deviceCodeOf(String? deviceId) {
+    final clean = (deviceId ?? '').replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    if (clean.isEmpty) return '00';
+    int n;
+    final tail = clean.length >= 6 ? clean.substring(clean.length - 6) : clean;
+    final hex = int.tryParse(tail, radix: 16);
+    if (clean.length == 24 && hex != null) {
+      n = hex; // ObjectId counter (consecutive registrations → consecutive values)
+    } else {
+      n = 0x811C9DC5; // FNV-1a
+      for (final u in clean.toUpperCase().codeUnits) {
+        n = ((n ^ u) * 0x01000193) & 0x7FFFFFFF;
+      }
+    }
+    final v = n % 1296;
+    const digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    return '${digits[v ~/ 36]}${digits[v % 36]}';
   }
 
   /// Adds a sale and gives it a provisional receipt number. If a row with this key already exists it is left exactly as it

@@ -47,6 +47,8 @@ PriceBook book({int minor = 800, bool active = true}) => PriceBook(id: 'b1', nam
 
 Response<dynamic> ok(Object? data, [int code = 201]) => Response(requestOptions: RequestOptions(path: ''), statusCode: code, data: data);
 
+final dc = PendingSaleLocalStore.deviceCodeOf('dev-AAAAAA'); // the till under test is device dev-AAAAAA
+
 void main() {
   late Directory tmp;
   setUpAll(() {
@@ -331,6 +333,8 @@ void main() {
       expect(PendingSaleLocalStore.registerCodeOf('Main counter', 'x'), 'MC');
       expect(PendingSaleLocalStore.registerCodeOf('Till 12', 'x'), 'T12');
       expect(PendingSaleLocalStore.registerCodeOf('1', 'x'), 'R1');
+      expect(PendingSaleLocalStore.registerCodeOf('R1', 'x'), 'R1');
+      expect(PendingSaleLocalStore.registerCodeOf('Till', 'x'), 'TILL');
       expect(PendingSaleLocalStore.registerCodeOf('Front Desk Express Lane Two', 'x').length, lessThanOrEqualTo(6));
       expect(PendingSaleLocalStore.registerCodeOf(null, '65f0a1b2c3d4e5f6a7b8c9d0'), 'RD0');
       expect(PendingSaleLocalStore.registerCodeOf('', ''), 'R');
@@ -345,7 +349,7 @@ void main() {
         c.cartItems.add(CartItem(product: p, variant: p.defaultVariant));
         c.tenderedController.text = '10';
         await t.runAsync(() => c.completeSale());
-        expect(c.lastReceipt.value!.receiptNumber, 'R1-${(n + 1).toString().padLeft(6, '0')}');
+        expect(c.lastReceipt.value!.receiptNumber, 'R1$dc-${(n + 1).toString().padLeft(6, '0')}');
         expect(c.lastReceipt.value!.offlineNote, isNull);
         expect(c.lastReceipt.value!.toPlainText(), isNot(contains('OFF')));
         keys.add((await t.runAsync(() => store.getAll()))!.last.id);
@@ -368,6 +372,46 @@ void main() {
       expect([a.number, a.created], ['R1-000001', true]);
       expect([again.number, again.created], ['R1-000001', false]);
       expect(other.number, 'MC-000001');
+    });
+
+    test('device codes: 2 characters, stable, different for devices registered one after another (ObjectId counter), safe for any id', () {
+      String c(String id) => PendingSaleLocalStore.deviceCodeOf(id);
+      expect(c('65f0a1b2c3d4e5f6a7b8c9d0'), c('65f0a1b2c3d4e5f6a7b8c9d0'));
+      final codes = {for (var i = 0; i < 1296; i++) c('65f0a1b2c3d4e5f6a7${(0xb8c9d0 + i).toRadixString(16).padLeft(6, '0')}')};
+      expect(codes.length, 1296, reason: 'any 1296 consecutive registrations get 1296 different codes');
+      expect(c('65f0a1b2c3d4e5f6a7b8c9d0'), matches(RegExp(r'^[0-9A-Z]{2}$')));
+      expect(c(''), '00');
+      expect(c('dev-AAAAAA'), matches(RegExp(r'^[0-9A-Z]{2}$')));
+      expect(c('dev-AAAAAA'), isNot(c('dev-AAAAAB')));
+    });
+
+    test('two devices on the same register "R1", both offline, 50 sales each: every printed number is unique, each device is gap-free', () async {
+      final dir = await Directory.systemTemp.createTemp('l11_two_');
+      addTearDown(() => dir.delete(recursive: true));
+      final numbers = <String>[];
+      for (final dev in ['65f0a1b2c3d4e5f6a7b8c9d0', '65f0a1b2c3d4e5f6a7b8c9d1']) {
+        final st = PendingSaleLocalStore(dbPath: '${dir.path}/$dev.db', cipher: AesGcmQueueCipher(fixedKey: SecretKey(List.filled(32, 3))));
+        final sv = PendingSaleSyncService(posRepository: PosRepository(client: _MockClient()), localStore: st, currentStoreId: () async => 'store-1', currentDeviceId: () async => dev, persistLastSync: false, hasCredentials: () => false);
+        final mine = <String>[];
+        for (var i = 0; i < 50; i++) {
+          final r = await sv.enqueueLocalSale(
+            {'storeId': 'store-1', 'sessionId': 's', 'items': [], 'clientTotal': 1.0, 'idempotencyKey': '$dev-$i'},
+            registerPrefix: PendingSaleLocalStore.registerCodeOf('R1', 'reg-1'),
+            buildReceipt: (n) => ReceiptData.forOfflineSale(
+                provisionalNumber: n, madeAt: DateTime.now(), currency: 'PKR', exponent: 2, items: const [(name: 'x', qty: 1, unitPrice: 1.0)], subtotal: 1, discount: 0, tax: 0, total: 1,
+                payments: const [(method: 'cash', amount: 1.0, reference: null)], change: 0, showOfflineNote: false),
+          );
+          mine.add(r.number);
+        }
+        expect(mine.first, endsWith('-000001'));
+        expect(mine.last, endsWith('-000050'));
+        numbers.addAll(mine);
+        await Future<void>.delayed(const Duration(milliseconds: 300)); // let the engine's background kick finish before the file goes
+      }
+      expect(numbers.length, 100);
+      expect(numbers.toSet().length, 100, reason: 'no number printed twice across the two tills');
+      expect(numbers.every((n) => RegExp(r'^R1[0-9A-Z]{2}-\d{6}$').hasMatch(n)), isTrue);
+      expect(numbers.every((n) => PosRepository.wireProvisional(n) != null), isTrue, reason: 'every one is valid for the production DTO regex');
     });
 
     test('the number travels to the server as OFF-<code>-<digits>, which an older backend validates; nothing invalid is ever sent', () {
@@ -402,8 +446,8 @@ void main() {
       await t.runAsync(() => sync.syncNow());
       final rec = (await t.runAsync(() => store.receiptByKey(key)))!;
       expect(rec.receipt!.receiptNumber, 'INV-000007');
-      expect(rec.receipt!.offlineRef, 'R1-000001');
-      expect(rec.receipt!.toPlainText(), contains('Original no. R1-000001'));
+      expect(rec.receipt!.offlineRef, 'R1$dc-000001');
+      expect(rec.receipt!.toPlainText(), contains('Original no. R1$dc-000001'));
     });
 
     testWidgets('searching by the new number falls back to the OFF- form; INV- and CN- are asked once', (t) async {
@@ -473,7 +517,7 @@ void main() {
             expect(line['unitPrice'], isNotNull, reason: 'the price the till charged — recorded by the old server as sold');
             expect(line['variantId'], isNotNull);
           }
-          expect(s.data['provisionalNumber'], matches(RegExp(r'^OFF-R1-00000[1-3]$')));
+          expect(s.data['provisionalNumber'], matches(RegExp('^OFF-R1$dc-00000[1-3]\$')));
           expect(s.headers!['Idempotency-Key'], isNotNull);
         }
         expect(posts.where((x) => x.path.contains('/batch')).length, lessThanOrEqualTo(caps == 'release two but no L1 features' || caps == 'older server' ? 0 : 0), reason: 'the batch route is never tried without the salesBatch capability');
