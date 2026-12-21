@@ -1,19 +1,36 @@
-import 'package:intl/intl.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:solvexo_pos/app/data/services/network_status_service.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
+import 'package:solvexo_pos/app/data/services/reachability_service.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// Slim, app-wide status strip — wired into `MyApp`'s `builder:` in
-/// main.dart so every screen gets it with one change. Reflects two things:
-/// no network (see NetworkStatusService's doc comment on what "online"
-/// means here) and/or sales still waiting in the local queue (see
-/// PendingSaleSyncService) — most other actions still just fail with their
-/// normal error message if attempted while offline; only sale creation is
-/// queued.
+enum SyncTone { calm, working, local, attention }
+
+/// What the status pill says, as a pure function of the facts (so it is tested without a widget). L1: a small, calm indicator —
+/// "All synced" (briefly, right after the last waiting sale went through) / "12 waiting" / "Offline – selling locally" — never a full-width
+/// alarm; a sale the server REFUSED is the only thing that turns it to "attention" (the Needs-attention flow).
+({String text, SyncTone tone, bool visible}) syncChipState({
+  required bool interfaceOnline,
+  required bool serverReachable,
+  required int pending,
+  required int failed,
+  required bool syncing,
+  required bool justSynced,
+}) {
+  String sales(int n) => '$n sale${n == 1 ? '' : 's'}';
+  if (failed > 0) return (text: '${sales(failed)} rejected — tap to review${pending > 0 ? ' · $pending waiting' : ''}', tone: SyncTone.attention, visible: true);
+  final local = !interfaceOnline || !serverReachable;
+  if (local) return (text: pending > 0 ? 'Offline – selling locally · $pending waiting' : 'Offline – selling locally', tone: SyncTone.local, visible: true);
+  if (pending > 0) return (text: syncing ? 'Syncing $pending…' : '$pending waiting', tone: SyncTone.working, visible: true);
+  if (justSynced) return (text: 'All synced', tone: SyncTone.calm, visible: true);
+  return (text: '', tone: SyncTone.calm, visible: false);
+}
+
+/// Slim, app-wide status pill — wired into `MyApp`'s `builder:` in main.dart so every screen gets it with one change. A Stack overlay (not a
+/// Column) so it never resizes or repositions `child`. Selling never depends on what it says.
 class NetworkStatusBanner extends StatelessWidget {
   final Widget child;
   const NetworkStatusBanner({super.key, required this.child});
@@ -22,58 +39,44 @@ class NetworkStatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!Get.isRegistered<NetworkStatusService>()) return child;
     final status = Get.find<NetworkStatusService>();
-    final syncService =
-        Get.isRegistered<PendingSaleSyncService>() ? Get.find<PendingSaleSyncService>() : null;
-    // A Stack overlay (not a Column) so the banner never resizes/repositions
-    // `child` — every screen underneath computes its own safe-area padding
-    // independently via MediaQuery, and stacking a sibling above it would
-    // double-pad the status-bar inset when the banner is visible.
+    final syncService = Get.isRegistered<PendingSaleSyncService>() ? Get.find<PendingSaleSyncService>() : null;
+    final reach = Get.isRegistered<ReachabilityService>() ? Get.find<ReachabilityService>() : null;
     return Stack(children: [
       child,
       Obx(() {
-        final offline = !status.isOnline.value;
-        final pending = syncService?.pendingCount.value ?? 0;
-        final failed = syncService?.failedCount.value ?? 0;
-        if (!offline && pending == 0 && failed == 0) return const SizedBox.shrink();
-
-        final last = syncService?.lastSuccessfulSync.value;
-        final lastText = last == null ? '' : ' · last sync ${DateFormat('HH:mm').format(last.toLocal())}';
-        String sales(int n) => '$n sale${n == 1 ? '' : 's'}';
-
+        final s = syncChipState(
+          interfaceOnline: status.isOnline.value,
+          serverReachable: reach?.isUp ?? true,
+          pending: syncService?.pendingCount.value ?? 0,
+          failed: syncService?.failedCount.value ?? 0,
+          syncing: syncService?.isSyncing.value ?? false,
+          justSynced: syncService?.justSynced.value ?? false,
+        );
+        if (!s.visible) return const SizedBox.shrink();
         final p = context.palette;
-        final String text;
-        final bool urgent; // danger fill; otherwise the warning fill (still syncing)
-        if (failed > 0) {
-          // A rejected sale is never hidden: it stays until a manager retries or discards it.
-          text = '${sales(failed)} rejected — tap to review${pending > 0 ? ' · ${sales(pending)} waiting' : ''}$lastText';
-          urgent = true;
-        } else if (offline && pending > 0) {
-          text = 'No internet — ${sales(pending)} saved on this device, will sync$lastText';
-          urgent = true;
-        } else if (offline) {
-          text = 'No internet connection$lastText';
-          urgent = true;
-        } else {
-          text = '${sales(pending)} syncing…$lastText';
-          urgent = false;
-        }
-        final tappable = (failed > 0 || pending > 0) && (AppPreferences.cachedToken ?? '').isNotEmpty;
-
+        final (bg, fg) = switch (s.tone) {
+          SyncTone.attention => (p.dangerSoft, p.dangerFg),
+          SyncTone.local => (p.warningSoft, p.warningFg),
+          SyncTone.working => (p.infoSoft, p.infoFg),
+          SyncTone.calm => (p.successSoft, p.successFg),
+        };
+        final tappable = s.tone == SyncTone.attention && (AppPreferences.cachedToken ?? '').isNotEmpty;
         return Positioned(
           top: 0, left: 0, right: 0,
           child: SafeArea(
             bottom: false,
-            child: GestureDetector(
-              onTap: tappable && Get.currentRoute != Routes.posNeedsAttention ? () => Get.toNamed(Routes.posNeedsAttention) : null,
-              child: Container(
-                width: double.infinity,
-                color: urgent ? p.danger : p.warning,
-                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: Space.s2),
-                child: Center(
-                  child: Text(
-                    text,
-                    textAlign: TextAlign.center,
-                    style: context.type.caption.copyWith(fontWeight: FontWeight.w600, color: urgent ? p.onDanger : p.onAccent),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: GestureDetector(
+                onTap: tappable && Get.currentRoute != Routes.posNeedsAttention ? () => Get.toNamed(Routes.posNeedsAttention) : null,
+                child: Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    key: const Key('syncStatusPill'),
+                    margin: const EdgeInsets.only(top: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 3, horizontal: Space.s3),
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: Border.all(color: fg.withValues(alpha: 0.25))),
+                    child: Text(s.text, style: context.type.caption.copyWith(fontWeight: FontWeight.w600, color: fg)),
                   ),
                 ),
               ),

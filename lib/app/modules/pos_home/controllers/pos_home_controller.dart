@@ -1,4 +1,6 @@
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
+import 'package:solvexo_pos/app/data/services/online_gate.dart';
+import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:solvexo_pos/utils/receipt_logo.dart';
 import 'package:solvexo_pos/utils/receipt_data.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
@@ -125,7 +127,9 @@ class CartItem {
 }
 
 // ── How the last Charge ended (read by the sale-success view) ────────────────
-enum SaleOutcome { completed, queuedOffline }
+/// [recorded] (L1): the sale is safely on this device and its receipt is out; the server learns of it in the background. To the cashier it is
+/// a completed sale — whether the server is fast, slow or down.
+enum SaleOutcome { completed, queuedOffline, recorded }
 
 // ── Payment methods accepted by the backend ───────────────────────────────────
 class PosPaymentMethod {
@@ -202,6 +206,13 @@ class PosHomeController extends GetxController {
   final CategoryRepository _categoryRepo;
   final CartSnapshotStore _cartStore;
   final CatalogCacheStore _catalogCache;
+
+  /// L1: the till's own catalogue, kept current in the background ([CatalogSyncService]). Null in tests that don't wire it.
+  CatalogSyncService? get _catalogSync => Get.isRegistered<CatalogSyncService>() ? Get.find<CatalogSyncService>() : null;
+  bool _usingLocalCatalog = false;
+  List<PosProductModel> _localAll = [];
+  Worker? _catalogRevision;
+
   final SettingsCacheStore _settingsCache;
   final PosPaymentsRepository _payRepo;
   final PendingQrStore _pendingQr;
@@ -707,6 +718,8 @@ class PosHomeController extends GetxController {
       _loadProducts();
       _loadSettings();
       unawaited(_loadPricing());
+      final cs = _catalogSync;
+      if (cs != null) _catalogRevision = ever<int>(cs.revision, (_) => unawaited(_loadLocalCatalog())); // a background pass changed something: refresh the grid from the device
       // After the context: the store's own categories are only returned when the store id is sent.
       unawaited(_loadCategoryNames());
     });
@@ -732,6 +745,7 @@ class PosHomeController extends GetxController {
 
   @override
   void onClose() {
+    _catalogRevision?.dispose();
     _debounce?.cancel();
     _lots.dispose();
     _hidScanDetector.stop();
@@ -837,11 +851,44 @@ class PosHomeController extends GetxController {
   // ── Products ──────────────────────────────────────────────────────────────
   static const _productPageSize = 40;
 
+  /// L1: sells from the device's own catalogue once its first full pass is in (no server call at all); a background pass keeps it current and
+  /// [CatalogSyncService.revision] reloads it. Before that (first run) the old paged server load still fills the grid, and the same background
+  /// pass builds the local copy for next time.
+  Future<bool> _loadLocalCatalog() async {
+    final cs = _catalogSync;
+    if (cs == null || storeId.value.isEmpty) return false;
+    try {
+      if (!await cs.isReady(storeId.value)) {
+        unawaited(cs.sync());
+        return false;
+      }
+      _localAll = await cs.loadAll(storeId.value);
+      _usingLocalCatalog = true;
+      _hasMoreProducts = false;
+      final q = searchText.value.trim();
+      allProducts.assignAll(q.isEmpty ? _localAll : _filterLocal(q));
+      catalogUpdatedAt.value = cs.lastSyncedAt.value;
+      final at = cs.lastSyncedAt.value;
+      catalogFromCache.value = at == null || DateTime.now().difference(at) > const Duration(minutes: 30); // only SAY it is old when it really is
+      unawaited(cs.sync());
+      return true;
+    } catch (e) {
+      debugPrint('local catalog: $e');
+      return false;
+    }
+  }
+
+  List<PosProductModel> _filterLocal(String q) {
+    final n = q.toLowerCase();
+    return _localAll.where((p) => p.name.toLowerCase().contains(n) || p.variants.any((v) => v.sku.toLowerCase().contains(n) || (v.barcode ?? '').contains(q))).toList();
+  }
+
   Future<void> _loadProducts() async {
     if (storeId.value.isEmpty) return;
     isLoadingProducts.value = true;
     _productPage = 1;
     try {
+      if (await _loadLocalCatalog()) return;
       final result = await _posRepo.getProducts(
         storeId.value,
         page: _productPage,
@@ -959,6 +1006,10 @@ class PosHomeController extends GetxController {
     }
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       if (storeId.value.isEmpty) return;
+      if (_usingLocalCatalog) {
+        allProducts.assignAll(_filterLocal(v.trim())); // on-device search: instant, works with no connection
+        return;
+      }
       final results = await _posRepo.searchProducts(
         storeId: storeId.value,
         q: v.trim(),
@@ -1226,6 +1277,159 @@ class PosHomeController extends GetxController {
   }
 
   // ── Charge (complete sale) ────────────────────────────────────────────────
+  // ── L1: local-first Charge ────────────────────────────────────────────────
+
+  /// Local-first checkout on/off. On in the app; the legacy "ask the server first" path stays for the sales that genuinely need it (see
+  /// [_chargesLocally]) and is what tests of that path switch to.
+  static bool localFirstCheckout = true;
+
+  /// How long the last local Charge took, from the tap to the receipt being on screen (ms) — measured, asserted by the performance test.
+  int? lastChargeMs;
+
+  /// A sale is recorded on the device FIRST unless a tender in it needs the server to say yes right now: a Raast QR (the customer pays on a QR
+  /// screen), store credit, loyalty points, or a coupon on a backend too old to re-check it at sync. Those take the live path, behind a fast-fail
+  /// reachability check (never a hang).
+  bool get _chargesLocally {
+    if (!localFirstCheckout || !Get.isRegistered<PendingSaleSyncService>()) return false;
+    if (hasQrLine) return false;
+    if (redeemPointsEffective > 0) return false;
+    if (paymentEntries.any((e) => e.method == PosPaymentMethod.storeCredit)) return false;
+    if (appliedCoupon.value != null && ServerCapabilities.olderServer) return false;
+    return true;
+  }
+
+  bool get _hasOnlineOnlyTender => hasQrLine || redeemPointsEffective > 0 || paymentEntries.any((e) => e.method == PosPaymentMethod.storeCredit) || (appliedCoupon.value != null && ServerCapabilities.olderServer);
+
+  /// Write-ahead: the complete sale (lines, prices, tax, tenders, customer, approvals, idempotency key, clientCreatedAt, settingsVersion,
+  /// session) and its receipt go to the encrypted local queue in ONE transaction; then the receipt is on screen and printing. Nothing here
+  /// waits for the network — the sync engine takes it from there. The server stays authoritative: if it prices the sale differently it records
+  /// the difference and the customer is never charged again.
+  Future<void> _chargeLocally(({List<Map<String, dynamic>>? payments, double? amountTendered, String? reference, String method}) pay) async {
+    final watch = Stopwatch()..start();
+    final chargeTotal = total;
+    final key = _pendingKey!;
+    final madeAt = _pendingAt ?? DateTime.now();
+    final items = _buildItems();
+    final hasCustom = cartItems.any((c) => c.isCustom);
+    final needsToken = _rawDiscountInput > 0 || hasCustom;
+    final employeeToken = needsToken ? (_approverToken ?? await AppPreferences.getPosEmployeeToken()) : null;
+    final cashier = await AppPreferences.getPosEmployeeName();
+    final name = customerController.text.trim().isEmpty ? 'Walk-in' : customerController.text.trim();
+    final coupon = appliedCoupon.value?.code;
+    final payload = _posRepo.localFirstPayload(
+      storeId: storeId.value,
+      sessionId: sessionId.value,
+      registerId: registerId.value,
+      employeeId: employeeId.value,
+      items: items,
+      discountType: coupon == null ? (isPercentDiscount.value ? 'percent' : 'amount') : null,
+      discountValue: coupon == null ? _rawDiscountInput : null,
+      clientTotal: chargeTotal,
+      settingsVersion: settings.value?.settingsVersion,
+      clientCreatedAt: madeAt,
+      idempotencyKey: key,
+      paymentMethod: pay.method,
+      payments: pay.payments,
+      amountTendered: pay.amountTendered,
+      paymentReference: pay.reference,
+      customerName: name,
+      customerId: selectedCustomer.value?.id,
+      notes: _buildNotes(),
+      couponCode: coupon,
+      priceBookId: priceBook.value?.id,
+    );
+    // units this sale takes off the shelf (tracked stock only; custom lines never touch stock)
+    final taken = <String, int>{};
+    for (final c in cartItems) {
+      final v = c.variant;
+      if (c.isCustom || v == null || v.unlimitedStock) continue;
+      taken[v.variantId] = (taken[v.variantId] ?? 0) + c.quantity.value;
+    }
+    // everything the receipt needs, captured NOW (the cart is cleared right after the write)
+    final receiptInputs = _captureReceiptInputs(pay, chargeTotal, cashier: cashier, madeAt: madeAt, key: key);
+    final res = await _posRepo.recordSaleLocally(
+      payload: payload,
+      employeeToken: employeeToken,
+      stockTaken: taken,
+      buildReceipt: (number) => receiptInputs(number),
+    );
+    // a crash after the write but before the screen moved on: the same key came back → show the receipt that was already saved
+    ReceiptData? receipt;
+    if (res.created) {
+      receipt = receiptInputs(res.number);
+    } else if (Get.isRegistered<PendingSaleSyncService>()) {
+      receipt = (await Get.find<PendingSaleSyncService>().offlineReceiptFor(key))?.receipt;
+    }
+    final paidCash = _paidWithCash(pay);
+    final soldProductIds = {for (final c in cartItems) if (!c.isCustom) c.product.productId};
+    clearSale();
+    Get.back(); // close cart sheet
+    lastReceipt.value = receipt;
+    lastOutcome.value = SaleOutcome.recorded;
+    unawaited(_afterLocalSale(soldProductIds));
+    _afterSalePrint(receipt, hadCash: paidCash);
+    lastChargeMs = watch.elapsedMilliseconds;
+    CustomAppSnackbar.success('Sale completed!');
+  }
+
+  /// After a local sale: the shelf counts on the grid follow at once (from the device's own record), never from a server call.
+  Future<void> _afterLocalSale(Set<String> productIds) async {
+    try {
+      final cs = _catalogSync;
+      if (cs == null || productIds.isEmpty || !_usingLocalCatalog) return;
+      final fresh = await cs.loadByProductIds(storeId.value, productIds);
+      for (final p in fresh) {
+        final i = allProducts.indexWhere((x) => x.productId == p.productId);
+        if (i >= 0) allProducts[i] = p;
+        final j = _localAll.indexWhere((x) => x.productId == p.productId);
+        if (j >= 0) _localAll[j] = p;
+      }
+    } catch (e) {
+      debugPrint('local stock refresh: $e');
+    }
+  }
+
+  /// Snapshot of the receipt's inputs, so the receipt can be built later (inside the write transaction) without reading the live cart.
+  ReceiptData Function(String number) _captureReceiptInputs(({List<Map<String, dynamic>>? payments, double? amountTendered, String? reference, String method}) pay, double chargeTotal,
+      {required String? cashier, required DateTime madeAt, required String key}) {
+    final entries = paymentEntries;
+    final check = PosPaymentCheck.evaluate(chargeTotal, entries, exponent: Money.exponent);
+    final cashEntries = entries.where((e) => e.method == PosPaymentMethod.cash).toList();
+    final tenders = <({String method, double amount, String? reference})>[];
+    var remaining = chargeTotal;
+    for (final e in entries.where((e) => e.method != PosPaymentMethod.cash)) {
+      tenders.add((method: e.method, amount: e.amount, reference: null));
+      remaining -= e.amount;
+    }
+    if (cashEntries.isNotEmpty) tenders.add((method: PosPaymentMethod.cash, amount: remaining < 0 ? 0 : remaining, reference: null));
+    final lines = [for (final c in cartItems) (name: c.displayName, qty: c.quantity.value, unitPrice: c.unitPrice)];
+    final cashTendered = cashEntries.isEmpty ? null : cashEntries.fold<double>(0, (a, e) => a + e.amount);
+    final cfg = settings.value;
+    final sub = subtotal, disc = discountValue, taxV = taxValue, taxLbl = taxLabel, fiscal = fiscalOn.value, cust = customerController.text, change = check.change;
+    return (number) => ReceiptData.forOfflineSale(
+          fiscalPending: fiscal, // G5.5
+          provisionalNumber: number,
+          madeAt: madeAt,
+          settings: cfg,
+          currency: Money.currency,
+          exponent: Money.exponent,
+          items: lines,
+          subtotal: sub,
+          discount: disc,
+          taxLabel: taxV > 0 ? 'Tax ($taxLbl)' : null,
+          tax: taxV,
+          total: chargeTotal,
+          payments: tenders,
+          cashTendered: cashTendered,
+          change: change,
+          cashier: cashier,
+          customer: cust,
+          clientKey: key, // G4.9: the QR resolves to "syncing" until this sale reaches the server, then to its receipt
+        );
+  }
+
+  String _onlineTenderName() => hasQrLine ? 'Raast QR' : (redeemPointsEffective > 0 ? 'Paying with points' : (paymentEntries.any((e) => e.method == PosPaymentMethod.storeCredit) ? 'Store credit' : 'This coupon'));
+
   Future<void> completeSale() async {
     if (isChargingOrHolding.value) return; // double-submit protection: a second Charge while one is in flight does nothing
     lastOutcome.value = null;
@@ -1261,7 +1465,19 @@ class PosHomeController extends GetxController {
       // after a crash/restart, so the same intent can never become two sales.
       _pendingKey ??= IdempotencyIntentStore.newKey();
       _pendingAt ??= DateTime.now();
-      await persistNow();
+      await persistNow(); // the in-flight key is on disk before anything else: after a crash the same Charge reuses it (never a second sale)
+
+      if (_chargesLocally) {
+        await _chargeLocally(pay);
+        return;
+      }
+      // Online-only tenders (Raast QR, store credit, loyalty points): answer within ~1.5 s or say so — never hang.
+      if (_hasOnlineOnlyTender && !await OnlineGate.available()) {
+        CustomAppSnackbar.warning(OnlineRequiredException(_onlineTenderName()).message);
+        _pendingKey = null;
+        _pendingAt = null;
+        return;
+      }
 
       // Price it on the server first (when reachable) and charge THAT total with the settingsVersion it used.
       var chargeTotal = total;
@@ -1664,12 +1880,14 @@ class PosHomeController extends GetxController {
     if (!_online) return 'Coupons need a connection to check — try again when online, or charge without it';
     isApplyingCoupon.value = true;
     try {
-      final q = await _posRepo.quoteSale(storeId: storeId.value, items: _buildItems(), settingsVersion: settings.value?.settingsVersion, couponCode: c, priceBookId: priceBook.value?.id, customerId: selectedCustomer.value?.id);
+      final q = await OnlineGate.run('A coupon check', () => _posRepo.quoteSale(storeId: storeId.value, items: _buildItems(), settingsVersion: settings.value?.settingsVersion, couponCode: c, priceBookId: priceBook.value?.id, customerId: selectedCustomer.value?.id));
       if (q.quote?.coupon != null) {
         appliedCoupon.value = q.quote!.coupon;
         return null;
       }
       return q.message ?? 'That coupon could not be checked — try again';
+    } on OnlineRequiredException catch (e) {
+      return e.message; // answered within ~1.5 s: the server is not reachable — say so, never hang
     } finally {
       isApplyingCoupon.value = false;
     }
@@ -1735,7 +1953,7 @@ class PosHomeController extends GetxController {
     final watch = Stopwatch()..start();
     final code = barcode.trim();
     // 1) the catalogue already on this device: no network, so the line is added (and the feedback given) at once
-    for (final p in allProducts) {
+    for (final p in (_usingLocalCatalog ? _localAll : allProducts)) {
       final v = p.variants.firstWhereOrNull((v) => (v.barcode ?? '') == code);
       if (v != null && p.inStock) {
         addToCart(p, v);

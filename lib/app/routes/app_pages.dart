@@ -4,6 +4,7 @@ import 'package:solvexo_pos/app/modules/pos_reports/views/report_view.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/views/reports_hub_view.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/views/time_zone_view.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/views/day_orders_view.dart';
+import 'package:solvexo_pos/app/modules/pos_reports/views/price_differences_view.dart';
 import 'package:solvexo_pos/app/modules/pos_admin/views/roles_view.dart';
 import 'package:solvexo_pos/app/modules/pos_admin/views/settings_hub_views.dart';
 import 'package:solvexo_pos/app/modules/pos_stock_ops/views/expiry_view.dart';
@@ -362,6 +363,7 @@ class AppPages {
       middlewares: [PosAccessMiddleware()],
     ),
     GetPage(name: Routes.posStoreTimeZone, page: () => const TimeZoneView(), middlewares: [PosAccessMiddleware()]),
+    GetPage(name: Routes.posPriceDifferences, page: () => const PriceDifferencesView(), middlewares: [PosAccessMiddleware()]),
     GetPage(name: Routes.posDayOrders, page: () => DayOrdersView(date: (Get.arguments as Map)['date'] as String), middlewares: [PosAccessMiddleware()]),
     // G4.2: managers read, the owner edits (the server decides)
     GetPage(name: Routes.posRoles, page: () => const RolesView(), middlewares: [PosAccessMiddleware()]),

@@ -175,7 +175,7 @@ class _StatusHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${c.items.where((r) => r.isPending).length} waiting · ${c.items.where((r) => r.isFailed).length} rejected',
+                    '${c.waitingCount} waiting · ${c.rejectedCount} rejected', // counts come from the queue (the list below only holds the oldest waiting rows)
                     style: t.subtitle.copyWith(color: p.textPrimary),
                   ),
                   const SizedBox(height: 2),

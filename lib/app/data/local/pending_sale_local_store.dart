@@ -134,9 +134,10 @@ class PendingSaleLocalStore {
 
   static const _dbName = 'pos_pending_sales.db';
   static const _table = 'pending_sales';
-  static const _version = 4;
+  static const _version = 5;
   static const _seqTable = 'offline_receipt_seq';
   static const _receiptTable = 'offline_receipts';
+  static const _stockTable = 'local_stock_delta';
 
   final String? dbPath;
   Database? _db;
@@ -151,6 +152,7 @@ class PendingSaleLocalStore {
       onCreate: (db, version) async {
         await db.execute(_createSql);
         await _createReceiptTables(db);
+        await _createStockTable(db);
       },
       onUpgrade: (db, from, to) async {
         if (from < 4) {
@@ -159,6 +161,13 @@ class PendingSaleLocalStore {
           final cols = await db.rawQuery('PRAGMA table_info($_table)');
           if (!cols.any((c) => c['name'] == 'provisionalNumber')) await db.execute('ALTER TABLE $_table ADD COLUMN provisionalNumber TEXT');
           await _createReceiptTables(db);
+        }
+        if (from < 5) {
+          // v5 (L1): units a not-yet-synced local-first sale took off the shelf (stock = server stock − these) and the price difference the
+          // server recorded when the sale synced
+          await _createStockTable(db);
+          final rc = await db.rawQuery('PRAGMA table_info($_receiptTable)');
+          if (!rc.any((c) => c['name'] == 'priceDiffMinor')) await db.execute('ALTER TABLE $_receiptTable ADD COLUMN priceDiffMinor INTEGER');
         }
         if (from < 3 && from >= 2) {
           await db.execute('ALTER TABLE $_table ADD COLUMN enc INTEGER NOT NULL DEFAULT 0');
@@ -194,6 +203,11 @@ class PendingSaleLocalStore {
     return db;
   }
 
+  static Future<void> _createStockTable(Database db) async {
+    await db.execute('CREATE TABLE IF NOT EXISTS $_stockTable (saleKey TEXT NOT NULL, storeId TEXT NOT NULL, variantId TEXT NOT NULL, qty INTEGER NOT NULL, settledAt TEXT, PRIMARY KEY (saleKey, variantId))');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_local_stock_store ON $_stockTable (storeId, variantId)');
+  }
+
   static Future<void> _createReceiptTables(Database db) async {
     await db.execute('CREATE TABLE IF NOT EXISTS $_seqTable (device TEXT PRIMARY KEY, last INTEGER NOT NULL)');
     await db.execute('''
@@ -204,7 +218,8 @@ class PendingSaleLocalStore {
         realNumber TEXT,
         saleId TEXT,
         createdAt TEXT NOT NULL,
-        syncedAt TEXT
+        syncedAt TEXT,
+        priceDiffMinor INTEGER
       )
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_offline_receipts_real ON $_receiptTable (realNumber)');
@@ -306,40 +321,141 @@ class PendingSaleLocalStore {
     final db = await _open();
     final encToken = await _enc(employeeToken);
     final short = deviceShortOf(deviceShort);
-    return db.transaction<String?>((txn) async {
-      final existing = await txn.query(_table, columns: ['provisionalNumber'], where: 'id = ?', whereArgs: [id], limit: 1);
-      if (existing.isNotEmpty) return existing.first['provisionalNumber'] as String?;
-      final known = await txn.query(_receiptTable, columns: ['provisional'], where: 'key = ?', whereArgs: [id], limit: 1);
-      String number;
-      if (known.isNotEmpty) {
-        number = known.first['provisional'] as String; // row was removed (synced) and the same key came back: same number
-      } else {
-        await txn.rawInsert('INSERT OR IGNORE INTO $_seqTable (device, last) VALUES (?, 0)', [short]);
-        await txn.rawUpdate('UPDATE $_seqTable SET last = last + 1 WHERE device = ?', [short]);
-        final seq = Sqflite.firstIntValue(await txn.rawQuery('SELECT last FROM $_seqTable WHERE device = ?', [short])) ?? 1;
-        number = 'OFF-$short-${seq.toString().padLeft(4, '0')}';
-        await txn.insert(_receiptTable, {'key': id, 'provisional': number, 'createdAt': DateTime.now().toIso8601String()});
+    return db.transaction<String?>((txn) => _enqueueIn(txn, id, payload, encToken: encToken, short: short));
+  }
+
+  /// The body of [enqueue], inside the caller's transaction. Returns the (possibly already existing) provisional number.
+  Future<String?> _enqueueIn(DatabaseExecutor txn, String id, Map<String, dynamic> payload, {required String? encToken, required String short}) async {
+    final existing = await txn.query(_table, columns: ['provisionalNumber'], where: 'id = ?', whereArgs: [id], limit: 1);
+    if (existing.isNotEmpty) return existing.first['provisionalNumber'] as String?;
+    final known = await txn.query(_receiptTable, columns: ['provisional'], where: 'key = ?', whereArgs: [id], limit: 1);
+    String number;
+    if (known.isNotEmpty) {
+      number = known.first['provisional'] as String; // row was removed (synced) and the same key came back: same number
+    } else {
+      await txn.rawInsert('INSERT OR IGNORE INTO $_seqTable (device, last) VALUES (?, 0)', [short]);
+      await txn.rawUpdate('UPDATE $_seqTable SET last = last + 1 WHERE device = ?', [short]);
+      final seq = Sqflite.firstIntValue(await txn.rawQuery('SELECT last FROM $_seqTable WHERE device = ?', [short])) ?? 1;
+      number = 'OFF-$short-${seq.toString().padLeft(4, '0')}';
+      await txn.insert(_receiptTable, {'key': id, 'provisional': number, 'createdAt': DateTime.now().toIso8601String()});
+    }
+    final encPayload = await _cipher.encrypt(jsonEncode(payload)); // (the provisional OFF- number is deliberately NOT part of what is sent to the server — see offline_receipt_number_test)
+    await txn.insert(
+      _table,
+      {
+        'id': id,
+        'payload': encPayload,
+        'status': 'pending',
+        'errorMessage': null,
+        'createdAt': DateTime.now().toIso8601String(),
+        'storeId': payload['storeId'],
+        'sessionId': payload['sessionId'],
+        'employeeToken': encToken,
+        'attempts': 0,
+        'enc': _encCurrent,
+        'provisionalNumber': number,
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+    return number;
+  }
+
+  /// L1 write-ahead: the COMPLETE sale — queue row, the receipt exactly as it will print, and the units it took off the shelf — in ONE
+  /// transaction. Either all three exist or none does (a kill at any instant leaves no half-written sale and never skips a receipt number:
+  /// the per-device sequence is part of the same transaction). [buildReceipt] gets the number the sale was just given and must be synchronous
+  /// work only. If the key already exists nothing new is written and the existing number is returned (`created: false`).
+  Future<({String number, bool created})> enqueueLocalSale(
+    String id,
+    Map<String, dynamic> payload, {
+    String? employeeToken,
+    String? deviceShort,
+    required ReceiptData Function(String number) buildReceipt,
+    Map<String, int> stockTaken = const {},
+  }) async {
+    final db = await _open();
+    final encToken = await _enc(employeeToken);
+    final short = deviceShortOf(deviceShort);
+    return db.transaction((txn) async {
+      final existed = (await txn.query(_table, columns: ['id'], where: 'id = ?', whereArgs: [id], limit: 1)).isNotEmpty;
+      final number = (await _enqueueIn(txn, id, payload, encToken: encToken, short: short))!;
+      if (existed) return (number: number, created: false);
+      final receipt = buildReceipt(number);
+      await txn.update(_receiptTable, {'snapshot': await _cipher.encrypt(jsonEncode(receipt.toJson()))}, where: 'key = ?', whereArgs: [id]);
+      final storeId = payload['storeId'] as String? ?? '';
+      for (final e in stockTaken.entries) {
+        if (e.value <= 0) continue;
+        await txn.insert(_stockTable, {'saleKey': id, 'storeId': storeId, 'variantId': e.key, 'qty': e.value}, conflictAlgorithm: ConflictAlgorithm.replace);
       }
-      final encPayload = await _cipher.encrypt(jsonEncode(payload)); // (the provisional OFF- number is deliberately NOT part of what is sent to the server — see offline_receipt_number_test)
-      await txn.insert(
-        _table,
-        {
-          'id': id,
-          'payload': encPayload,
-          'status': 'pending',
-          'errorMessage': null,
-          'createdAt': DateTime.now().toIso8601String(),
-          'storeId': payload['storeId'],
-          'sessionId': payload['sessionId'],
-          'employeeToken': encToken,
-          'attempts': 0,
-          'enc': _encCurrent,
-          'provisionalNumber': number,
-        },
-        conflictAlgorithm: ConflictAlgorithm.ignore,
-      );
-      return number;
+      return (number: number, created: true);
     });
+  }
+
+  /// Units still owed to the server's stock by unsynced local sales, per variant (the till shows server stock − this).
+  Future<Map<String, int>> pendingStockTaken(String storeId) async {
+    final db = await _open();
+    final rows = await db.rawQuery('SELECT variantId, SUM(qty) AS q FROM $_stockTable WHERE storeId = ? GROUP BY variantId', [storeId]);
+    return {for (final r in rows) r['variantId'] as String: (r['q'] as num).toInt()};
+  }
+
+  /// Drops the stock deductions of sales that reached the server before [catalogPassStartedAt] — a catalogue pass that began later already
+  /// carries them. [maxAge] is the safety net for a till that never gets a catalogue delta (older backend).
+  Future<void> purgeSettledStock({required DateTime catalogPassStartedAt, Duration maxAge = const Duration(minutes: 15)}) async {
+    final db = await _open();
+    await db.delete(_stockTable, where: 'settledAt IS NOT NULL AND (settledAt < ? OR settledAt < ?)', whereArgs: [catalogPassStartedAt.toIso8601String(), DateTime.now().subtract(maxAge).toIso8601String()]);
+  }
+
+  /// The oldest due rows, FIFO per session: a pending row whose retry time is still in the future holds back the LATER rows of its own
+  /// session (other sessions go on). Decrypts only the rows it returns — never the whole queue.
+  Future<List<PendingSaleRecord>> dueBatch({required DateTime now, String? storeId, int limit = 25}) async {
+    final db = await _open();
+    final n = now.toIso8601String();
+    final rows = await db.rawQuery('''
+      SELECT a.* FROM $_table a
+      WHERE a.status = 'pending' ${storeId == null ? '' : 'AND a.storeId = ?'}
+        AND (a.nextAttemptAt IS NULL OR a.nextAttemptAt <= ?)
+        AND NOT EXISTS (
+          SELECT 1 FROM $_table b
+          WHERE b.sessionId = a.sessionId AND b.status = 'pending' AND b.nextAttemptAt > ?
+            AND (b.createdAt < a.createdAt OR (b.createdAt = a.createdAt AND b.rowid < a.rowid)))
+      ORDER BY a.createdAt ASC, a.rowid ASC LIMIT ?
+    ''', [if (storeId != null) storeId, n, n, limit]);
+    final out = <PendingSaleRecord>[];
+    for (final r in rows) {
+      out.add(await _decode(r));
+      await Future<void>.delayed(Duration.zero); // one row per turn of the event loop: decrypting a batch never holds a frame
+    }
+    return out;
+  }
+
+  /// Rows a person must look at (failed / discarding) plus the [pendingLimit] oldest waiting ones — what the Needs-attention list shows.
+  Future<List<PendingSaleRecord>> attentionRows({int pendingLimit = 50}) async {
+    final db = await _open();
+    final rows = await db.rawQuery(
+      "SELECT * FROM $_table WHERE status != 'pending' OR id IN (SELECT id FROM $_table WHERE status = 'pending' ORDER BY createdAt ASC, rowid ASC LIMIT ?) ORDER BY createdAt ASC, rowid ASC",
+      [pendingLimit],
+    );
+    return [for (final r in rows) await _decode(r)];
+  }
+
+  /// Rows a manager decided to discard that still have to be recorded on the server (a handful at most) — never the whole queue.
+  Future<List<PendingSaleRecord>> discardingRows() async {
+    final db = await _open();
+    final rows = await db.query(_table, where: "status = 'discarding'", orderBy: 'createdAt ASC, rowid ASC');
+    return [for (final r in rows) await _decode(r)];
+  }
+
+  /// When the oldest still-waiting sale was queued (null = nothing waiting) — the offline-window warning reads it.
+  Future<DateTime?> oldestPendingAt() async {
+    final db = await _open();
+    final r = await db.rawQuery("SELECT MIN(createdAt) AS m FROM $_table WHERE status = 'pending'");
+    final v = r.isEmpty ? null : r.first['m'] as String?;
+    return v == null ? null : DateTime.tryParse(v);
+  }
+
+  /// The server recorded a price difference for this sale when it synced: keep the amount beside the receipt number.
+  Future<void> notePriceDifference(String key, int differenceMinor) async {
+    final db = await _open();
+    await db.update(_receiptTable, {'priceDiffMinor': differenceMinor}, where: 'key = ?', whereArgs: [key]);
   }
 
   /// Keeps the receipt exactly as the till showed it (encrypted: it carries customer name and amounts), so it can be
@@ -460,7 +576,12 @@ class PendingSaleLocalStore {
 
   Future<void> remove(String id) async {
     final db = await _open();
-    await db.delete(_table, where: 'id = ?', whereArgs: [id]);
+    await db.transaction((txn) async {
+      await txn.delete(_table, where: 'id = ?', whereArgs: [id]);
+      // the server's stock now includes this sale, but the till's copy of the catalogue may not yet: the units stay deducted until a catalogue
+      // pass that STARTED after this moment has been applied ([purgeSettledStock]), so the shelf count never jumps back up
+      await txn.update(_stockTable, {'settledAt': DateTime.now().toIso8601String()}, where: 'saleKey = ?', whereArgs: [id]);
+    });
   }
 
   Future<void> close() async {

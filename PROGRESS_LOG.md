@@ -55,3 +55,7 @@
 - docs/pos-blueprint/PARITY_PLAN.md: audit of 15 capabilities (Done/Partial/Missing with file evidence), per-phase design (L1–L12), backend routes/tiers, migrations, risks, estimates, approvals needed, TO ADD LATER list, 5 open questions.
 - Key findings: checkout still waits on a quote call (queue is only the fallback); `promotions` module is paid ad placement, automatic discounts live in `discounts/`; no pickup/local-delivery on orders; no l10n/Urdu font; gift-card routes are not POS-authenticated; scale prefixes 21–23 collide with the in-store barcode range 20–29.
 - No code, no API, no database touched. No package added.
+
+## Parity programme — Phase L1 local-first checkout (status: built, awaiting owner approval)
+- Charge writes the whole sale + receipt + stock to the encrypted queue in one transaction, then prints; no quote call. Batched background sync (`POST /pos/sales/batch`), reachability breaker, device catalogue delta sync, online-only tender fast-fail, calm status pill, "Price differences" report (backend + app).
+- Tests: Flutter full suite 2335 pass; backend `src/pos` all pass; `npm run build` OK. Perf numbers are host-machine only. No screenshots / integration_test run. See docs/pos-blueprint/L1_SUMMARY.md and L1_ADMIN_API.md.

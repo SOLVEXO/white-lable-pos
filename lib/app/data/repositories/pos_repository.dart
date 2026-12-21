@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:solvexo_pos/app/printing/labels/label_size.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_connectors_models.dart';
+import 'package:solvexo_pos/app/data/models/pos/catalog_delta_model.dart';
+import 'package:solvexo_pos/utils/receipt_data.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart' show CapabilityProbe;
 import 'package:solvexo_pos/app/data/models/common_models/store_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_audit_log_model.dart';
@@ -41,6 +43,9 @@ import 'package:solvexo_pos/app/data/repositories/sale_payload_minor.dart';
 import 'package:solvexo_pos/utils/money_json.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide Response, FormData, MultipartFile;
+
+/// L1: the answer for one sale of a batch (see [PosRepository.submitRawSalesBatch]).
+typedef RawSaleOutcome = ({bool success, bool retryable, String? message, String? code, int? priceDifferenceMinor});
 
 typedef PagedResult<T> = ({List<T> items, int total, int totalPages, bool hasMore});
 
@@ -1003,6 +1008,167 @@ class PosRepository {
     }
   }
 
+  // ── L1: local-first selling ───────────────────────────────────────────────
+
+  /// Builds the wire payload of a local-first sale: exactly what [createSale] would send, plus `offline: true` + `localFirst: true` so the
+  /// server accepts the sold price (recording any difference) and re-validates a coupon at sync. Pure — no I/O.
+  Map<String, dynamic> localFirstPayload({
+    required String storeId,
+    required String sessionId,
+    required String registerId,
+    required String employeeId,
+    required List<Map<String, dynamic>> items,
+    String? discountType,
+    double? discountValue,
+    required double clientTotal,
+    int? settingsVersion,
+    required DateTime clientCreatedAt,
+    required String idempotencyKey,
+    required String paymentMethod,
+    List<Map<String, dynamic>>? payments,
+    double? amountTendered,
+    String? paymentReference,
+    String customerName = 'Walk-in',
+    String? customerId,
+    String? notes,
+    String? couponCode,
+    String? priceBookId,
+  }) {
+    final payload = <String, dynamic>{
+      'storeId': storeId,
+      'sessionId': sessionId,
+      'registerId': registerId,
+      'employeeId': employeeId,
+      'items': [for (final i in items) {...i}..remove('sellExpired')], // an offline / local-first sale never sends sellExpired
+      if (discountType != null && (discountValue ?? 0) > 0) ...{'discountType': discountType, 'discountValue': discountValue},
+      if (couponCode != null && couponCode.trim().isNotEmpty) 'couponCode': couponCode.trim(),
+      'clientTotal': clientTotal,
+      if (settingsVersion != null) 'settingsVersion': settingsVersion,
+      'clientCreatedAt': clientCreatedAt.toUtc().toIso8601String(),
+      'paymentMethod': paymentMethod,
+      if (payments != null && payments.isNotEmpty) 'payments': payments,
+      if (amountTendered != null) 'amountTendered': amountTendered,
+      if (paymentReference != null && paymentReference.isNotEmpty) 'paymentReference': paymentReference,
+      'customerName': customerName,
+      if (customerId != null) 'customerId': customerId,
+      'priceBookId': ?priceBookId,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      'status': 'completed',
+      'idempotencyKey': idempotencyKey,
+    };
+    return {...withMinorTwins(payload), 'offline': true, 'localFirst': true};
+  }
+
+  /// L1 write-ahead: persists the COMPLETE sale + its receipt + its stock effect in one device transaction (see
+  /// [PendingSaleLocalStore.enqueueLocalSale]) and returns at once. No network call anywhere on this path.
+  Future<({String number, bool created})> recordSaleLocally({
+    required Map<String, dynamic> payload,
+    required ReceiptData Function(String number) buildReceipt,
+    Map<String, int> stockTaken = const {},
+    String? employeeToken,
+  }) {
+    return Get.find<PendingSaleSyncService>().enqueueLocalSale(payload, buildReceipt: buildReceipt, stockTaken: stockTaken, employeeToken: employeeToken);
+  }
+
+  /// POST sales/batch (capability `salesBatch`): up to 25 queued sales, oldest first, each answered on its own. `unsupported` = the backend has no such
+  /// route (older backend) → the caller falls back to one-by-one [submitRawSale]. A transport-level failure answers the WHOLE batch the same way
+  /// ([connectivityError] / [retryable]), exactly as a failed single send would.
+  Future<({bool unsupported, bool connectivityError, bool retryable, String? message, List<RawSaleOutcome> results})> submitRawSalesBatch(
+    List<({String key, Map<String, dynamic> payload, String? employeeToken, String? provisional})> sales,
+  ) async {
+    try {
+      final key = 'batch-${sales.map((s) => s.key).join('|').hashCode.toUnsigned(32)}-${sales.length}';
+      final res = await _client.post(
+        ApiConstants.posSalesBatch,
+        data: {
+          'sales': [
+            for (final s in sales) {'sale': s.provisional == null ? s.payload : {...s.payload, 'provisionalNumber': s.provisional}, if (s.employeeToken != null) 'employeeToken': s.employeeToken},
+          ],
+        },
+        requiresAuth: true,
+        headers: {...await _employeeAuthHeaders(), 'Idempotency-Key': key},
+      );
+      final data = _data(res);
+      final list = (data is Map ? data['results'] : null) as List?;
+      if (list == null || list.length != sales.length) {
+        return (unsupported: false, connectivityError: false, retryable: true, message: 'Unexpected answer to the batch.', results: const <RawSaleOutcome>[]);
+      }
+      final out = <RawSaleOutcome>[];
+      for (var i = 0; i < list.length; i++) {
+        final r = (list[i] as Map).cast<String, dynamic>();
+        if (r['ok'] == true) {
+          final d = r['data'];
+          final saleNumber = d is Map ? '${d['saleNumber'] ?? ''}' : '';
+          final saleId = d is Map ? ('${d['_id'] ?? d['id'] ?? ''}') : '';
+          int? diff;
+          if (d is Map && d['priceDifference'] is Map) diff = ((d['priceDifference'] as Map)['differenceMinor'] as num?)?.toInt();
+          try {
+            if (Get.isRegistered<PendingSaleSyncService>()) {
+              final svc = Get.find<PendingSaleSyncService>();
+              await svc.noteSynced(sales[i].key, realNumber: saleNumber, saleId: saleId.isEmpty ? null : saleId);
+              if (diff != null) await svc.notePriceDifference(sales[i].key, diff);
+            }
+          } catch (_) {}
+          out.add((success: true, retryable: false, message: null, code: null, priceDifferenceMinor: diff));
+        } else {
+          out.add((success: false, retryable: r['retryable'] == true, message: r['message'] as String?, code: r['code'] as String?, priceDifferenceMinor: null));
+        }
+      }
+      return (unsupported: false, connectivityError: false, retryable: false, message: null, results: out);
+    } on DioException catch (e) {
+      _logDioError('submitRawSalesBatch', e);
+      _noteEntitlement(e);
+      final st = e.response?.statusCode;
+      if (st == 404 || st == 405) return (unsupported: true, connectivityError: false, retryable: false, message: null, results: const <RawSaleOutcome>[]);
+      return (unsupported: false, connectivityError: _isConnectivityError(e), retryable: !_isFinalFailure(e), message: _dioMessage(e), results: const <RawSaleOutcome>[]);
+    } catch (e) {
+      debugPrint('❌ submitRawSalesBatch: $e');
+      return (unsupported: false, connectivityError: false, retryable: true, message: null, results: const <RawSaleOutcome>[]);
+    }
+  }
+
+  /// One page of the catalogue delta (see the backend's `GET sync/:storeId/catalog`). Null on any failure — the caller keeps what it has.
+  Future<CatalogDeltaPage?> getCatalogDelta(String storeId, {DateTime? updatedSince, String? cursor, int limit = 500}) async {
+    try {
+      final res = await _client.get(
+        ApiConstants.posCatalogDelta(storeId),
+        queryParameters: {if (updatedSince != null) 'updatedSince': updatedSince.toUtc().toIso8601String(), 'cursor': ?cursor, 'limit': limit},
+        requiresAuth: true,
+      );
+      final d = _data(res);
+      if (d is! Map<String, dynamic>) return null;
+      return CatalogDeltaPage.fromJson(d);
+    } on DioException catch (e) {
+      _logDioError('getCatalogDelta', e);
+      return null;
+    } catch (e) {
+      debugPrint('❌ getCatalogDelta: $e');
+      return null;
+    }
+  }
+
+  /// The "Price differences" report (manager / owner): sales the server priced differently from what the till charged.
+  Future<({List<Map<String, dynamic>> sales, int total})?> getPriceDifferences(String storeId, {bool alertOnly = false, int page = 1}) async {
+    try {
+      final res = await _client.get(
+        ApiConstants.posPriceDifferences(storeId),
+        queryParameters: {if (alertOnly) 'alertOnly': 'true', 'page': page, 'limit': 30},
+        requiresAuth: true,
+      );
+      final d = _data(res);
+      if (d is! Map) return null;
+      return (
+        sales: [for (final s in (d['sales'] as List? ?? const [])) if (s is Map) s.cast<String, dynamic>()],
+        total: ((d['pagination'] as Map?)?['total'] as num?)?.toInt() ?? 0,
+      );
+    } on DioException catch (e) {
+      _logDioError('getPriceDifferences', e);
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Resubmits a previously-queued sale payload as-is. Used only by
   /// [PendingSaleSyncService] once connectivity returns — see
   /// [PendingSaleLocalStore] for what's stored.
@@ -1037,6 +1203,8 @@ class PosRepository {
           final d = _data(res);
           if (key != null && d is Map && Get.isRegistered<PendingSaleSyncService>()) {
             await Get.find<PendingSaleSyncService>().noteSynced(key, realNumber: (d['saleNumber'] ?? '').toString(), saleId: (d['_id'] ?? d['id'])?.toString());
+            final pd = d['priceDifference'];
+            if (pd is Map && pd['differenceMinor'] is num) await Get.find<PendingSaleSyncService>().notePriceDifference(key, (pd['differenceMinor'] as num).toInt());
           }
         } catch (_) {}
         return (success: true, connectivityError: false, retryable: false, message: null, code: null);

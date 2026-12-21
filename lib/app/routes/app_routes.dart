@@ -98,6 +98,7 @@ abstract class Routes {
   static const posReport = '/pos/reports/view';
   static const posStoreTimeZone = '/pos/store/time-zone';
   static const posDayOrders = '/pos/reports/day-orders';
+  static const posPriceDifferences = '/pos/reports/price-differences'; // L1
 
   // G4.2 – G4.4 roles & permissions, store settings hub and its screens
   static const posRoles = '/pos/roles';

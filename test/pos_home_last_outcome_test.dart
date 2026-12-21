@@ -177,6 +177,9 @@ void main() {
   testWidgets(
     'a queued (offline) sale sets queuedOffline and the provisional OFF- receipt',
     (t) async {
+      // This test is about the legacy live-send-then-queue path.
+      PosHomeController.localFirstCheckout = false;
+      addTearDown(() => PosHomeController.localFirstCheckout = true);
       await pumpApp(t);
       // real file I/O must run outside the fake-async zone
     final tmp = (await t.runAsync(() => Directory.systemTemp.createTemp('pos_outcome_')))!;

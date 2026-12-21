@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:solvexo_pos/app/components/network_status_banner.dart';
 import 'package:solvexo_pos/app/data/repositories/auth_repository.dart';
 import 'package:solvexo_pos/app/data/services/network_status_service.dart';
+import 'package:solvexo_pos/app/data/services/reachability_service.dart';
+import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:solvexo_pos/app/data/services/theme_preference.dart';
 import 'package:solvexo_pos/app/data/services/idle_lock_service.dart';
 import 'package:solvexo_pos/config/app_brand.dart';
@@ -116,7 +118,19 @@ Future<void> _bootstrap() async {
   await Get.put(NetworkStatusService(), permanent: true).init();
   // Must come after NetworkStatusService — it looks that up in its own
   // init() to listen for reconnects and drain the offline sale queue.
-  await Get.put(PendingSaleSyncService(hasCredentials: () => (AppPreferences.cachedToken ?? '').isNotEmpty), permanent: true).init();
+  // L1: real reachability (health ping + circuit breaker) — the sync engine, the catalogue pass and the online-only tenders all read it.
+  Get.put(ReachabilityService(), permanent: true).start();
+  await Get.put(
+    PendingSaleSyncService(
+      hasCredentials: () => (AppPreferences.cachedToken ?? '').isNotEmpty,
+      batchSize: 25, // POST sales/batch when the backend has it
+      periodicEvery: const Duration(seconds: 60),
+      onSalesSynced: () async => Get.isRegistered<CatalogSyncService>() ? Get.find<CatalogSyncService>().sync() : null,
+    ),
+    permanent: true,
+  ).init();
+  // L1: the till's own copy of the catalogue, refreshed in the background by delta sync (selling never waits for it).
+  unawaited(Get.put(CatalogSyncService.wired(), permanent: true).start());
   // G3.5: the separate offline queue of cash in / out, drawer expenses and receipt photos (the sale queue above is untouched).
   await Get.put(PendingCashSyncService(hasCredentials: () => (AppPreferences.cachedToken ?? '').isNotEmpty), permanent: true).init();
   // G3.6: the offline queue of clock events and the clock controller shared by the clock screen, the Home card and the hub badge.

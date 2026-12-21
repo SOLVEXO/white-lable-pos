@@ -58,6 +58,8 @@ class PosNeedsAttentionController extends GetxController {
 
   RxList<PendingSaleRecord> get items => _sync.items;
   RxBool get isSyncing => _sync.isSyncing;
+  int get waitingCount => _sync.pendingCount.value;
+  int get rejectedCount => _sync.failedCount.value;
   Rxn<DateTime> get lastSync => _sync.lastSuccessfulSync;
 
   @override

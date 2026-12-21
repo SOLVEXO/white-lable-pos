@@ -4,7 +4,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 218 routes — owner 37, manager-with-limit 124, cashier 49, public 8. Other GET routes (no cost / settings data): 77.
+**Declared:** 221 routes — owner 37, manager-with-limit 125, cashier 51, public 8. Other GET routes (no cost / settings data): 77.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|
@@ -163,6 +163,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | GET | `/api/pos/reports/employee/:employeeId` | manager-with-limit | PosController.getEmployeeReport | FeatureFlagGuard + PosAuthGuard + RolesGuard + manager PIN |
 | GET | `/api/pos/reports/hourly/:storeId` | manager-with-limit | PosReportsController.hourly | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/reports/payments/:storeId` | cashier | PosReportsController.payments | FeatureFlagGuard + PosAuthGuard + RolesGuard |
+| GET | `/api/pos/reports/price-differences/:storeId` | manager-with-limit | PosController.getPriceDifferences | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/reports/products/:storeId` | manager-with-limit | PosReportsController.products | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/reports/profit/:storeId` | manager-with-limit | PosReportsController.profit | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/reports/pulse/:storeId` | manager-with-limit | PosReportsController.pulse | FeatureFlagGuard + PosAuthGuard + RolesGuard |
@@ -179,6 +180,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/sales/:saleId/refund` | cashier | PosController.refundSale | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/sales/:saleId/resolve-review` | manager-with-limit | PosController.resolveSaleReview | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/sales/:saleId/void` | manager-with-limit | PosController.voidSale | FeatureFlagGuard + PosAuthGuard + RolesGuard |
+| POST | `/api/pos/sales/batch` | cashier | PosController.createSalesBatch | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/sales/quote` | cashier | PosController.quoteSale | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/sessions/:sessionId/cash-adjustment` | manager-with-limit | PosController.cashInOut | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/sessions/:sessionId/force-close` | owner | PosController.forceCloseSession | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
@@ -216,6 +218,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/supply/suppliers/:storeId` | manager-with-limit | PosSupplyController.createSupplier | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | GET | `/api/pos/supply/suppliers/:storeId/:id` | manager-with-limit | PosSupplyController.supplier | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | PATCH | `/api/pos/supply/suppliers/:storeId/:id` | manager-with-limit | PosSupplyController.updateSupplier | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
+| GET | `/api/pos/sync/:storeId/catalog` | cashier | PosController.getCatalogDelta | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/team/anomalies/:storeId/ack` | manager-with-limit | PosTeamController.ack | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/team/clock/:storeId` | cashier | PosTeamController.clock | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/team/corrections/:storeId` | manager-with-limit | PosTeamController.correct | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |

@@ -6,6 +6,8 @@ import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart';
 import 'package:solvexo_pos/utils/receipt_data.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/network_status_service.dart';
+import 'package:solvexo_pos/app/data/services/reachability_service.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 
 /// Drains the on-device queue of sales that could not reach the server.
@@ -30,12 +32,17 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     this.persistLastSync = true,
     bool Function()? hasCredentials,
     Future<String?> Function()? currentDeviceId,
+    this.batchSize = 1,
+    this.onSalesSynced,
+    this.periodicEvery = Duration.zero,
+    ReachabilityService? reachability,
   })  : _currentDeviceId = currentDeviceId ?? (() async => (await AppPreferences.getDeviceRegistration()).deviceId),
         _posRepo = posRepository ?? PosRepository(),
         _store = localStore ?? PendingSaleLocalStore(),
         _currentStoreId = currentStoreId ?? AppPreferences.getStoreId,
         _clock = clock ?? DateTime.now,
-        _hasCredentials = hasCredentials ?? (() => true);
+        _hasCredentials = hasCredentials ?? (() => true),
+        _reachOverride = reachability;
 
   final PosRepository _posRepo;
   final PendingSaleLocalStore _store;
@@ -43,6 +50,20 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
   final Future<String?> Function() _currentDeviceId;
   final DateTime Function() _clock;
   final bool persistLastSync;
+
+  /// L1: sales sent per request when the backend has `POST sales/batch` (1 = always one by one). main.dart passes 25.
+  final int batchSize;
+
+  /// Called (once per pass) after at least one queued sale reached the server — main.dart points it at the catalogue sync.
+  final Future<void> Function()? onSalesSynced;
+
+  /// L1: a safety-net timer that also drains the queue (Duration.zero = off; main.dart passes 60 s).
+  final Duration periodicEvery;
+  final ReachabilityService? _reachOverride;
+  ReachabilityService? get _reach => _reachOverride ?? (Get.isRegistered<ReachabilityService>() ? Get.find<ReachabilityService>() : null);
+  bool _batchUnsupported = false;
+  bool _anySynced = false;
+  Timer? _periodic;
 
   /// False while the device has no usable credential (revoked / not set up): the queue just waits — nothing is sent, nothing
   /// is dropped — and drains once the owner registers the device again.
@@ -63,6 +84,13 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
   final RxBool isSyncing = false.obs;
   final Rxn<DateTime> lastSuccessfulSync = Rxn<DateTime>();
 
+  /// When the oldest waiting sale was queued (null = nothing waiting): the "synced within 72 h" warning and the status chip read it.
+  final Rxn<DateTime> oldestPendingAt = Rxn<DateTime>();
+
+  /// True for a few seconds after the last waiting sale went through (the status pill says "All synced" then goes quiet).
+  final RxBool justSynced = false.obs;
+  Timer? _justSyncedTimer;
+
   Worker? _onlineWorker;
   Timer? _retryTimer;
   bool _syncing = false;
@@ -82,6 +110,7 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
       lastSuccessfulSync.value = raw == null ? null : DateTime.tryParse(raw);
     }
     WidgetsBinding.instance.addObserver(this);
+    if (periodicEvery > Duration.zero) _periodic = Timer.periodic(periodicEvery, (_) => unawaited(syncNow()));
     if (Get.isRegistered<NetworkStatusService>()) {
       final net = Get.find<NetworkStatusService>();
       _onlineWorker = ever<bool>(net.isOnline, (online) {
@@ -102,6 +131,33 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     await _store.enqueue(id, payload, employeeToken: employeeToken, deviceShort: await _currentDeviceId());
     await refreshCounts();
   }
+
+  /// L1 write-ahead (see [PendingSaleLocalStore.enqueueLocalSale]): sale + receipt + stock effect in one transaction, then the sync engine is
+  /// kicked in the background. Returns as soon as the data is safely on the device.
+  Future<({String number, bool created})> enqueueLocalSale(
+    Map<String, dynamic> payload, {
+    required ReceiptData Function(String number) buildReceipt,
+    Map<String, int> stockTaken = const {},
+    String? employeeToken,
+  }) async {
+    final key = payload['idempotencyKey'] as String;
+    final r = await _store.enqueueLocalSale(key, payload, employeeToken: employeeToken, deviceShort: await _currentDeviceId(), buildReceipt: buildReceipt, stockTaken: stockTaken);
+    pendingCount.value = pendingCount.value + (r.created ? 1 : 0);
+    unresolvedCount.value = pendingCount.value + failedCount.value;
+    oldestPendingAt.value ??= DateTime.now();
+    unawaited(Future.microtask(() async {
+      await _countsOnly();
+      await syncNow(); // right after each sale (the breaker keeps it quiet when the server is not answering)
+    }));
+    return r;
+  }
+
+  Future<Map<String, int>> pendingStockTaken(String storeId) => _store.pendingStockTaken(storeId);
+
+  /// A catalogue pass that started at [passStartedAt] is in: the deductions of sales settled before it are now part of the server's stock.
+  Future<void> purgeSettledStock(DateTime passStartedAt) => _store.purgeSettledStock(catalogPassStartedAt: passStartedAt);
+
+  Future<void> notePriceDifference(String key, int differenceMinor) => _store.notePriceDifference(key, differenceMinor);
 
   /// The provisional receipt number a queued sale was given (null if unknown). Never sent to the server.
   Future<String?> provisionalNumberFor(String key) async => (await _store.getById(key))?.provisionalNumber ?? (await _store.receiptByKey(key))?.provisionalNumber;
@@ -132,11 +188,25 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
   /// Anything unresolved at all (any session) for the signed-in store — what blocks sign-out.
   Future<int> unresolvedForStore() async => _store.countUnresolved(storeId: await _currentStoreId());
 
-  Future<void> refreshCounts() async {
+  /// The three counts and the oldest waiting time — cheap (COUNT / MIN queries), safe after every sale. Never reads or decrypts a sale.
+  Future<void> _countsOnly() async {
+    final before = pendingCount.value;
     pendingCount.value = await _store.countPending();
+    if (before > 0 && pendingCount.value == 0) {
+      justSynced.value = true;
+      _justSyncedTimer?.cancel();
+      _justSyncedTimer = Timer(const Duration(seconds: 4), () => justSynced.value = false);
+    }
     failedCount.value = await _store.countFailed();
     unresolvedCount.value = pendingCount.value + failedCount.value;
-    items.assignAll(await _store.getAll());
+    oldestPendingAt.value = pendingCount.value == 0 ? null : await _store.oldestPendingAt();
+  }
+
+  /// Counts, plus the rows a person must look at (failed / discarding) and the oldest waiting few — what the Needs-attention list shows.
+  /// A queue of thousands is never loaded whole: [PendingSaleLocalStore.attentionRows] reads at most 50 waiting rows.
+  Future<void> refreshCounts() async {
+    await _countsOnly();
+    items.assignAll(await _store.attentionRows());
   }
 
   /// Manager pressed Retry on a failed (or backing-off) sale: try again right now.
@@ -157,18 +227,27 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
 
   /// Sends everything that is due. Safe to call from anywhere, any number of times (a mutex keeps it to one pass).
   /// With [ignoreBackoff] (tests, manual "sync now") rows backing off are tried immediately.
+  ///
+  /// L1: oldest first (FIFO per session — a row that is backing off holds back the later rows of ITS session, other sessions go on), in
+  /// batches of [batchSize] when the backend has `POST sales/batch`, one by one otherwise. Only the rows being sent are read and decrypted;
+  /// the rest of a 2000-sale queue is never loaded. When the circuit breaker says the server is not answering, nothing is sent (the next probe
+  /// or timer wakes it) — selling never depended on this anyway.
   Future<void> syncNow({bool ignoreBackoff = false}) async {
     if (_syncing || !_hasCredentials()) return;
+    final reach = _reach;
+    if (reach != null && !ignoreBackoff && !reach.isUp && !await reach.check()) {
+      if (pendingCount.value > 0) scheduleSync(delay: const Duration(seconds: 30));
+      return;
+    }
     _syncing = true;
     isSyncing.value = true;
     var anyBackingOff = false;
     try {
       final storeId = await _currentStoreId();
-      final all = await _store.getAll();
-      final now = _clock();
 
       // 1) record manager discards in the audit log (they need the network, nothing else about them does)
-      for (final d in all.where((r) => r.isDiscarding && (storeId == null || r.storeId == storeId))) {
+      final discards = (await _store.discardingRows()).where((r) => storeId == null || r.storeId == storeId).toList();
+      for (final d in discards) {
         final res = await _posRepo.recordOfflineDiscard(
           storeId: d.storeId,
           idempotencyKey: d.id,
@@ -187,43 +266,42 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
         }
       }
 
-      // 2) replay sales — FIFO per session, one at a time
-      final bySession = <String, List<PendingSaleRecord>>{};
-      for (final r in all.where((r) => r.isPending && (storeId == null || r.storeId == storeId))) {
-        (bySession[r.sessionId] ??= []).add(r);
-      }
+      // 2) replay sales — oldest first, batched
       var offline = false;
-      for (final queue in bySession.values) {
-        if (offline) break;
-        for (final record in queue) {
-          if (!ignoreBackoff && record.nextAttemptAt != null && record.nextAttemptAt!.isAfter(now)) {
-            anyBackingOff = true;
-            break; // its backoff gates the later sales of this session
+      final seen = <String>{};
+      while (!offline) {
+        final due = await _store.dueBatch(now: ignoreBackoff ? DateTime(9999) : _clock(), storeId: storeId, limit: ignoreBackoff ? 100000 : batchSize);
+        final fresh = due.where((r) => seen.add(r.id)).toList();
+        if (fresh.isEmpty) break;
+        if (batchSize > 1 && !_batchUnsupported && fresh.length > 1 && _backendHasBatch()) {
+          final out = await _sendBatch(fresh);
+          if (out == _BatchOutcome.offline) offline = true;
+          if (out == _BatchOutcome.backoff) anyBackingOff = true;
+          if (out != _BatchOutcome.unsupported) {
+            await _countsOnly();
+            continue;
           }
-          final result = await _posRepo.submitRawSale(record.payload, employeeToken: record.employeeToken);
-          if (result.success) {
-            await _store.remove(record.id);
-            lastSuccessfulSync.value = _clock();
-            if (persistLastSync) await AppPreferences.setString(_lastSyncKey, lastSuccessfulSync.value!.toIso8601String());
-          } else if (result.connectivityError) {
-            await _store.recordAttempt(record.id, attempts: record.attempts + 1, nextAttemptAt: _clock().add(backoff(record.attempts)), errorMessage: result.message);
+          _batchUnsupported = true; // older backend: one by one from now on
+        }
+        for (final record in fresh) {
+          final r = await _sendOne(record);
+          if (r == _BatchOutcome.offline) {
             offline = true;
             anyBackingOff = true;
             break;
-          } else if (result.retryable) {
-            await _store.recordAttempt(record.id, attempts: record.attempts + 1, nextAttemptAt: _clock().add(backoff(record.attempts)), errorMessage: result.message);
-            anyBackingOff = true;
-            break;
-          } else {
-            // A definite rejection: keep the sale, show the reason, wait for a manager.
-            await _store.markFailed(record.id, result.message ?? 'The server rejected this sale.', errorCode: result.code);
           }
+          if (r == _BatchOutcome.backoff) anyBackingOff = true;
         }
+        await _countsOnly();
       }
     } finally {
       _syncing = false;
       isSyncing.value = false;
       await refreshCounts();
+      if (_anySynced) {
+        _anySynced = false;
+        unawaited(onSalesSynced?.call()); // the server's stock now includes them: let the catalogue pass pick it up
+      }
       if (anyBackingOff && unresolvedCount.value > 0) {
         // wake up for the earliest backoff instead of polling
         scheduleSync(delay: const Duration(seconds: 30));
@@ -231,11 +309,69 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     }
   }
 
+  bool _backendHasBatch() => ServerCapabilities.releaseTwo.value == true && ServerCapabilities.features.contains('salesBatch');
+
+  Future<_BatchOutcome> _sendOne(PendingSaleRecord record) async {
+    final result = await _posRepo.submitRawSale(record.payload, employeeToken: record.employeeToken);
+    return _apply(record, success: result.success, connectivityError: result.connectivityError, retryable: result.retryable, message: result.message, code: result.code);
+  }
+
+  Future<_BatchOutcome> _sendBatch(List<PendingSaleRecord> records) async {
+    final sales = <({String key, Map<String, dynamic> payload, String? employeeToken, String? provisional})>[];
+    for (final r in records) {
+      sales.add((key: r.id, payload: r.payload, employeeToken: r.employeeToken, provisional: r.provisionalNumber));
+    }
+    final res = await _posRepo.submitRawSalesBatch(sales);
+    if (res.unsupported) return _BatchOutcome.unsupported;
+    if (res.results.length != records.length) {
+      // transport-level failure (or an unreadable answer) for the whole batch: every row is retried later under its own key
+      for (final r in records) {
+        await _apply(r, success: false, connectivityError: res.connectivityError, retryable: true, message: res.message, code: null);
+      }
+      return res.connectivityError ? _BatchOutcome.offline : _BatchOutcome.backoff;
+    }
+    var out = _BatchOutcome.ok;
+    for (var i = 0; i < records.length; i++) {
+      final o = res.results[i];
+      final r = await _apply(records[i], success: o.success, connectivityError: false, retryable: o.retryable, message: o.message, code: o.code);
+      if (r == _BatchOutcome.backoff) out = _BatchOutcome.backoff;
+    }
+    return out;
+  }
+
+  /// What a server answer does to one queued sale: removed when accepted, parked for a person on a definite "no", otherwise kept with a backoff.
+  Future<_BatchOutcome> _apply(PendingSaleRecord record, {required bool success, required bool connectivityError, required bool retryable, String? message, String? code}) async {
+    if (success) {
+      await _store.remove(record.id);
+      _anySynced = true;
+      _reach?.reportSuccess();
+      lastSuccessfulSync.value = _clock();
+      if (persistLastSync) await AppPreferences.setString(_lastSyncKey, lastSuccessfulSync.value!.toIso8601String());
+      return _BatchOutcome.ok;
+    }
+    if (connectivityError) {
+      _reach?.reportFailure();
+      await _store.recordAttempt(record.id, attempts: record.attempts + 1, nextAttemptAt: _clock().add(backoff(record.attempts)), errorMessage: message);
+      return _BatchOutcome.offline;
+    }
+    if (retryable) {
+      await _store.recordAttempt(record.id, attempts: record.attempts + 1, nextAttemptAt: _clock().add(backoff(record.attempts)), errorMessage: message);
+      return _BatchOutcome.backoff;
+    }
+    // A definite rejection: keep the sale, show the reason, wait for a manager.
+    await _store.markFailed(record.id, message ?? 'The server rejected this sale.', errorCode: code);
+    return _BatchOutcome.failed;
+  }
+
   @override
   void onClose() {
     WidgetsBinding.instance.removeObserver(this);
     _retryTimer?.cancel();
+    _periodic?.cancel();
+    _justSyncedTimer?.cancel();
     _onlineWorker?.dispose();
     super.onClose();
   }
 }
+
+enum _BatchOutcome { ok, failed, backoff, offline, unsupported }

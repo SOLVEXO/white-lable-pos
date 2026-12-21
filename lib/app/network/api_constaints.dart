@@ -357,6 +357,9 @@ class ApiConstants {
 
   // Sales
   static const String posSales = '$apiPrefix/pos/sales';
+  static const String posSalesBatch = '$apiPrefix/pos/sales/batch'; // L1
+  static String posCatalogDelta(String storeId) => '$apiPrefix/pos/sync/$storeId/catalog'; // L1
+  static String posPriceDifferences(String storeId) => '$apiPrefix/pos/reports/price-differences/$storeId'; // L1
   static const String posSalesHeld = '$apiPrefix/pos/sales/held';
   static String posSaleById(String saleId) => '$apiPrefix/pos/sales/$saleId';
   static String posSaleComplete(String saleId) =>
