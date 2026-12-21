@@ -50,3 +50,8 @@
 - Label printers: Darkness slider in the Add-printer wizard (starts at the preset's default, "Preset default" button) and in Settings → Printers → sliders icon (new printer settings sheet with Speed, Invert image and "Print test label" beside the controls). Darkness is stored and sent in each language's own scale: TSPL `DENSITY` 0–15 (default 8), ZPL `~SD` 0–30 (default 15; replaces the old relative `^MD`), CPCL `TONE` 0–200 (default 0 = printer's own; sent only when > 0; unverified). Speed 1–6 only for TSPL/ZPL (the CPCL driver sends none). Changing the language resets to that language's default.
 - Golden bytes changed on purpose: zpl_native, zpl_raster, label_zpl_native (`~SD08^XA…`, no `^MD`), cpcl_native / cpcl_raster (`TONE 8`, the fixture sets darkness 8 explicitly).
 - Tests: test/printing/density_test.dart (10). docs/PRINTERS.md updated (3.6, troubleshooting, POSPRO checklist step 5).
+
+## Parity programme — Phase 0 plan (status: written, awaiting owner approval)
+- docs/pos-blueprint/PARITY_PLAN.md: audit of 15 capabilities (Done/Partial/Missing with file evidence), per-phase design (L1–L12), backend routes/tiers, migrations, risks, estimates, approvals needed, TO ADD LATER list, 5 open questions.
+- Key findings: checkout still waits on a quote call (queue is only the fallback); `promotions` module is paid ad placement, automatic discounts live in `discounts/`; no pickup/local-delivery on orders; no l10n/Urdu font; gift-card routes are not POS-authenticated; scale prefixes 21–23 collide with the in-store barcode range 20–29.
+- No code, no API, no database touched. No package added.
