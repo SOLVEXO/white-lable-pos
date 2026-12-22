@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/app/modules/pos_orders/controllers/pos_orders_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_orders/widgets/pos_stats_row.dart';
 import 'package:solvexo_pos/app/modules/pos_orders/widgets/pos_transaction_card.dart';
@@ -36,6 +37,14 @@ class PosOrdersView extends StatelessWidget {
                 isDense: true,
               ),
               onSubmitted: controller.searchByReceipt,
+            ),
+          ),
+          // L2.1: start an exchange straight from a receipt number (the screen has its own "Find sale")
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s1),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(key: const Key('startExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: const Text('Start an exchange'), onPressed: () => Get.toNamed(Routes.posExchange)),
             ),
           ),
           Expanded(

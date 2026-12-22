@@ -24,7 +24,7 @@ class PosExchangeView extends StatelessWidget {
             child: Obx(() {
               if (c.loading.value) return const Center(child: CircularProgressIndicator(key: Key('exchangeLoading')));
               final s = c.sale.value;
-              if (s == null) return Center(child: Text(c.error.value ?? 'Not found', key: const Key('exchangeError')));
+              if (s == null) return _FindSale(c: c);
               if (!s.canRefund) {
                 return Center(child: Padding(padding: const EdgeInsets.all(Space.s5), child: Text('This sale cannot be exchanged (${s.status}).', key: const Key('exchangeNotAllowed'), style: t.body.copyWith(color: p.textSecondary))));
               }
@@ -34,7 +34,10 @@ class PosExchangeView extends StatelessWidget {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4),
                       children: [
-                        Text('${s.invoice?.number ?? s.saleNumber}  ·  ${Money.format(s.total, currency: s.currency, exponent: s.currencyExponent)}', key: const Key('exchangeSaleRef'), style: t.subtitle.copyWith(color: p.textSecondary)),
+                        Row(children: [
+                          Expanded(child: Text('${s.invoice?.number ?? s.saleNumber}  ·  ${Money.format(s.total, currency: s.currency, exponent: s.currencyExponent)}', key: const Key('exchangeSaleRef'), style: t.subtitle.copyWith(color: p.textSecondary))),
+                          TextButton(key: const Key('exchangeChangeSale'), onPressed: c.processing.value ? null : c.changeSale, child: const Text('Change sale')),
+                        ]),
                         const SizedBox(height: Space.s3),
                         Text('1 · Coming back', style: t.title.copyWith(color: p.textPrimary)),
                         const SizedBox(height: Space.s2),
@@ -181,16 +184,16 @@ class _Summary extends StatelessWidget {
           const Divider(),
           Text(headline, key: const Key('exchangeHeadline'), style: t.headline.copyWith(color: p.textPrimary)),
           const SizedBox(height: Space.s2),
-          Wrap(spacing: Space.s2, children: [
-            ChoiceChip(key: const Key('exchangeTenderCash'), label: const Text('Cash'), selected: c.tender.value == 'cash', onSelected: (_) => c.tender.value = 'cash'),
-            ChoiceChip(key: const Key('exchangeTenderOther'), label: const Text('Bank / other'), selected: c.tender.value == 'other', onSelected: (_) => c.tender.value = 'other'),
-          ]),
-          if (net < 0) Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('The returned items are paid back to the original payment method (or store credit).', style: t.caption.copyWith(color: p.textMuted))),
-          if (c.canChooseRefundTo)
+          const SizedBox(height: Space.s2),
+          if (net > 0) _PayDifference(c: c),
+          if (net < 0) ...[
+            Text('The store gives back ${c.fmtAbs(net)} — the returned items cover the new ones first (exchange credit), the rest is paid back:', style: t.caption.copyWith(color: p.textMuted)),
             Wrap(spacing: Space.s2, children: [
-              ChoiceChip(key: const Key('exchangeRefundOriginal'), label: const Text('Refund: original method'), selected: c.refundTo.value == 'original', onSelected: (_) => c.setRefundTo('original')),
-              ChoiceChip(key: const Key('exchangeRefundCredit'), label: const Text('Refund: store credit'), selected: c.refundTo.value == 'store_credit', onSelected: (_) => c.setRefundTo('store_credit')),
+              ChoiceChip(key: const Key('exchangeRefundOriginal'), label: const Text('Original method'), selected: c.refundChoice.value == 'original', onSelected: (_) => c.setRefundChoice('original')),
+              ChoiceChip(key: const Key('exchangeRefundCash'), label: const Text('Cash'), selected: c.refundChoice.value == 'cash', onSelected: (_) => c.setRefundChoice('cash')),
+              if (c.canChooseRefundTo) ChoiceChip(key: const Key('exchangeRefundCredit'), label: const Text('Store credit'), selected: c.refundChoice.value == 'store_credit', onSelected: (_) => c.setRefundChoice('store_credit')),
             ]),
+          ],
         ]),
       );
     });
@@ -235,8 +238,17 @@ class PosExchangeDoneView extends StatelessWidget {
                     const SizedBox(height: Space.s2),
                     Text('New sale · ${(sale['invoice'] as Map?)?['number'] ?? sale['saleNumber'] ?? '—'}', key: const Key('exchangeDoneSale'), style: t.body.copyWith(color: p.textSecondary)),
                     Text(c.fmtAbs(((d['newMinor'] as num?) ?? 0).toInt()), style: t.amountMd),
+                    if (((d['exchangeCreditMinor'] as num?) ?? 0) > 0) ...[
+                      const SizedBox(height: Space.s2),
+                      Text('Exchange credit ${c.fmtAbs(((d['exchangeCreditMinor'] as num?) ?? 0).toInt())} (from ${c.receipt?.fromSaleNumber ?? 'the original sale'})', key: const Key('exchangeDoneCreditLine'), style: t.body.copyWith(color: p.textSecondary)),
+                    ],
+                    if (((d['paidMinor'] as num?) ?? 0) > 0) Text('Paid by the customer ${c.fmtAbs(((d['paidMinor'] as num?) ?? 0).toInt())}', key: const Key('exchangeDonePaid'), style: t.body.copyWith(color: p.textSecondary)),
+                    if (((d['refundedMinor'] as num?) ?? 0) > 0) Text('Paid back ${c.fmtAbs(((d['refundedMinor'] as num?) ?? 0).toInt())}', key: const Key('exchangeDoneRefunded'), style: t.body.copyWith(color: p.textSecondary)),
                   ]),
                 ),
+                const SizedBox(height: Space.s3),
+                AppButton(key: const Key('exchangePrint'), label: 'Print exchange receipt', icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: c.printReceipt),
+                Obx(() => c.printNote.value == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(c.printNote.value!, key: const Key('exchangePrintNote'), style: t.caption.copyWith(color: p.textMuted)))),
                 const Spacer(),
                 AppButton(key: const Key('exchangeDone'), label: 'Done', onPressed: () => Get.back<void>()),
               ]),
@@ -245,5 +257,77 @@ class PosExchangeDoneView extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Find the sale to exchange by receipt number (R1-000123, OFF-…, INV-…, CN-…).
+class _FindSale extends StatelessWidget {
+  const _FindSale({required this.c});
+  final PosExchangeController c;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = context.type;
+    return ListView(
+      padding: const EdgeInsets.all(Space.s4),
+      children: [
+        Text('Find the sale', style: t.title.copyWith(color: p.textPrimary)),
+        const SizedBox(height: Space.s2),
+        AppTextField(key: const Key('exchangeFind'), label: 'Receipt no. (R1-000123, OFF-…, INV-…, CN-…)', textInputAction: TextInputAction.search, onSubmitted: c.findSale),
+        const SizedBox(height: Space.s2),
+        Obx(() {
+          if (c.finding.value) return const Center(child: Padding(padding: EdgeInsets.all(Space.s3), child: CircularProgressIndicator(key: Key('exchangeFinding'))));
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (c.findMessage.value != null) Text(c.findMessage.value!, key: const Key('exchangeFindMessage'), style: t.body.copyWith(color: p.textSecondary)),
+            for (final s in c.foundSales)
+              ListTile(
+                key: Key('exchangeFound_sale_${s.id}'),
+                title: Text('${s.invoice?.number ?? s.saleNumber}  ·  ${Money.format(s.total, currency: s.currency, exponent: s.currencyExponent)}', style: t.body.copyWith(color: p.textPrimary)),
+                subtitle: Text(s.customerName.isEmpty ? 'Walk-in' : s.customerName),
+                onTap: () => c.pickSale(s),
+              ),
+          ]);
+        }),
+      ],
+    );
+  }
+}
+
+/// How the customer pays the difference: cash, card on the bank terminal (approval code + last 4), bank / other — or a split.
+class _PayDifference extends StatelessWidget {
+  const _PayDifference({required this.c});
+  final PosExchangeController c;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final t = context.type;
+    return Obx(() {
+      final split = c.split.value;
+      final method = split ? c.splitMethod.value : c.payMethod.value;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('The customer pays the difference with', style: t.caption.copyWith(color: p.textMuted)),
+        Wrap(spacing: Space.s2, children: [
+          ChoiceChip(key: const Key('exchangeTenderCash'), label: const Text('Cash'), selected: !split && c.payMethod.value == 'cash', onSelected: (_) { c.split.value = false; c.payMethod.value = 'cash'; }),
+          ChoiceChip(key: const Key('exchangeTenderCard'), label: const Text('Card'), selected: !split && c.payMethod.value == 'card', onSelected: (_) { c.split.value = false; c.payMethod.value = 'card'; }),
+          ChoiceChip(key: const Key('exchangeTenderOther'), label: const Text('Bank / other'), selected: !split && c.payMethod.value == 'other', onSelected: (_) { c.split.value = false; c.payMethod.value = 'other'; }),
+          ChoiceChip(key: const Key('exchangeTenderSplit'), label: const Text('Split'), selected: split, onSelected: (_) => c.split.value = true),
+        ]),
+        if (split) ...[
+          const SizedBox(height: Space.s1),
+          Wrap(spacing: Space.s2, children: [
+            ChoiceChip(key: const Key('exchangeSplitCard'), label: const Text('Cash + card'), selected: c.splitMethod.value == 'card', onSelected: (_) => c.splitMethod.value = 'card'),
+            ChoiceChip(key: const Key('exchangeSplitOther'), label: const Text('Cash + bank / other'), selected: c.splitMethod.value == 'other', onSelected: (_) => c.splitMethod.value = 'other'),
+          ]),
+          AppTextField(key: const Key('exchangeSplitAmount'), label: '${c.splitMethod.value == 'card' ? 'Card' : 'Bank / other'} part', keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (v) => c.splitAmount.value = double.tryParse(v)),
+        ],
+        if (method == 'card') ...[
+          AppTextField(key: const Key('exchangeApproval'), label: 'Approval code (from the card slip)', onChanged: (v) => c.approvalCode.value = v),
+          AppTextField(key: const Key('exchangeLast4'), label: 'Last 4 digits', keyboardType: TextInputType.number, onChanged: (v) => c.last4.value = v),
+        ],
+        if (method == 'other') AppTextField(key: const Key('exchangeReference'), label: 'Transfer reference', onChanged: (v) => c.reference.value = v),
+        if (!split ? c.payMethod.value == 'cash' : true)
+          AppTextField(key: const Key('exchangeHanded'), label: 'Cash handed over (optional)', keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (v) => c.handed.value = double.tryParse(v)),
+      ]);
+    });
   }
 }

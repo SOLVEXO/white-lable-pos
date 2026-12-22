@@ -12,6 +12,7 @@ import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_exchange/controllers/pos_exchange_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_exchange/views/pos_exchange_view.dart';
 import 'package:solvexo_pos/core/design/design.dart';
+import 'package:solvexo_pos/utils/tax_document_escpos.dart';
 
 import 'g25_returns_documents_test.dart' show invoiceSale;
 import 'support/sale_harness.dart';
@@ -87,7 +88,7 @@ void main() {
     test('confirm sends ONE request: the returned lines + a sale body whose cash tendered = what the customer hands over + the returned value', () async {
       final c = await ready();
       stubExchange((_) async => (data: _result(), message: null));
-      c.handed.value = 15.0; // 12.10 due, 15.00 handed
+      c.handed.value = 15.0; // 12.10 due, 15.00 handed — the returned value is NOT added to it any more (exchange credit is a tender of its own)
       expect(await c.confirmExchange(), isTrue);
       final v = verify(() => repo.exchangeSale('sale-1',
           returnItems: captureAny(named: 'returnItems'), saleBody: captureAny(named: 'saleBody'), reasonCode: 'wrong_item', reason: 'size',
@@ -99,7 +100,9 @@ void main() {
       expect(body['items'], [{'productId': 'p9', 'variantId': 'v9', 'qty': 1, 'unitPrice': 20.0}]);
       expect(body['clientTotal'], 22.0);
       expect(body['paymentMethod'], 'cash');
-      expect(body['amountTendered'], closeTo(24.9, 0.001)); // 15.00 + 9.90: the server's change is then 2.90
+      expect(body.containsKey('amountTendered'), isFalse);
+      expect(body['payments'], [{'method': 'cash', 'amount': 15.0}]); // the DIFFERENCE only; change (2.90) is the server's, on that
+      expect(c.receipt!.netMinor, 1210);
       expect(body['sessionId'], 'sess-1');
       expect(c.exchange.value?['netMinor'], 1210);
     });
@@ -154,6 +157,118 @@ void main() {
       expect(await c.confirmExchange(), isFalse);
       expect(c.error.value, contains('less than the difference'));
       verifyNever(() => repo.exchangeSale(any(), returnItems: any(named: 'returnItems'), saleBody: any(named: 'saleBody'), reasonCode: any(named: 'reasonCode'), reason: any(named: 'reason'), receiptPresented: any(named: 'receiptPresented'), approverToken: any(named: 'approverToken'), refundTo: any(named: 'refundTo')));
+    });
+  });
+
+  group('L2.1 payments, find sale, receipt', () {
+    Future<Map<String, dynamic>> sent(PosExchangeController c) async {
+      stubExchange((_) async => (data: _result(), message: null));
+      expect(await c.confirmExchange(), isTrue);
+      final v = verify(() => repo.exchangeSale('sale-1', returnItems: any(named: 'returnItems'), saleBody: captureAny(named: 'saleBody'), reasonCode: any(named: 'reasonCode'), reason: any(named: 'reason'), receiptPresented: any(named: 'receiptPresented'), approverToken: any(named: 'approverToken'), refundTo: any(named: 'refundTo')));
+      return v.captured.single as Map<String, dynamic>;
+    }
+
+    test('CARD for the difference: one card line for the difference only, with the slip\'s approval code and last 4', () async {
+      final c = await ready();
+      c.payMethod.value = 'card';
+      c.approvalCode.value = 'AP123';
+      c.last4.value = '4242';
+      final body = await sent(c);
+      expect(body['payments'], [{'method': 'card', 'amount': 12.1, 'approvalCode': 'AP123', 'last4': '4242'}]);
+      expect(body['paymentMethod'], 'card');
+    });
+
+    test('SPLIT: a card part + the cash rest (cash handed counts for the cash part only)', () async {
+      final c = await ready();
+      c.split.value = true;
+      c.splitMethod.value = 'card';
+      c.splitAmount.value = 5.0;
+      c.approvalCode.value = 'AP9';
+      c.handed.value = 10.0; // 7.10 of cash due, 10.00 handed
+      final body = await sent(c);
+      expect(body['payments'], [
+        {'method': 'card', 'amount': 5.0, 'approvalCode': 'AP9'},
+        {'method': 'cash', 'amount': 10.0},
+      ]);
+    });
+
+    test('a split needs a real non-cash part (more than 0, less than the difference)', () async {
+      final c = await ready();
+      c.split.value = true;
+      c.splitAmount.value = 99.0;
+      expect(await c.confirmExchange(), isFalse);
+      expect(c.error.value, contains('split'));
+    });
+
+    test('store gives back: the refund choice (original / cash / store credit) goes to the server; no payment lines are sent', () async {
+      final c = await ready();
+      c.setQty('i1', 3); // 29.70 back for a 22.00 coffee
+      c.setRefundChoice('cash');
+      stubExchange((_) async => (data: _result(returned: 2970), message: null));
+      expect(await c.confirmExchange(), isTrue);
+      final v = verify(() => repo.exchangeSale('sale-1', returnItems: any(named: 'returnItems'), saleBody: captureAny(named: 'saleBody'), reasonCode: any(named: 'reasonCode'), reason: any(named: 'reason'), receiptPresented: any(named: 'receiptPresented'), approverToken: any(named: 'approverToken'), refundTo: captureAny(named: 'refundTo')));
+      expect((v.captured[0] as Map).containsKey('payments'), isFalse);
+      expect(v.captured[1], 'cash');
+    });
+
+    test('FIND SALE by receipt number: one hit starts the exchange from it; none says so; a voided sale is not offered', () async {
+      final c = PosExchangeController(repository: repo, approval: ({required String reason, PosRepository? repository}) async => null);
+      Get.put(c);
+      await c.load();
+      expect(c.sale.value, isNull);
+      expect(c.loading.value, isFalse);
+      when(() => repo.lookupSales(any(), 'R1-000007')).thenAnswer((_) async => [invoiceSale()]);
+      await c.findSale('R1-000007');
+      expect(c.sale.value?.id, 'sale-1');
+      c.changeSale();
+      expect(c.sale.value, isNull);
+      when(() => repo.lookupSales(any(), 'NOPE')).thenAnswer((_) async => []);
+      await c.findSale('NOPE');
+      expect(c.findMessage.value, contains('No sale found'));
+      when(() => repo.lookupSales(any(), 'INV-VOID')).thenAnswer((_) async => [invoiceSale(status: 'voided')]);
+      await c.findSale('INV-VOID');
+      expect(c.sale.value, isNull);
+      expect(c.findMessage.value, contains('cannot be exchanged'));
+    });
+
+    test('the combined receipt: returned, new, exchange credit (from the original), payment for the difference and the net — and it prints through the thermal path', () async {
+      final c = await ready();
+      c.handed.value = 15.0;
+      stubExchange((_) async => (
+            data: {
+              ..._result(),
+              'exchangeCreditMinor': 990,
+              'paidMinor': 1210,
+              'refundedMinor': 0,
+              'sale': {
+                '_id': 'new-1',
+                'saleNumber': 'POS-00008',
+                'invoice': {'number': 'INV-000008'},
+                'changeGivenMinor': 290,
+                'items': [{'name': 'Coffee', 'qty': 1, 'lineTotalMinor': 2200}],
+                'payments': [
+                  {'method': 'exchange_credit', 'amount': 9.9},
+                  {'method': 'cash', 'amount': 12.1, 'tendered': 15.0},
+                ],
+              },
+            },
+            message: null
+          ));
+      expect(await c.confirmExchange(), isTrue);
+      final r = c.receipt!;
+      expect([r.returnedMinor, r.newMinor, r.exchangeCreditMinor, r.netMinor, r.change], [990, 2200, 990, 1210, 290]);
+      expect(r.paidByCustomer.map((p) => [p.method, p.amountMinor]), [['cash', 1210]]);
+      expect(r.fromSaleNumber, 'INV-000007');
+      final text = TaxDocumentEscPos.render(TaxDocumentEscPos.exchangeReceipt(r, cols: 42), 42);
+      expect(text, contains('EXCHANGE'));
+      expect(text, contains('Tea x1'));
+      expect(text, contains('Coffee x1'));
+      expect(text, contains('Exchange credit (from INV-000007)'));
+      expect(text, contains('Paid Cash'));
+      expect(text, contains('Change'));
+      expect(text, contains('CUSTOMER PAYS'));
+      expect(text, contains('USD 12.10'));
+      expect(text, isNot(contains('Refund')));
     });
   });
 

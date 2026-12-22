@@ -71,6 +71,9 @@ class PosReturnController extends GetxController {
 
   late final String saleId;
 
+  /// Re-reads whether the (new) sale's customer has store credit — used when the exchange screen switches to another sale.
+  Future<void> reloadCreditLedger() => _loadCreditLedger();
+
   /// Asks a manager to approve (the injected approval in tests); shared with the exchange flow.
   Future<String?> approvalFor(String reason, PosRepository repository) => _approval(reason: reason, repository: repository);
 
