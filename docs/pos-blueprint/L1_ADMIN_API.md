@@ -77,3 +77,17 @@ Response `data`: `{ currency, currencyExponent, serverTime, more, nextCursor, bo
 
 ## Receipt numbers
 Normal receipts are numbered per register: `<register code>-<6 digits>` (e.g. `R1-000123`), gap-free per device and register code. The till sends it as `provisionalNumber: "OFF-R1-000123"` (the DTO regex is unchanged, so an older backend accepts it); `GET pos/sales/lookup` finds a sale by `R1-000123`, `OFF-R1-000123`, `INV-…`, and the old `OFF-<device>-<4 digits>` numbers. Admin screens should show `OFF-<code>-<6+ digits>` as `<code>-<digits>`.
+
+---
+
+# L2 — exchanges (backend)
+
+`POST /api/pos/sales/:saleId/exchange` — tier `cashier` (same rules as a return), POS plan required (it sells). Headers: `Idempotency-Key` (**required**), `x-pos-employee-token`.
+
+Body: `{ "return": <body of POST sales/:saleId/refund, items required>, "sale": <body of POST sales — the new items and what the customer pays for them>, "clientCreatedAt"?: iso }`.
+
+What it does: checks the return first without writing (status, quantities, return window, manager approval / limits, store-credit limit, open shift for a cash refund) → makes the new sale (key `<key>:sale`) → makes the return (key `<key>:return`) linked to it. Both documents keep their real tenders. Retrying the same request after a crash between the two legs finishes the missing leg (`409 EXCHANGE_INCOMPLETE` is returned if the return leg fails after the sale was made; repeat the same request).
+
+Response `data`: `exchangeId` (= id of the new sale), `direction` (`customer_pays` | `store_refunds` | `even`), `returnedMinor`, `newMinor`, `netMinor`, `customerPaysMinor`, `storeRefundsMinor`, `sale` (the new sale, with `exchange`), `returned` (the refund result incl. `creditNote`).
+
+Links: `sale.exchange {id, returnedSaleId, returnedSaleNumber, refundId, creditNoteNumber, returnedMinor, newMinor, netMinor, direction}`, `creditNote.exchangeId`, `refund.exchangeId`; audit action `sale_exchanged`. Capability feature `exchanges`.

@@ -4,7 +4,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 222 routes — owner 37, manager-with-limit 125, cashier 52, public 8. Other GET routes (no cost / settings data): 77.
+**Declared:** 223 routes — owner 37, manager-with-limit 125, cashier 53, public 8. Other GET routes (no cost / settings data): 77.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|
@@ -176,6 +176,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/sales` | cashier | PosController.createSale | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/sales/:saleId/complete` | cashier | PosController.completeSale | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | DELETE | `/api/pos/sales/:saleId/discard` | cashier | PosController.discardHeldSale | FeatureFlagGuard + PosAuthGuard + RolesGuard |
+| POST | `/api/pos/sales/:saleId/exchange` | cashier | PosController.exchangeSale | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | PATCH | `/api/pos/sales/:saleId/items` | cashier | PosController.editHeldSaleItems | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/sales/:saleId/receipt-link/revoke` | manager-with-limit | PosController.revokeReceiptLink | FeatureFlagGuard + PosAuthGuard + RolesGuard + manager PIN |
 | POST | `/api/pos/sales/:saleId/refund` | cashier | PosController.refundSale | FeatureFlagGuard + PosAuthGuard + RolesGuard |
