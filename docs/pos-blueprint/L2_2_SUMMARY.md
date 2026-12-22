@@ -21,7 +21,7 @@ Backend (`solvexo-api`, `feature/jamibranch`, **NOT merged to main, NOT deployed
 In the cart: "These are for an exchange" turns the items already rung up into the NEW items of an offline-capable exchange (priced locally with `PosTotals`); saving the exchange clears the cart. Same ledger, same queue.
 
 ## Tests
-`test/l22_offline_returns_test.dart` (21): maths parity, ledger store (find, sealed, prune, server-returned merge), rules and online-only legs, end-to-end offline cash return (sale → return → replay in order with `expectedCreditMinor`), exchange, over-return refused locally, CREDIT_MISMATCH parked, over-return across two tills parked, wait on ORIGINAL_NOT_SYNCED, home-cart mode, screen. Backend: `pos.l2-exchange.integration.spec.ts` (19) incl. return by key / mismatch / over-return / replay. Full Flutter suite 2409 passed; `src/pos` 990 passed.
+`test/l22_offline_returns_test.dart` (18): maths parity, ledger store (find, sealed, prune, server-returned merge), rules and online-only legs, end-to-end offline cash return (sale → return → replay in order with `expectedCreditMinor`), exchange, over-return refused locally, CREDIT_MISMATCH parked, over-return across two tills parked, wait on ORIGINAL_NOT_SYNCED, home-cart mode, screen. Backend: `pos.l2-exchange.integration.spec.ts` (19) incl. return by key / mismatch / over-return / replay. Full Flutter suite 2409 passed; `src/pos` 990 passed.
 
 ## NOT done / limits (honest list)
 1. A sale that went through the "online attempt failed → queued" path (only coupon-less, non-QR, non-credit sales that lost the connection mid-request) has no ledger entry — its return needs the internet.
