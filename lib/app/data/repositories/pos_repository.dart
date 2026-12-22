@@ -188,6 +188,76 @@ class PosRepository {
     return true;
   }
 
+  // ── L3: online orders at the till ─────────────────────────────────────────
+
+  String _oo(String storeId, [String path = '']) => '${ApiConstants.apiPrefix}/pos/online-orders/$storeId$path';
+
+  /// The delta feed of the store's online orders (keyset cursor on updatedAt). Null = could not be reached.
+  Future<({List<Map<String, dynamic>> items, String? nextCursor, bool hasMore, int newCount})?> onlineOrdersDelta(String storeId, {String? cursor, int limit = 100}) => _invGet(
+    'onlineOrders',
+    _oo(storeId),
+    (d) => (
+      items: [for (final e in (d['items'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+      nextCursor: d['nextCursor'] as String?,
+      hasMore: d['hasMore'] == true,
+      newCount: (d['newCount'] as num?)?.toInt() ?? 0,
+    ),
+    query: {'limit': limit, 'cursor': ?cursor, 'type': 'all'},
+  );
+
+  /// By order number or the QR text, straight from the server (used when the order is not in the till's copy yet).
+  Future<Map<String, dynamic>?> onlineOrderLookup(String storeId, String ref) => _invGet('onlineOrderLookup', _oo(storeId, '/lookup'), (d) => d, query: {'ref': ref});
+
+  /// One write to the online-orders routes. [requestId] is the idempotency key (the server applies it once); the answer says whether the server
+  /// was reached at all (`connectivityError`) and whether a retry could still help (`retryable`).
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> _orderWrite(
+    String tag,
+    String path,
+    Map<String, dynamic> body, {
+    required String requestId,
+    String? approverToken,
+  }) async {
+    lastErrorCode = null;
+    try {
+      final headers = {...await _writeHeaders(requestId), if (approverToken != null) 'x-pos-approver-token': approverToken};
+      final res = await _client.post(path, data: body, requiresAuth: true, headers: headers);
+      final d = _data(res);
+      return (success: _ok(res), connectivityError: false, retryable: false, code: null, message: res.data is Map ? res.data['message'] as String? : null, data: d is Map ? d.cast<String, dynamic>() : null);
+    } on DioException catch (e) {
+      _logDioError(tag, e);
+      _noteEntitlement(e);
+      lastErrorCode = _dioCode(e);
+      return (success: false, connectivityError: _isConnectivityError(e), retryable: !_isFinalFailure(e), code: lastErrorCode, message: _dioMessage(e), data: null);
+    } catch (e) {
+      debugPrint('❌ $tag: $e');
+      return (success: false, connectivityError: true, retryable: true, code: null, message: 'Could not reach the server.', data: null);
+    }
+  }
+
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> onlineOrderStage(
+    String storeId,
+    String orderId, {
+    required String stage,
+    required String requestId,
+    String? collectMethod,
+    String? reason,
+    String? approverToken,
+  }) => _orderWrite(
+    'onlineOrderStage',
+    _oo(storeId, '/$orderId/status'),
+    {'stage': stage, 'requestId': requestId, if (collectMethod != null) 'collect': {'method': collectMethod}, if (reason != null) 'reason': reason},
+    requestId: requestId,
+    approverToken: approverToken,
+  );
+
+  /// Pickup / local delivery / ship order made at the till (online only: the server reserves the stock).
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> createOnlineOrder(String storeId, Map<String, dynamic> body, {required String requestId}) =>
+      _orderWrite('createOnlineOrder', _oo(storeId), {...body, 'requestId': requestId}, requestId: requestId);
+
+  /// A return of an online order at the till (online only).
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> returnOnlineOrder(String storeId, String orderId, Map<String, dynamic> body, {required String requestId, String? approverToken}) =>
+      _orderWrite('returnOnlineOrder', _oo(storeId, '/$orderId/return'), {...body, 'requestId': requestId}, requestId: requestId, approverToken: approverToken);
+
   /// L2.3: owner review of approvals given without internet.
   Future<({List<Map<String, dynamic>> items, int total})?> offlineApprovalsReview(String storeId, {int page = 1}) => _invGet(
     'offlineApprovals',

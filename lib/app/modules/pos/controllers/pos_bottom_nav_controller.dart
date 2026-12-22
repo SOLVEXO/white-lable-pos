@@ -5,7 +5,7 @@ import 'package:solvexo_pos/app/modules/pos/views/pos_home_tab_view.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_more_hub_view.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_stock_hub_view.dart';
 import 'package:solvexo_pos/app/modules/pos_home/views/pos_home_view.dart';
-import 'package:solvexo_pos/app/modules/pos_orders/views/pos_orders_view.dart';
+import 'package:solvexo_pos/app/modules/pos_online_orders/views/orders_host.dart';
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
 import 'package:solvexo_pos/app/data/services/pos_entitlement_service.dart';
 import 'package:flutter/material.dart';
@@ -85,7 +85,7 @@ class PosBottomNavController extends GetxController {
   late final List<Widget> screens = [
     PosHomeTabView(),
     PosHomeView(),
-    PosOrdersView(),
+    PosOrdersHost(),
     const PosStockHubView(),
     const PosMoreHubView(),
   ];

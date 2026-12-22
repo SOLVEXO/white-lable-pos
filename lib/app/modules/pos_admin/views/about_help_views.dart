@@ -104,6 +104,7 @@ class HelpView extends StatelessWidget {
     ('Offline', Icons.cloud_off_rounded, [
       ('No connection', 'Cash sales keep working and are saved on this device first and get a register receipt number (like R1-000123). They sync by themselves when the connection is back. Do not ring them up again.'),
       ('Needs attention', 'If the server refuses an offline sale (for example the price changed), it appears under Needs attention for a manager.'),
+      ('Manager approval without internet', 'Offline approval works only for managers who have signed in with their PIN on THIS till while online. Every manager should do that once on each till.'),
     ]),
     ('Returns', Icons.assignment_return_outlined, [
       ('Return items', 'Open the sale → Return. Choose the items and quantities; the money goes back the way it was paid, or to store credit.'),
