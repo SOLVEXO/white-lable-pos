@@ -4,7 +4,7 @@ import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_connectors_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/catalog_delta_model.dart';
 import 'package:solvexo_pos/utils/receipt_data.dart';
-import 'package:solvexo_pos/app/data/services/server_capabilities.dart' show CapabilityProbe;
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart' show CapabilityProbe, ServerCapabilities;
 import 'package:solvexo_pos/app/data/models/common_models/store_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_audit_log_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_employee_model.dart';
@@ -178,6 +178,7 @@ class PosRepository {
 
   /// L2.3: the server's active managers + this device's key; verifiers of anyone deactivated / demoted / with a changed PIN are removed.
   Future<bool> refreshOfflineApprovers(String storeId) async {
+    if (!ServerCapabilities.has('offlineApproval')) return false; // older server: no such route — skip quietly
     final d = await _invGet<Map<String, dynamic>>('offlineApprovers', '${ApiConstants.apiPrefix}/pos/offline-approvers/$storeId', (d) => d);
     if (d == null) return false;
     await OfflineApprovalService.shared.applyApproverList(
@@ -193,7 +194,7 @@ class PosRepository {
   String _oo(String storeId, [String path = '']) => '${ApiConstants.apiPrefix}/pos/online-orders/$storeId$path';
 
   /// The delta feed of the store's online orders (keyset cursor on updatedAt). Null = could not be reached.
-  Future<({List<Map<String, dynamic>> items, String? nextCursor, bool hasMore, int newCount})?> onlineOrdersDelta(String storeId, {String? cursor, int limit = 100}) => _invGet(
+  Future<({List<Map<String, dynamic>> items, String? nextCursor, bool hasMore, int newCount})?> onlineOrdersDelta(String storeId, {String? cursor, int limit = 100}) => !ServerCapabilities.has('onlineOrders') ? Future.value(null) : _invGet(
     'onlineOrders',
     _oo(storeId),
     (d) => (
@@ -280,7 +281,7 @@ class PosRepository {
   }
 
   /// L2.3: sales (last 30 days) that got a return since [since] — returned quantity per line, keyed by the till's sale key.
-  Future<({List<Map<String, dynamic>> sales, String? cursor, bool hasMore})?> returnedSince(String storeId, {DateTime? since}) => _invGet(
+  Future<({List<Map<String, dynamic>> sales, String? cursor, bool hasMore})?> returnedSince(String storeId, {DateTime? since}) => !ServerCapabilities.has('returnedSync') ? Future.value(null) : _invGet(
     'returnedSince',
     '${ApiConstants.apiPrefix}/pos/sales/returned/$storeId',
     (d) => (
@@ -1286,7 +1287,9 @@ class PosRepository {
       _logDioError('submitRawSalesBatch', e);
       _noteEntitlement(e);
       final st = e.response?.statusCode;
-      if (st == 404 || st == 405) return (unsupported: true, connectivityError: false, retryable: false, message: null, results: const <RawSaleOutcome>[]);
+      // 400 = the deployed L1 backend's entitlement guard cannot find a storeId in a {sales:[…]} body and refuses the whole batch before reading it
+      // (device check 2026-12-22): the sales themselves are fine, so send them one by one (each has its own idempotency key).
+      if (st == 404 || st == 405 || st == 400) return (unsupported: true, connectivityError: false, retryable: false, message: null, results: const <RawSaleOutcome>[]);
       return (unsupported: false, connectivityError: _isConnectivityError(e), retryable: !_isFinalFailure(e), message: _dioMessage(e), results: const <RawSaleOutcome>[]);
     } catch (e) {
       debugPrint('❌ submitRawSalesBatch: $e');
@@ -1316,11 +1319,17 @@ class PosRepository {
 
   /// L1.1: price books + customer→book assignments changed since [updatedSince] (capability `pricingSync`).
   Future<PricingDeltaPage?> getPricingDelta(String storeId, {DateTime? updatedSince, String? cursor, int limit = 1000}) async {
+    if (!ServerCapabilities.has('pricingSync')) return null;
+    // The route is checked against the person's role (a till device alone is not enough): without a PIN session there is nothing to ask yet, so
+    // do not call (it answered 403 POS_PIN_REQUIRED after every sale on the 2026-12-22 device check). The next sync after sign-in picks it up.
+    final headers = await _employeeAuthHeaders();
+    if (headers.isEmpty) return null;
     try {
       final res = await _client.get(
         ApiConstants.posPricingDelta(storeId),
         queryParameters: {if (updatedSince != null) 'updatedSince': updatedSince.toUtc().toIso8601String(), 'cursor': ?cursor, 'limit': limit},
         requiresAuth: true,
+        headers: headers,
       );
       final d = _data(res);
       if (d is! Map<String, dynamic>) return null;
@@ -2549,7 +2558,7 @@ class PosRepository {
   );
 
   /// L2.1: one page of the customers delta feed (null = no answer). [cursor] is the keyset mark the last page ended on.
-  Future<({List<Map<String, dynamic>> items, String? nextCursor, bool hasMore})?> customersDelta(String storeId, {String? cursor, int limit = 200}) => _invGet(
+  Future<({List<Map<String, dynamic>> items, String? nextCursor, bool hasMore})?> customersDelta(String storeId, {String? cursor, int limit = 200}) => !ServerCapabilities.has('customersSync') ? Future.value(null) : _invGet(
     'customersDelta',
     _cust(storeId, 'sync/'),
     (d) => (

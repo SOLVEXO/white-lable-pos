@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/services/online_order_sync_service.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/data/services/pos_entitlement_service.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/deliver_order_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_customers/views/customer_widgets.dart';
@@ -362,6 +363,7 @@ class CartFooter extends StatelessWidget {
                 ),
               ],
             ),
+            if (ServerCapabilities.advertises('exchanges'))
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(

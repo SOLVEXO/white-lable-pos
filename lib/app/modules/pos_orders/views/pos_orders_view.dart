@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/app/modules/pos_orders/controllers/pos_orders_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_orders/widgets/pos_stats_row.dart';
@@ -39,6 +40,8 @@ class PosOrdersView extends StatelessWidget {
               onSubmitted: controller.searchByReceipt,
             ),
           ),
+          // Exchanges (and the offline return / exchange built on the same routes) exist only on a server that advertises `exchanges`.
+          Obx(() => !ServerCapabilities.advertises('exchanges') ? const SizedBox.shrink() : Column(children: [
           // L2.1: start an exchange straight from a receipt number (the screen has its own "Find sale")
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s1),
@@ -55,6 +58,7 @@ class PosOrdersView extends StatelessWidget {
               TextButton.icon(key: const Key('startOfflineExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: const Text('Exchange without internet'), onPressed: () => Get.toNamed(Routes.posOfflineReturn, arguments: 'exchange')),
             ]),
           ),
+          ])),
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {

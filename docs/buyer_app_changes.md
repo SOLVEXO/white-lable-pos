@@ -50,3 +50,8 @@ Variants with `allowBackorder: true` (and `unlimitedStock: true`) are **exempt**
 - **Apple sign-in for sellers** no longer fails when Apple shares no verified email: the account is created keyed by Apple `sub` (relay email stored when present; otherwise a `…@apple-signin.invalid` placeholder, flagged `emailIsPlaceholder`). The old "No email available" refusal now applies to non-Apple providers and to buyer (`role:'user'`) Apple logins only.
 - `EmailService.sendMail` refuses any recipient ending in `.invalid` (RFC 2606). Affects only placeholder Apple accounts and purged (de-identified) accounts; real addresses are unaffected.
 - New unauthenticated read-only route `GET /api/pos-checkout/session-status` (POS plan Checkout sessions only; returns status/planActivated/storeId). No buyer endpoint changes.
+
+## L3 / L3.1 (additive)
+- `Order.channel`, `Order.posFulfillment`, `Order.fulfilmentLocationId`, `OrderItem.posReturnedQty`: new optional fields, storefront code never has to set them.
+- When an order is fulfilled (shipped / delivered / paid→completed / manual bank-transfer approved), stock now leaves the order's own location when one is known (`posFulfillment.locationId`, `fulfilmentLocationId`, or a store location named like `pickupLocation.name`); with none known the old behaviour is unchanged.
+- `PosEntitlementGuard` finds the store in a `POST pos/sales/batch` body.

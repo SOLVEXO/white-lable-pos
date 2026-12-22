@@ -9,6 +9,7 @@ For the web team (storefront checkout, order pages, seller dashboard). Backend o
 | `fulfillmentMethod` | `'ship'` (default) \| `'pickup'` | Already existed. `pickup` orders show up in the till's Online orders tab. |
 | `localDelivery` | `true/false` | Already existed. `true` = store's own rider; shows as "Local delivery". |
 | `pickupLocation` | `{ name, address, instructions }` | Already existed. Shown on the till and on the packing slip. |
+| `fulfilmentLocationId` | StoreLocation id or `null` | NEW (L3.1). The store location the order is fulfilled from / picked up at. **When the order is fulfilled, stock leaves THAT location only**, never another. Set it at pickup checkout if the customer chooses a location. If absent, the `pickupLocation.name` is matched to a store location with that name; if that fails the old behaviour applies (the location holding the most stock). Till-created orders set `posFulfillment.locationId` themselves. |
 | `channel` | `null` (storefront) \| `'pos'` | NEW. `'pos'` = created at a till ("buy in store, ship to customer"). |
 | `posFulfillment` | object or `null` | NEW, set/owned by the POS. Storefront must treat it as read-only. Holds `stage`, `locationId`, `log[]`, `returns[]`. |
 | `OrderItem.posReturnedQty` | number | NEW. Units already returned at a till. |

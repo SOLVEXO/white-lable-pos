@@ -342,7 +342,7 @@ class _ActionsSection extends StatelessWidget {
             onTap: () => Get.toNamed(Routes.posReturn, arguments: sale.id),
           ),
         // L2: return some items and take others in one go (needs the server to accept it)
-        if (sale.canRefund && ServerCapabilities.has('exchanges'))
+        if (sale.canRefund && ServerCapabilities.advertises('exchanges'))
           _ActionButton(
             key: const Key('openExchange'),
             label: 'Exchange',
