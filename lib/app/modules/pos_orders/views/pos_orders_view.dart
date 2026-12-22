@@ -47,6 +47,14 @@ class PosOrdersView extends StatelessWidget {
               child: TextButton.icon(key: const Key('startExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: const Text('Start an exchange'), onPressed: () => Get.toNamed(Routes.posExchange)),
             ),
           ),
+          // L2.2: a return / exchange from the till's own sale ledger — works without the internet
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s1),
+            child: Wrap(spacing: Space.s2, children: [
+              TextButton.icon(key: const Key('startOfflineReturn'), icon: const Icon(Icons.assignment_return_rounded, size: 18), label: const Text('Return without internet'), onPressed: () => Get.toNamed(Routes.posOfflineReturn, arguments: 'return')),
+              TextButton.icon(key: const Key('startOfflineExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: const Text('Exchange without internet'), onPressed: () => Get.toNamed(Routes.posOfflineReturn, arguments: 'exchange')),
+            ]),
+          ),
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {

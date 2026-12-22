@@ -4,6 +4,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:solvexo_pos/app/data/local/queue_cipher.dart';
 import 'package:solvexo_pos/utils/receipt_data.dart';
+import 'package:solvexo_pos/utils/sale_ledger.dart';
 
 /// A sale rung up (or attempted) while the server could not be reached, kept on the device until it syncs.
 ///
@@ -137,7 +138,8 @@ class PendingSaleLocalStore {
 
   static const _dbName = 'pos_pending_sales.db';
   static const _table = 'pending_sales';
-  static const _version = 5;
+  static const _version = 6;
+  static const _ledgerTable = 'sale_ledger';
   static const _seqTable = 'offline_receipt_seq';
   static const _receiptTable = 'offline_receipts';
   static const _stockTable = 'local_stock_delta';
@@ -156,6 +158,7 @@ class PendingSaleLocalStore {
         await db.execute(_createSql);
         await _createReceiptTables(db);
         await _createStockTable(db);
+        await _createLedgerTable(db);
       },
       onUpgrade: (db, from, to) async {
         if (from < 4) {
@@ -172,6 +175,7 @@ class PendingSaleLocalStore {
           final rc = await db.rawQuery('PRAGMA table_info($_receiptTable)');
           if (!rc.any((c) => c['name'] == 'priceDiffMinor')) await db.execute('ALTER TABLE $_receiptTable ADD COLUMN priceDiffMinor INTEGER');
         }
+        if (from < 6) await _createLedgerTable(db); // v6 (L2.2): the on-device sale ledger
         if (from < 3 && from >= 2) {
           await db.execute('ALTER TABLE $_table ADD COLUMN enc INTEGER NOT NULL DEFAULT 0');
         }
@@ -422,6 +426,8 @@ class PendingSaleLocalStore {
     String? registerPrefix,
     required ReceiptData Function(String number) buildReceipt,
     Map<String, int> stockTaken = const {},
+    LedgerSale? ledger,
+    (String, LedgerReturn)? ledgerReturn,
   }) async {
     final db = await _open();
     final encToken = await _enc(employeeToken);
@@ -433,12 +439,131 @@ class PendingSaleLocalStore {
       final receipt = buildReceipt(number);
       await txn.update(_receiptTable, {'snapshot': await _cipher.encrypt(jsonEncode(receipt.toJson()))}, where: 'key = ?', whereArgs: [id]);
       final storeId = payload['storeId'] as String? ?? '';
+      if (ledger != null) {
+        ledger.localNumber = number; // the ledger entry goes in the SAME transaction as the sale: either both exist or neither
+        await txn.insert(_ledgerTable, _ledgerRow(ledger, await _cipher.encrypt(ledger.encode())), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      if (ledgerReturn != null) {
+        // an offline return / exchange is noted on the ORIGINAL sale's ledger entry in the same transaction (the next return sees the smaller quantities)
+        final rows = await txn.query(_ledgerTable, where: 'key = ?', whereArgs: [ledgerReturn.$1], limit: 1);
+        final orig = rows.isEmpty ? null : await _ledgerDecode(rows.first);
+        if (orig != null) {
+          orig.recordReturn(ledgerReturn.$2);
+          await txn.update(_ledgerTable, _ledgerRow(orig, await _cipher.encrypt(orig.encode())), where: 'key = ?', whereArgs: [ledgerReturn.$1]);
+        }
+      }
       for (final e in stockTaken.entries) {
         if (e.value <= 0) continue;
         await txn.insert(_stockTable, {'saleKey': id, 'storeId': storeId, 'variantId': e.key, 'qty': e.value}, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       return (number: number, created: true);
     });
+  }
+
+  // ── L2.2: the sale ledger ───────────────────────────────────────────────────────────────────────────────────────
+
+  static Future<void> _createLedgerTable(Database db) async {
+    // The numbers are printed on the receipt and are the lookup keys (plain); everything that says what was sold, for how much, to whom and how it
+    // was paid is in `enc` (AES-GCM, the queue's key).
+    await db.execute('CREATE TABLE IF NOT EXISTS $_ledgerTable (key TEXT PRIMARY KEY, storeId TEXT NOT NULL, localNumber TEXT, serverNumber TEXT, invoiceNumber TEXT, serverSaleId TEXT, createdAt TEXT NOT NULL, enc TEXT NOT NULL)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_ledger_store ON $_ledgerTable (storeId, createdAt)');
+  }
+
+  Map<String, Object?> _ledgerRow(LedgerSale e, String enc) => {
+    'key': e.key, 'storeId': e.storeId, 'localNumber': e.localNumber, 'serverNumber': e.serverNumber, 'invoiceNumber': e.invoiceNumber, 'serverSaleId': e.serverSaleId,
+    'createdAt': e.createdAt.toUtc().toIso8601String(), 'enc': enc,
+  };
+
+  /// Writes (or refreshes) the ledger entry of a sale. [ledgerPutIn] is the same inside a caller's transaction.
+  Future<void> ledgerPut(LedgerSale e) async {
+    final db = await _open();
+    await db.insert(_ledgerTable, _ledgerRow(e, await _cipher.encrypt(e.encode())), conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<LedgerSale?> _ledgerDecode(Map<String, Object?> r) async {
+    try {
+      return LedgerSale.fromJson(jsonDecode(await _cipher.decrypt(r['enc'] as String)) as Map<String, dynamic>);
+    } catch (_) {
+      return null; // damaged / key lost: the sale is simply not in the ledger (a return then needs the internet)
+    }
+  }
+
+  Future<LedgerSale?> ledgerByKey(String key) async {
+    final rows = await (await _open()).query(_ledgerTable, where: 'key = ?', whereArgs: [key], limit: 1);
+    return rows.isEmpty ? null : _ledgerDecode(rows.first);
+  }
+
+  /// Finds a sale by anything printed on its receipt: the till's number (R1-000123 / OFF-…), the server's receipt number, the invoice number or the
+  /// sale key (what a scanned receipt QR carries). Exact match, case-insensitive; the newest first.
+  Future<List<LedgerSale>> ledgerFind(String storeId, String text) async {
+    final q = text.trim();
+    if (q.isEmpty) return const [];
+    final wire = q.toUpperCase().startsWith('OFF-') ? q.substring(4) : q;
+    final rows = await (await _open()).query(
+      _ledgerTable,
+      where: 'storeId = ? AND (key = ? OR serverSaleId = ? OR UPPER(localNumber) IN (UPPER(?), UPPER(?)) OR UPPER(serverNumber) = UPPER(?) OR UPPER(invoiceNumber) = UPPER(?))',
+      whereArgs: [storeId, q, q, q, wire, q, q],
+      orderBy: 'createdAt DESC',
+      limit: 10,
+    );
+    return [for (final r in rows) if (await _ledgerDecode(r) case final LedgerSale s) s];
+  }
+
+  /// The credit-note number of a return made on this till is not known offline; a lookup by `CN-` goes to the server.
+  Future<int> ledgerCount(String storeId) async => Sqflite.firstIntValue(await (await _open()).rawQuery('SELECT COUNT(*) FROM $_ledgerTable WHERE storeId = ?', [storeId])) ?? 0;
+
+  Future<void> _ledgerNoteSynced(Database db, String key, String realNumber, String? saleId) async {
+    final rows = await db.query(_ledgerTable, where: 'key = ?', whereArgs: [key], limit: 1);
+    if (rows.isEmpty) return;
+    final e = await _ledgerDecode(rows.first);
+    if (e == null) return;
+    e.serverNumber = realNumber;
+    if (saleId != null && saleId.isNotEmpty) e.serverSaleId = saleId;
+    await db.update(_ledgerTable, _ledgerRow(e, await _cipher.encrypt(e.encode())), where: 'key = ?', whereArgs: [key]);
+  }
+
+  /// Notes a return / exchange made on this till against its sale, so the next one on any line sees the smaller quantity.
+  Future<void> ledgerRecordReturn(String saleKey, LedgerReturn r) async {
+    final db = await _open();
+    await db.transaction((txn) async {
+      final rows = await txn.query(_ledgerTable, where: 'key = ?', whereArgs: [saleKey], limit: 1);
+      if (rows.isEmpty) return;
+      final e = await _ledgerDecode(rows.first);
+      if (e == null) return;
+      e.recordReturn(r);
+      await txn.update(_ledgerTable, _ledgerRow(e, await _cipher.encrypt(e.encode())), where: 'key = ?', whereArgs: [saleKey]);
+    });
+  }
+
+  /// Applies what the SERVER knows about a sale's returns (when the till is online and looked the sale up): the larger returned quantity wins, so a
+  /// return made at another till shows here too.
+  Future<void> ledgerApplyServerReturned(String saleKey, Map<int, int> returnedByLine) async {
+    final db = await _open();
+    await db.transaction((txn) async {
+      final rows = await txn.query(_ledgerTable, where: 'key = ?', whereArgs: [saleKey], limit: 1);
+      if (rows.isEmpty) return;
+      final e = await _ledgerDecode(rows.first);
+      if (e == null) return;
+      for (final x in returnedByLine.entries) {
+        if (x.key >= 0 && x.key < e.lines.length && x.value > e.lines[x.key].returnedQty) e.lines[x.key].returnedQty = x.value.clamp(0, e.lines[x.key].qty);
+      }
+      await txn.update(_ledgerTable, _ledgerRow(e, await _cipher.encrypt(e.encode())), where: 'key = ?', whereArgs: [saleKey]);
+    });
+  }
+
+  /// Keeps the ledger to the return window and a size cap: rows older than [keepDays] go, then the oldest beyond [maxRows]. A sale still waiting in the
+  /// queue is never pruned (its return could not be replayed without it). Cheap: two deletes.
+  Future<int> ledgerPrune(String storeId, {required DateTime now, int keepDays = 30, int maxRows = 5000}) async {
+    final db = await _open();
+    final cutoff = now.toUtc().subtract(Duration(days: keepDays)).toIso8601String();
+    final queued = 'key NOT IN (SELECT id FROM $_table)';
+    var n = await db.delete(_ledgerTable, where: 'storeId = ? AND createdAt <= ? AND $queued', whereArgs: [storeId, cutoff]);
+    n += await db.delete(
+      _ledgerTable,
+      where: 'storeId = ? AND $queued AND key IN (SELECT key FROM $_ledgerTable WHERE storeId = ? ORDER BY createdAt DESC LIMIT -1 OFFSET ?)',
+      whereArgs: [storeId, storeId, maxRows],
+    );
+    return n;
   }
 
   /// Units still owed to the server's stock by unsynced local sales, per variant (the till shows server stock − this).
@@ -519,6 +644,7 @@ class PendingSaleLocalStore {
   /// The sale reached the server: remember the real number (idempotent — the replay of the same key returns the same one).
   Future<void> noteSynced(String key, {required String realNumber, String? saleId}) async {
     final db = await _open();
+    await _ledgerNoteSynced(db, key, realNumber, saleId);
     await db.update(
       _receiptTable,
       {'realNumber': realNumber, 'saleId': saleId, 'syncedAt': DateTime.now().toIso8601String()},

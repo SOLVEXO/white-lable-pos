@@ -42,6 +42,9 @@
 - Screenshots re-shot on the one simulator: docs/printing_p2p3_screens (p3_02/p3_03 were showing the finished state; fixed). New: p3_09–p3_12.
 - docs/PRINTERS.md written (docs only; nothing run on hardware). First POSPRO check: TSPL polarity / Invert image.
 
+## L2.2 — sale ledger + offline returns/exchanges (22 Dec 2026)
+On-device encrypted sale ledger (written with every sale, pruned to 30 days/5000), offline RETURNS and EXCHANGES from it with `expectedCreditMinor` (server answers `CREDIT_MISMATCH` before writing → row parked), cash legs offline, card/bank/credit/QR legs fail fast, queued behind the original by key, home-cart exchange mode. Backend NOT merged/deployed. Tests: l22 (21), backend l2 spec (19), full Flutter 2409, src/pos 990. Details + honest limits: `docs/pos-blueprint/L2_2_SUMMARY.md`. Phone never connected.
+
 ## L2.1 — Exchanges (exchange-credit money design) + offline customers (22 Dec 2026)
 Backend `solvexo-api` feature/jamibranch (NOT merged, NOT deployed). Exchange = new sale paid first by an internal `exchange_credit` tender (no drawer/terminal effect, own report line), only the difference moves real money (cash/card/split/refund choice), later returns go back through the original tenders; Find-sale field; one combined exchange receipt; payment-mix/daybook specs. Offline: backend exchange by `key:<idempotencyKey>` + `lineIndex`, app queue rows replayed alone/in order (tests) — the offline exchange SCREEN is NOT done (needs an on-device return ledger, see `docs/pos-blueprint/L2_SUMMARY.md`). Part C done: customers delta-sync endpoint, sealed local customer store, offline attach/add with phone dedupe, sale-queue id mapping. Phone never connected.
 

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart';
 import 'package:solvexo_pos/utils/receipt_data.dart';
+import 'package:solvexo_pos/utils/sale_ledger.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/network_status_service.dart';
 import 'package:solvexo_pos/app/data/services/reachability_service.dart';
@@ -149,9 +150,11 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     Map<String, int> stockTaken = const {},
     String? employeeToken,
     String? registerPrefix,
+    LedgerSale? ledger,
+    (String, LedgerReturn)? ledgerReturn,
   }) async {
     final key = payload['idempotencyKey'] as String;
-    final r = await _store.enqueueLocalSale(key, payload, employeeToken: employeeToken, deviceShort: await _currentDeviceId(), registerPrefix: registerPrefix == null ? null : '$registerPrefix${PendingSaleLocalStore.deviceCodeOf(await _currentDeviceId())}', buildReceipt: buildReceipt, stockTaken: stockTaken);
+    final r = await _store.enqueueLocalSale(key, payload, ledger: ledger, ledgerReturn: ledgerReturn, employeeToken: employeeToken, deviceShort: await _currentDeviceId(), registerPrefix: registerPrefix == null ? null : '$registerPrefix${PendingSaleLocalStore.deviceCodeOf(await _currentDeviceId())}', buildReceipt: buildReceipt, stockTaken: stockTaken);
     pendingCount.value = pendingCount.value + (r.created ? 1 : 0);
     unresolvedCount.value = pendingCount.value + failedCount.value;
     oldestPendingAt.value ??= DateTime.now();
@@ -161,6 +164,14 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     }));
     return r;
   }
+
+  // ── L2.2: the on-device sale ledger ──
+  Future<void> ledgerPut(LedgerSale e) => _store.ledgerPut(e);
+  Future<LedgerSale?> ledgerByKey(String key) => _store.ledgerByKey(key);
+  Future<List<LedgerSale>> ledgerFind(String storeId, String text) => _store.ledgerFind(storeId, text);
+  Future<void> ledgerApplyServerReturned(String saleKey, Map<int, int> by) => _store.ledgerApplyServerReturned(saleKey, by);
+  Future<void> ledgerRecordReturn(String saleKey, LedgerReturn r) => _store.ledgerRecordReturn(saleKey, r);
+  Future<int> ledgerPrune(String storeId, {int keepDays = 30}) => _store.ledgerPrune(storeId, now: _clock(), keepDays: keepDays);
 
   Future<Map<String, int>> pendingStockTaken(String storeId) => _store.pendingStockTaken(storeId);
 
@@ -254,6 +265,7 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     var anyBackingOff = false;
     try {
       final storeId = await _currentStoreId();
+      if (storeId != null) unawaited(_store.ledgerPrune(storeId, now: _clock()).then((_) {}, onError: (_) {})); // the ledger keeps to the return window
 
       // 1) record manager discards in the audit log (they need the network, nothing else about them does)
       final discards = (await _store.discardingRows()).where((r) => storeId == null || r.storeId == storeId).toList();
@@ -290,7 +302,7 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
         }
         if (fresh.isEmpty) break;
         // an exchange row is replayed alone and in order (its original must already be on the server): a pass that contains one goes row by row
-        if (batchSize > 1 && !_batchUnsupported && fresh.length > 1 && _backendHasBatch() && !fresh.any(_isExchange)) {
+        if (batchSize > 1 && !_batchUnsupported && fresh.length > 1 && _backendHasBatch() && !fresh.any((r) => _isExchange(r) || _isReturn(r))) {
           final out = await _sendBatch(fresh);
           if (out == _BatchOutcome.offline) offline = true;
           if (out == _BatchOutcome.backoff) anyBackingOff = true;
@@ -349,6 +361,26 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
   }
 
   static bool _isExchange(PendingSaleRecord r) => r.payload['exchange'] is Map;
+  static bool _isReturn(PendingSaleRecord r) => r.payload['return'] is Map;
+
+  /// L2.2: queue a return made without the server. The payload is only the envelope (store, session, key, time) + `return: {originalKey, body}`.
+  Future<({String number, bool created})> enqueueReturn({
+    required Map<String, dynamic> envelope,
+    required String originalKey,
+    required Map<String, dynamic> returnBody,
+    required ReceiptData Function(String number) buildReceipt,
+    (String, LedgerReturn)? ledgerReturn,
+    String? employeeToken,
+    String? registerPrefix,
+  }) {
+    return enqueueLocalSale(
+      {...envelope, 'offline': true, 'return': {'originalKey': originalKey, 'body': returnBody}},
+      ledgerReturn: ledgerReturn,
+      buildReceipt: buildReceipt,
+      employeeToken: employeeToken,
+      registerPrefix: registerPrefix,
+    );
+  }
 
   /// L2.1: queue an exchange made without the server — the new sale (its receipt, its stock effect) and the exchange step in ONE transaction, replayed
   /// after the original sale, idempotently. [saleBody] is the new sale's offline payload; [returnBody] the return leg (items by `lineIndex`).
@@ -360,9 +392,13 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     Map<String, int> stockTaken = const {},
     String? employeeToken,
     String? registerPrefix,
+    LedgerSale? ledger,
+    (String, LedgerReturn)? ledgerReturn,
   }) {
     return enqueueLocalSale(
       exchangePayload(saleBody, originalKey, returnBody),
+      ledger: ledger,
+      ledgerReturn: ledgerReturn,
       buildReceipt: buildReceipt,
       stockTaken: stockTaken,
       employeeToken: employeeToken,
@@ -373,9 +409,11 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
   bool _backendHasBatch() => ServerCapabilities.releaseTwo.value == true && ServerCapabilities.features.contains('salesBatch');
 
   Future<_BatchOutcome> _sendOne(PendingSaleRecord record) async {
-    final result = _isExchange(record)
-        ? await _posRepo.submitRawExchange(record.payload, employeeToken: record.employeeToken)
-        : await _posRepo.submitRawSale(record.payload, employeeToken: record.employeeToken);
+    final result = _isReturn(record)
+        ? await _posRepo.submitRawReturn(record.payload, employeeToken: record.employeeToken)
+        : _isExchange(record)
+            ? await _posRepo.submitRawExchange(record.payload, employeeToken: record.employeeToken)
+            : await _posRepo.submitRawSale(record.payload, employeeToken: record.employeeToken);
     return _apply(record, success: result.success, connectivityError: result.connectivityError, retryable: result.retryable, message: result.message, code: result.code);
   }
 

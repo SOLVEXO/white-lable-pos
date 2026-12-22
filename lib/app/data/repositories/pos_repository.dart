@@ -30,6 +30,8 @@ import 'dart:io';
 
 import 'package:solvexo_pos/app/data/local/idempotency_intent_store.dart';
 import 'package:solvexo_pos/app/data/local/customer_local_store.dart';
+import 'package:solvexo_pos/utils/offline_returns.dart';
+import 'package:solvexo_pos/utils/sale_ledger.dart';
 import 'package:solvexo_pos/app/data/services/customer_sync_service.dart';
 import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
@@ -960,6 +962,7 @@ class PosRepository {
       settled = true;
       final data = _data(res) as Map<String, dynamic>?;
       if (data != null) {
+        if (status != 'held') unawaited(_ledgerFromServerSale(data));
         return (success: true, sale: PosSaleModel.fromJson(data), message: null, queued: false);
       }
       return (success: false, sale: null, message: res.data['message'] as String?, queued: false);
@@ -1070,8 +1073,9 @@ class PosRepository {
     Map<String, int> stockTaken = const {},
     String? employeeToken,
     String? registerPrefix,
+    LedgerSale? ledger,
   }) {
-    return Get.find<PendingSaleSyncService>().enqueueLocalSale(payload, buildReceipt: buildReceipt, stockTaken: stockTaken, employeeToken: employeeToken, registerPrefix: registerPrefix);
+    return Get.find<PendingSaleSyncService>().enqueueLocalSale(payload, buildReceipt: buildReceipt, stockTaken: stockTaken, employeeToken: employeeToken, registerPrefix: registerPrefix, ledger: ledger);
   }
 
   /// The lookup reference sent with a synced sale. The backend's DTO (and every older one) only takes `OFF-<letters/digits>-<digits>`, so a register
@@ -1205,6 +1209,30 @@ class PosRepository {
   /// Resubmits a previously-queued sale payload as-is. Used only by
   /// [PendingSaleSyncService] once connectivity returns — see
   /// [PendingSaleLocalStore] for what's stored.
+  /// L2.2: whenever the till sees a sale from the server, the quantities it says were returned (at ANY till) are copied into the ledger entry, so an offline
+  /// return at this till starts from what the server knew at that moment. The server stays the final check.
+  Future<void> _ledgerApplyReturned(Map<String, dynamic> sale) async {
+    try {
+      final key = sale['idempotencyKey'];
+      if (key is! String || !Get.isRegistered<PendingSaleSyncService>()) return;
+      final items = (sale['items'] as List? ?? const []).cast<Map>();
+      final by = {for (var i = 0; i < items.length; i++) if (((items[i]['refundedQty'] as num?) ?? 0) > 0) i: (items[i]['refundedQty'] as num).toInt()};
+      if (by.isNotEmpty) await Get.find<PendingSaleSyncService>().ledgerApplyServerReturned(key, by);
+    } catch (_) {}
+  }
+
+  /// L2.2: a sale the server just made goes into the on-device sale ledger (best effort — never affects the sale).
+  Future<void> _ledgerFromServerSale(Map<String, dynamic> sale) async {
+    try {
+      if (!Get.isRegistered<PendingSaleSyncService>()) return;
+      if (sale['status'] == 'held' || (sale['items'] as List?)?.isNotEmpty != true) return;
+      final exp = (sale['currencyExponent'] as num?)?.toInt() ?? Money.exponent;
+      await Get.find<PendingSaleSyncService>().ledgerPut(LedgerSale.fromServerSale(sale, exponent: exp));
+    } catch (e) {
+      debugPrint('sale ledger: $e');
+    }
+  }
+
   /// L2.1: a customer added on this till has a local id until the server knows it. A sale that goes to the server NOW names the server's id; if that
   /// customer has not been sent yet it is sent first, and if it still cannot be, the sale goes with the customer's name only (never refused for it).
   Future<String?> _serverCustomerId(String? id) async {
@@ -1219,6 +1247,35 @@ class PosRepository {
       return (real == null || real.isEmpty) ? null : real;
     } catch (_) {
       return null;
+    }
+  }
+
+  /// L2.2: replays a QUEUED return (a queue row whose payload carries `return: {originalKey, body}`) against the original sale named by its key.
+  /// `ORIGINAL_NOT_SYNCED` is a wait; `CREDIT_MISMATCH` (the server worked out a different credit) and every other definite refusal park the row for a manager.
+  Future<({bool success, bool connectivityError, bool retryable, String? message, String? code})> submitRawReturn(
+    Map<String, dynamic> payload, {
+    String? employeeToken,
+  }) async {
+    try {
+      final key = payload['idempotencyKey'] as String;
+      final r = (payload['return'] as Map).cast<String, dynamic>();
+      final res = await _client.post(
+        ApiConstants.posSaleRefund('key:${r['originalKey']}'),
+        data: r['body'],
+        requiresAuth: true,
+        headers: {...await _employeeAuthHeaders(), if (employeeToken != null) 'x-pos-employee-token': employeeToken, 'Idempotency-Key': key},
+      );
+      if (_ok(res)) return (success: true, connectivityError: false, retryable: false, message: null, code: null);
+      return (success: false, connectivityError: false, retryable: false, message: res.data['message'] as String?, code: null);
+    } on DioException catch (e) {
+      _logDioError('submitRawReturn', e);
+      _noteEntitlement(e);
+      final code = _dioCode(e);
+      final wait = code == 'ORIGINAL_NOT_SYNCED' || code == 'IDEMPOTENCY_IN_PROGRESS';
+      final body = e.response?.data;
+      final msg = body is Map ? body['message']?.toString() : null;
+      final isFinal = !wait && _isFinalFailure(e);
+      return (success: false, connectivityError: e.response == null, retryable: !isFinal, message: OfflineReturnPlanner.syncMessage(code, msg ?? e.message ?? ''), code: code);
     }
   }
 
@@ -1396,6 +1453,7 @@ class PosRepository {
     try {
       final res = await _client.get(ApiConstants.posSaleById(saleId), requiresAuth: true);
       final data = _data(res) as Map<String, dynamic>?;
+      if (data != null) unawaited(_ledgerApplyReturned(data));
       return data != null ? PosSaleModel.fromJson(data) : null;
     } on DioException catch (e) {
       _logDioError('getSaleById', e);
@@ -1625,7 +1683,11 @@ class PosRepository {
         headers: {...await _writeHeaders(await _intents.keyFor(fp)), if (approverToken != null) 'x-pos-employee-token': approverToken},
       );
       settled = true;
-      if (_ok(res)) return (data: (res.data['data'] as Map?)?.cast<String, dynamic>(), message: res.data['message'] as String?);
+      if (_ok(res)) {
+        final d = (res.data['data'] as Map?)?.cast<String, dynamic>();
+        if (d?['sale'] is Map) unawaited(_ledgerFromServerSale((d!['sale'] as Map).cast<String, dynamic>()));
+        return (data: d, message: res.data['message'] as String?);
+      }
       return (data: null, message: res.data['message'] as String?);
     } on DioException catch (e) {
       settled = _isFinalFailure(e) && _dioCode(e) != 'EXCHANGE_INCOMPLETE';
@@ -1833,7 +1895,11 @@ class PosRepository {
     try {
       final res = await _client.get(ApiConstants.posSalesLookup(storeId, q), requiresAuth: true);
       final data = _data(res);
-      return (data as List<dynamic>? ?? []).map((e) => PosSaleModel.fromJson(e as Map<String, dynamic>)).toList();
+      final list = (data as List<dynamic>?) ?? const [];
+      for (final e in list) {
+        if (e is Map<String, dynamic>) unawaited(_ledgerApplyReturned(e));
+      }
+      return list.map((e) => PosSaleModel.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       _logDioError('lookupSales', e);
       DioExceptionHandler.handleDioException(e, showToast: false);

@@ -351,6 +351,15 @@ class CartFooter extends StatelessWidget {
                 ),
               ],
             ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('cartExchangeButton'),
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: const Text('These are for an exchange'),
+                onPressed: (!c.hasItems || c.isChargingOrHolding.value) ? null : c.startExchangeFromCart,
+              ),
+            ),
             ],
           ],
         );

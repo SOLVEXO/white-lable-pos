@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solvexo_pos/app/data/local/idempotency_intent_store.dart';
 import 'package:solvexo_pos/app/data/local/pos_local_caches.dart';
 import 'package:solvexo_pos/utils/money.dart';
+import 'package:solvexo_pos/app/modules/pos_offline_return/controllers/offline_return_controller.dart';
+import 'package:solvexo_pos/utils/sale_ledger.dart';
 import 'package:solvexo_pos/utils/pos_totals.dart';
 import 'dart:async';
 
@@ -1437,6 +1439,7 @@ class PosHomeController extends GetxController {
     // everything the receipt needs, captured NOW (the cart is cleared right after the write)
     final receiptInputs = _captureReceiptInputs(pay, chargeTotal, cashier: cashier, madeAt: madeAt, key: key);
     final res = await _posRepo.recordSaleLocally(
+      ledger: _ledgerEntry(pay, key: key, madeAt: madeAt, name: name, chargeTotal: chargeTotal),
       payload: payload,
       employeeToken: employeeToken,
       stockTaken: taken,
@@ -1460,6 +1463,75 @@ class PosHomeController extends GetxController {
     _afterSalePrint(receipt, hadCash: paidCash);
     lastChargeMs = watch.elapsedMilliseconds;
     CustomAppSnackbar.success('Sale completed!');
+  }
+
+  /// L2.2 home-cart EXCHANGE mode: the items rung up here are the NEW items of an exchange. Opens the exchange screen (offline-capable, from the
+  /// sale ledger) with them; when the exchange is saved the cart is cleared. Custom items are not part of an exchange.
+  Future<void> startExchangeFromCart() async {
+    if (cartItems.isEmpty) return;
+    if (cartItems.any((c) => c.isCustom)) {
+      CustomAppSnackbar.warning('Custom items cannot be part of an exchange. Remove them first.');
+      return;
+    }
+    final seed = ExchangeSeed([for (final c in cartItems) if (c.variant != null) (product: c.product, variant: c.variant!, qty: c.quantity.value)], onSaved: clearSale);
+    Get.back<void>(); // close the cart sheet when it is open as one
+    await Get.toNamed<void>('/pos/offline-return', arguments: seed);
+  }
+
+  /// L2.2: what this sale carried per line / how it was paid, for the on-device sale ledger (returns and exchanges offline are worked out from it).
+  /// Written in the SAME transaction as the queue row. Priced by [PosTotals] — the server's own steps — so a later return's credit agrees with the server's.
+  LedgerSale? _ledgerEntry(({List<Map<String, dynamic>>? payments, double? amountTendered, String? reference, String method}) pay,
+      {required String key, required DateTime madeAt, required String name, required double chargeTotal}) {
+    try {
+      final t = totals;
+      final exp = Money.exponent;
+      final totalMinor = Money.toMinor(chargeTotal, exp);
+      final tenders = <LedgerTender>[];
+      var nonCash = 0;
+      final lines = pay.payments;
+      if (lines != null) {
+        for (final p in lines) {
+          if (p['method'] == PosPaymentMethod.cash) continue;
+          final a = Money.toMinor((p['amount'] as num).toDouble(), exp);
+          nonCash += a;
+          tenders.add(LedgerTender('${p['method']}', a, approvalCode: p['approvalCode'] as String?, last4: p['last4'] as String?));
+        }
+        if (lines.any((p) => p['method'] == PosPaymentMethod.cash)) tenders.insert(0, LedgerTender('cash', totalMinor - nonCash));
+      } else {
+        tenders.add(LedgerTender(pay.method, totalMinor));
+      }
+      return LedgerSale.fromCart(
+        key: key,
+        storeId: storeId.value,
+        createdAt: madeAt,
+        exponent: exp,
+        currency: Money.currency,
+        discountMinor: Money.toMinor(t.discount, exp),
+        taxMinor: Money.toMinor(t.tax, exp),
+        totalMinor: totalMinor,
+        tenders: tenders,
+        customerId: selectedCustomer.value?.id,
+        customerName: name,
+        registerId: registerId.value,
+        sessionId: sessionId.value,
+        items: [
+          for (final c in cartItems)
+            (
+              name: c.displayName,
+              variantId: c.isCustom ? null : c.variant?.variantId,
+              productId: c.isCustom ? null : c.product.productId,
+              qty: c.quantity.value,
+              unitMinor: Money.toMinor(c.unitPrice, exp),
+              grossMinor: LedgerSale.grossOf(c.unitPrice, c.quantity.value, exp),
+              taxable: c.isTaxable,
+              isCustom: c.isCustom,
+            ),
+        ],
+      );
+    } catch (e) {
+      debugPrint('sale ledger: $e');
+      return null; // the sale never waits on its ledger entry
+    }
   }
 
   /// After a local sale: the shelf counts on the grid follow at once (from the device's own record), never from a server call.

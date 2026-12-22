@@ -137,3 +137,8 @@ double posPartialRefundAmount({
   }
   return Money.fromMinor(share > remainingM ? remainingM : share, exponent);
 }
+
+/// The way [PosTotals] counts one line, exposed for the sale ledger.
+class PosTotalsAccess {
+  static int lineMinor(double price, int qty, int exponent) => Money.toMinor(price * qty, exponent);
+}
