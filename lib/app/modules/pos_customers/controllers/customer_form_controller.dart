@@ -1,4 +1,6 @@
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/data/local/customer_local_store.dart';
+import 'package:solvexo_pos/app/data/services/customer_sync_service.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_customer_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_customers/controllers/customer_common.dart';
@@ -7,7 +9,7 @@ import 'package:solvexo_pos/app/modules/pos_customers/controllers/customer_commo
 /// consent are all optional (nothing here ever blocks on a tax id). The server validates and answers with a code; this maps it to the
 /// field it belongs to. Creating needs the internet (never queued); a second submit while one is running does nothing.
 class CustomerFormController extends GetxController {
-  CustomerFormController({this.existing, PosRepository? repository, String? storeId}) : _repo = repository ?? PosRepository(), _storeIdOverride = storeId {
+  CustomerFormController({this.existing, PosRepository? repository, String? storeId, CustomerLocalStore? local}) : _repo = repository ?? PosRepository(), _storeIdOverride = storeId, _localOverride = local {
     final e = existing;
     if (e != null) {
       name.value = e.name;
@@ -25,6 +27,8 @@ class CustomerFormController extends GetxController {
   final PosCustomer? existing;
   final PosRepository _repo;
   final String? _storeIdOverride;
+  final CustomerLocalStore? _localOverride;
+  CustomerLocalStore get _local => _localOverride ?? CustomerSyncService.shared.store;
 
   final RxString name = ''.obs, phone = ''.obs, email = ''.obs, address = ''.obs, ntn = ''.obs, cnic = ''.obs, group = ''.obs, notes = ''.obs;
   final RxnString registrationType = RxnString();
@@ -102,8 +106,18 @@ class CustomerFormController extends GetxController {
       return null;
     }
     if (!customersOnline()) {
-      error.value = 'Needs internet. Customers can only be saved while the till is online.';
-      return null;
+      if (isEdit) {
+        error.value = 'Needs internet. A customer can only be changed while the till is online.';
+        return null;
+      }
+      // L2.1: a NEW customer is kept on this till and sent as soon as the server is reachable (the same phone = the same person, there too)
+      busy.value = true;
+      try {
+        final sid = await customerStoreId(_storeIdOverride);
+        return await _local.queueNew(sid, _payload());
+      } finally {
+        busy.value = false;
+      }
     }
     busy.value = true;
     try {

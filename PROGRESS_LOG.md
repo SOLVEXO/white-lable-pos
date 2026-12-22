@@ -42,8 +42,8 @@
 - Screenshots re-shot on the one simulator: docs/printing_p2p3_screens (p3_02/p3_03 were showing the finished state; fixed). New: p3_09–p3_12.
 - docs/PRINTERS.md written (docs only; nothing run on hardware). First POSPRO check: TSPL polarity / Invert image.
 
-## L2 — Exchanges (22 Dec 2026) — online flow done, offline + customer cache NOT done
-Backend `solvexo-api` ac4d5bd0 (feature/jamibranch, NOT deployed): `POST sales/:saleId/exchange`, 11 specs. App: sale detail → Exchange (controller extends the Return controller; server-quoted new items; net headline; one idempotent request; manager approval; done screen), 9 tests, full suite 2369 passed, analyze unchanged (3 old issues). Details and the list of what is not done: `docs/pos-blueprint/L2_SUMMARY.md`. CI note for the web team: `docs/pos-blueprint/CI_NOTE_2026-12-22.md`.
+## L2.1 — Exchanges (exchange-credit money design) + offline customers (22 Dec 2026)
+Backend `solvexo-api` feature/jamibranch (NOT merged, NOT deployed). Exchange = new sale paid first by an internal `exchange_credit` tender (no drawer/terminal effect, own report line), only the difference moves real money (cash/card/split/refund choice), later returns go back through the original tenders; Find-sale field; one combined exchange receipt; payment-mix/daybook specs. Offline: backend exchange by `key:<idempotencyKey>` + `lineIndex`, app queue rows replayed alone/in order (tests) — the offline exchange SCREEN is NOT done (needs an on-device return ledger, see `docs/pos-blueprint/L2_SUMMARY.md`). Part C done: customers delta-sync endpoint, sealed local customer store, offline attach/add with phone dedupe, sale-queue id mapping. Phone never connected.
 
 ## Repository rules
 - **Never merge into, push to, reset, revert or force-push `main` in either repo (`pos`, `solvexo-api`) unless the owner explicitly asks for it in that message.** Work only on `feature/jamibranch`; no PRs or merges either. (Owner, 15 Dec 2026: pos `main` currently points at `317f3f9` — the Phase A branding + demo tour fast-forward — and stays as it is; GitHub branch protection on `main` is being added by the owner.)

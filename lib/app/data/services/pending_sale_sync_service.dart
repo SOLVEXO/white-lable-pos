@@ -34,6 +34,8 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     Future<String?> Function()? currentDeviceId,
     this.batchSize = 1,
     this.onSalesSynced,
+    this.beforeReplay,
+    this.customerIdMapper,
     this.periodicEvery = Duration.zero,
     ReachabilityService? reachability,
   })  : _currentDeviceId = currentDeviceId ?? (() async => (await AppPreferences.getDeviceRegistration()).deviceId),
@@ -56,6 +58,13 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
 
   /// Called (once per pass) after at least one queued sale reached the server — main.dart points it at the catalogue sync.
   final Future<void> Function()? onSalesSynced;
+
+  /// L2.1: run right before queued sales are replayed — main.dart sends the customers added offline here, so a sale never reaches the server
+  /// before the customer it names.
+  final Future<void> Function()? beforeReplay;
+
+  /// L2.1: turns a customer id made on this till (`local:…`) into the server's id; null while that customer has not been sent yet (the sale waits).
+  final Future<String?> Function(String localId)? customerIdMapper;
 
   /// L1: a safety-net timer that also drains the queue (Duration.zero = off; main.dart passes 60 s).
   final Duration periodicEvery;
@@ -268,11 +277,17 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
       }
 
       // 2) replay sales — oldest first, batched
+      try {
+        await beforeReplay?.call();
+      } catch (_) {/* customers are never a reason to hold the sales back */}
       var offline = false;
       final seen = <String>{};
       while (!offline) {
         final due = await _store.dueBatch(now: ignoreBackoff ? DateTime(9999) : _clock(), storeId: storeId, limit: ignoreBackoff ? 100000 : batchSize);
-        final fresh = due.where((r) => seen.add(r.id)).toList();
+        final fresh = <PendingSaleRecord>[];
+        for (final r in due.where((r) => seen.add(r.id))) {
+          if (await _customerReady(r)) fresh.add(r);
+        }
         if (fresh.isEmpty) break;
         // an exchange row is replayed alone and in order (its original must already be on the server): a pass that contains one goes row by row
         if (batchSize > 1 && !_batchUnsupported && fresh.length > 1 && _backendHasBatch() && !fresh.any(_isExchange)) {
@@ -314,6 +329,24 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
   /// The queue payload of an exchange: the new sale's offline body plus the exchange step.
   static Map<String, dynamic> exchangePayload(Map<String, dynamic> saleBody, String originalKey, Map<String, dynamic> returnBody) =>
       {...saleBody, 'offline': true, 'exchange': {'originalKey': originalKey, 'return': returnBody}};
+
+  /// A sale that names a customer made on this till is sent only once the server knows that customer: its id is rewritten to the server's.
+  /// Not known yet → the row waits (a short backoff, never a failure) and the rows behind it go on.
+  Future<bool> _customerReady(PendingSaleRecord r) async {
+    final id = r.payload['customerId'];
+    if (id is! String || !id.startsWith('local:') || customerIdMapper == null) return true;
+    final real = await customerIdMapper!(id);
+    if (real == null) {
+      await _store.recordAttempt(r.id, attempts: r.attempts + 1, nextAttemptAt: _clock().add(backoff(r.attempts)), errorMessage: 'Waiting for the customer to reach the server');
+      return false;
+    }
+    if (real.isEmpty) {
+      r.payload.remove('customerId'); // the customer was refused for good: the sale (the money) still goes, under the name on it
+    } else {
+      r.payload['customerId'] = real;
+    }
+    return true;
+  }
 
   static bool _isExchange(PendingSaleRecord r) => r.payload['exchange'] is Map;
 

@@ -129,10 +129,14 @@ class _CustomerFormSheetState extends State<CustomerFormSheet> {
         Obx(
           () => customersOnlineRx().value
               ? const SizedBox.shrink()
-              : const CustomerNote(noteKey: Key('cfOffline'), icon: Icons.cloud_off_rounded, text: 'Needs internet. A customer can only be saved while the till is online.'),
+              : CustomerNote(
+                  noteKey: const Key('cfOffline'),
+                  icon: Icons.cloud_off_rounded,
+                  text: c.isEdit ? 'Needs internet. A customer can only be changed while the till is online.' : 'Offline: this customer is saved on this till and sent when the internet is back.',
+                ),
         ),
         const SizedBox(height: Space.s3),
-        Obx(() => AppButton(key: const Key('cfSave'), label: c.isEdit ? 'Save changes' : 'Save customer', loading: c.busy.value, onPressed: (c.canSubmit && customersOnlineRx().value) ? _save : null)),
+        Obx(() => AppButton(key: const Key('cfSave'), label: c.isEdit ? 'Save changes' : 'Save customer', loading: c.busy.value, onPressed: (c.canSubmit && (c.isEdit ? customersOnlineRx().value : true)) ? _save : null)),
         const SizedBox(height: Space.s2),
       ],
     );

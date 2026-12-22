@@ -29,6 +29,8 @@ import 'package:solvexo_pos/app/data/models/pos/pos_settings_model.dart';
 import 'dart:io';
 
 import 'package:solvexo_pos/app/data/local/idempotency_intent_store.dart';
+import 'package:solvexo_pos/app/data/local/customer_local_store.dart';
+import 'package:solvexo_pos/app/data/services/customer_sync_service.dart';
 import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
 import 'package:solvexo_pos/app/data/services/pos_entitlement_service.dart';
@@ -913,6 +915,7 @@ class PosRepository {
     String? priceBookId, // G4.5: the price book picked at checkout (the server prices with it)
   }) async {
     lastErrorCode = null;
+    customerId = await _serverCustomerId(customerId);
     final payload = <String, dynamic>{
       'storeId': storeId,
       'sessionId': sessionId,
@@ -1202,6 +1205,23 @@ class PosRepository {
   /// Resubmits a previously-queued sale payload as-is. Used only by
   /// [PendingSaleSyncService] once connectivity returns — see
   /// [PendingSaleLocalStore] for what's stored.
+  /// L2.1: a customer added on this till has a local id until the server knows it. A sale that goes to the server NOW names the server's id; if that
+  /// customer has not been sent yet it is sent first, and if it still cannot be, the sale goes with the customer's name only (never refused for it).
+  Future<String?> _serverCustomerId(String? id) async {
+    if (!CustomerLocalStore.isLocalId(id)) return id;
+    try {
+      final sync = CustomerSyncService.shared;
+      var real = await sync.serverId(id!);
+      if (real == null || real.isEmpty) {
+        await sync.pushForCurrentStore();
+        real = await sync.serverId(id);
+      }
+      return (real == null || real.isEmpty) ? null : real;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// L2.1 offline exchange: replays a QUEUED exchange (a queue row whose payload carries `exchange: {originalKey, return}`). The original sale is
   /// named by the key it was queued under — until it has synced the server answers `ORIGINAL_NOT_SYNCED` (retryable), so the row simply waits.
   /// The row's own key is the exchange's Idempotency-Key: a replay can never make a second exchange.
@@ -1691,7 +1711,7 @@ class PosRepository {
           'storeId': storeId,
           'items': items,
           'priceBookId': ?priceBookId,
-          'customerId': ?customerId,
+          'customerId': ?(CustomerLocalStore.isLocalId(customerId) ? null : customerId), // a customer added on this till is not known to the server yet
           if (couponCode != null && couponCode.trim().isNotEmpty) 'couponCode': couponCode.trim(),
           if (discountType != null && (discountValue ?? 0) > 0) ...{'discountType': discountType, 'discountValue': discountValue},
           if (settingsVersion != null) 'settingsVersion': settingsVersion,
@@ -2310,6 +2330,18 @@ class PosRepository {
     _cust(storeId, 'search/'),
     (d) => PosCustomerPage(items: [for (final e in (d['items'] as List? ?? const [])) if (e is Map) PosCustomer.fromJson(e.cast<String, dynamic>())], cur: InvCur.fromJson(d)),
     query: {'q': q.trim()},
+  );
+
+  /// L2.1: one page of the customers delta feed (null = no answer). [cursor] is the keyset mark the last page ended on.
+  Future<({List<Map<String, dynamic>> items, String? nextCursor, bool hasMore})?> customersDelta(String storeId, {String? cursor, int limit = 200}) => _invGet(
+    'customersDelta',
+    _cust(storeId, 'sync/'),
+    (d) => (
+      items: [for (final e in (d['items'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+      nextCursor: d['nextCursor'] as String?,
+      hasMore: d['hasMore'] == true,
+    ),
+    query: {'limit': limit, 'cursor': ?cursor},
   );
 
   Future<CustomerProfile?> getCustomerProfile(String storeId, String customerId) => _invGet('customerProfile', '${_cust(storeId, 'profile/')}/$customerId', CustomerProfile.fromJson);
