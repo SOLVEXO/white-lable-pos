@@ -4,7 +4,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 223 routes — owner 37, manager-with-limit 125, cashier 53, public 8. Other GET routes (no cost / settings data): 78.
+**Declared:** 224 routes — owner 37, manager-with-limit 125, cashier 54, public 8. Other GET routes (no cost / settings data): 81.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|
@@ -142,6 +142,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | DELETE | `/api/pos/locations/:storeId/:locationId` | owner | PosController.archiveLocation | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard |
 | PATCH | `/api/pos/locations/:storeId/:locationId` | owner | PosController.updateLocation | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard |
 | POST | `/api/pos/locations/:storeId/import` | owner | PosController.importLocations | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard |
+| POST | `/api/pos/offline-approvals/:storeId/report` | cashier | PosController.reportOfflineApproval | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/offline-discards` | manager-with-limit | PosController.recordOfflineDiscard | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/permissions/:storeId` | manager-with-limit | PosPermissionsStoreController.get | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | PUT | `/api/pos/permissions/:storeId` | owner | PosPermissionsStoreController.update | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |

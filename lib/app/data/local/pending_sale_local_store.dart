@@ -369,11 +369,19 @@ class PendingSaleLocalStore {
   /// is (the same intent queued twice must not reset its retry state, resurrect a failed/discarded one, or burn another
   /// receipt number) and its existing number is returned. The sequence is per device, only ever goes up and is NOT rolled
   /// back when the row is later removed, so a number is never issued twice.
-  Future<String?> enqueue(String id, Map<String, dynamic> payload, {String? employeeToken, String? deviceShort}) async {
+  Future<String?> enqueue(String id, Map<String, dynamic> payload, {String? employeeToken, String? deviceShort, LedgerSale? ledger}) async {
     final db = await _open();
     final encToken = await _enc(employeeToken);
     final short = deviceShortOf(deviceShort);
-    return db.transaction<String?>((txn) => _enqueueIn(txn, id, payload, encToken: encToken, short: short));
+    return db.transaction<String?>((txn) async {
+      final number = await _enqueueIn(txn, id, payload, encToken: encToken, short: short);
+      if (ledger != null) {
+        // L2.3: a sale queued after a lost connection mid-request gets its ledger entry too (same transaction: both exist or neither)
+        if (number != null) ledger.localNumber = number;
+        await txn.insert(_ledgerTable, _ledgerRow(ledger, await _cipher.encrypt(ledger.encode())), conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      return number;
+    });
   }
 
   /// The body of [enqueue], inside the caller's transaction. Returns the (possibly already existing) provisional number.
@@ -453,7 +461,7 @@ class PendingSaleLocalStore {
         }
       }
       for (final e in stockTaken.entries) {
-        if (e.value <= 0) continue;
+        if (e.value == 0) continue; // negative = units a return put BACK on the shelf (restock), settled when that row syncs
         await txn.insert(_stockTable, {'saleKey': id, 'storeId': storeId, 'variantId': e.key, 'qty': e.value}, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       return (number: number, created: true);

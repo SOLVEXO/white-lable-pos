@@ -108,3 +108,11 @@ Reports: `GET reports/payments` returns `exchange_credit` as its own method row 
 
 ## L2.2 — offline returns
 `POST /api/pos/sales/key:<originalIdempotencyKey>/refund` (and `…/exchange`): body adds `storeId` (needed for the key form), `items[].lineIndex` (instead of `saleItemId`), `expectedCreditMinor` (the credit the till worked out; a different server number → `409 CREDIT_MISMATCH`, nothing written; also checked in the exchange's return leg before anything is made), `offline: true` + `clientCreatedAt` (ISO; the return-window days and the PIN session are judged as of that moment, never later than now, never before the sale). Original not on the server yet → `409 ORIGINAL_NOT_SYNCED` (retry). Error codes: `CREDIT_MISMATCH`, `ORIGINAL_NOT_SYNCED`, `RETURN_BAD_LINE`, `EXCHANGE_BAD_LINE`.
+
+## L2.3 endpoints
+- `GET /api/pos/offline-approvers/:storeId` (device or owner): `{deviceKey, approvers:[{employeeId,email,name,role,active,pinVersion}], serverTime}` — never a PIN or hash.
+- `GET /api/pos/offline-approvals/:storeId?page=&limit=` (manager PIN session / owner): audit entries `offline_approval_used` (metadata: nonce, at, deviceId), newest first. For the web admin's "Offline approvals" review.
+- `POST /api/pos/offline-approvals/:storeId/report` `{token, at, purpose, documentType?, documentId?}` → `{accepted}`; invalid ones are audited `offline_approval_rejected`.
+- `GET /api/pos/sales/returned/:storeId?since=&limit=` → `{sales:[{saleId, idempotencyKey, returned:[qty per line]}], cursor, hasMore}` (≤ 30 days).
+- Sales and credit notes gain `approvedOffline` (bool). Capabilities: `offlineApproval`, `returnedSync`.
+- Audit actions: `offline_approval_used`, `offline_approval_reported`, `offline_approval_rejected`.

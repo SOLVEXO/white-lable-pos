@@ -7,6 +7,7 @@ import 'package:solvexo_pos/app/data/services/network_status_service.dart';
 import 'package:solvexo_pos/app/data/services/reachability_service.dart';
 import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:solvexo_pos/app/data/services/customer_sync_service.dart';
+import 'package:solvexo_pos/app/data/services/offline_upkeep_service.dart';
 import 'package:solvexo_pos/app/data/services/theme_preference.dart';
 import 'package:solvexo_pos/app/data/services/price_freshness.dart';
 import 'package:solvexo_pos/app/data/services/idle_lock_service.dart';
@@ -138,6 +139,8 @@ Future<void> _bootstrap() async {
   unawaited(Get.put(CatalogSyncService.wired(), permanent: true).start());
   // L2.1: the till's own copy of the customers (offline attach / add), kept current in the background.
   CustomerSyncService.shared.start();
+  // L2.3: manager-approval verifiers, offline-approval reports and "already returned" kept fresh while online.
+  OfflineUpkeepService.shared.start();
   // G3.5: the separate offline queue of cash in / out, drawer expenses and receipt photos (the sale queue above is untouched).
   await Get.put(PendingCashSyncService(hasCredentials: () => (AppPreferences.cachedToken ?? '').isNotEmpty), permanent: true).init();
   // G3.6: the offline queue of clock events and the clock controller shared by the clock screen, the Home card and the hub badge.

@@ -13,7 +13,7 @@ Backend (`solvexo-api`, `feature/jamibranch`, **NOT merged to main, NOT deployed
 - Find by receipt number (R… / OFF- / INV- / the server number / the sale key a receipt QR carries), pick lines and quantities; the credit is computed from the ledger; `expectedCreditMinor` is sent. A `CN-` number needs the internet (the message says so).
 - Server: `CREDIT_MISMATCH` (409) is raised BEFORE anything is written (return and exchange both); the row is parked in Needs attention with a plain message. An over-return (two tills) is a final 400 → parked. `ORIGINAL_NOT_SYNCED` = wait.
 - Cash refund and cash difference work fully offline. Fail fast with a plain message: card / bank / other originals for a return, store credit, QR, an exchange that pays a card/bank original BACK, card/bank as the way to pay the difference, a sale older than the ledger or not on this till.
-- Rules offline (from the cached POS settings): cashier-returns setting, amount limit, days limit, receipt shown → a manager must approve. Approval offline = a manager is signed in on the till (their PIN-session token rides with the row and the server judges it as of the moment of the return — `offline` + `clientCreatedAt`). A manager PIN cannot be verified without the server, so a cashier is told to have a manager sign in first.
+- Rules offline (from the cached POS settings): cashier-returns setting, amount limit, days limit, receipt shown → a manager must approve. Approval offline = (L2.3) a manager's PIN checked on the till against a sealed verifier — see L2_3_SUMMARY.md; earlier text said a manager had to be signed in (their PIN-session token rides with the row and the server judges it as of the moment of the return — `offline` + `clientCreatedAt`). A manager PIN cannot be verified without the server, so a cashier is told to have a manager sign in first.
 - Queue: a return is a row `return:{originalKey, body}`, an exchange a row `exchange:{…}` — replayed alone, in order after the original sale, idempotent on the row key.
 - Receipts: a "RETURN" / "EXCHANGE" receipt with the pending-sync note (printable).
 
@@ -25,8 +25,8 @@ In the cart: "These are for an exchange" turns the items already rung up into th
 
 ## NOT done / limits (honest list)
 1. A sale that went through the "online attempt failed → queued" path (only coupon-less, non-QR, non-credit sales that lost the connection mid-request) has no ledger entry — its return needs the internet.
-2. Returned quantities of OTHER tills reach this till only when it looks the sale up online (no background refresh of the whole ledger). Until then the server's check is the safeguard (the second return is parked).
-3. Stock of returned units is not put back on the local shelf count until the return syncs and the catalogue pass runs.
-4. No offline verification of a manager's PIN exists in the app (the existing approval sheet needs the server), so "manager approval offline" = a manager must be signed in on the till.
+2. (Fixed in L2.3) Returned quantities of other tills are refreshed in the background while online.
+3. (Fixed in L2.3) Returned units go back on the local shelf count at once (restock = yes).
+4. (Fixed in L2.3) Offline manager-PIN approval now exists. It was never there before; earlier docs that said so were wrong.
 5. Mixed-tender cash+card originals: returns need the internet (only all-cash originals can be returned offline). Exchanges where the customer pays the difference work for any non-QR/non-credit original.
 6. Not run on a device: the phone never appeared in `adb devices`; nothing was run against the live API.

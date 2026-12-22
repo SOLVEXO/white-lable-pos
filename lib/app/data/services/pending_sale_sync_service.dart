@@ -142,6 +142,12 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     await refreshCounts();
   }
 
+  /// L2.3: [enqueue] plus the sale's ledger entry in the same transaction (a sale queued after a lost connection mid-request).
+  Future<void> enqueueWithLedger(String id, Map<String, dynamic> payload, {String? employeeToken, required LedgerSale ledger}) async {
+    await _store.enqueue(id, payload, employeeToken: employeeToken, deviceShort: await _currentDeviceId(), ledger: ledger);
+    await refreshCounts();
+  }
+
   /// L1 write-ahead (see [PendingSaleLocalStore.enqueueLocalSale]): sale + receipt + stock effect in one transaction, then the sync engine is
   /// kicked in the background. Returns as soon as the data is safely on the device.
   Future<({String number, bool created})> enqueueLocalSale(
@@ -370,12 +376,14 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     required Map<String, dynamic> returnBody,
     required ReceiptData Function(String number) buildReceipt,
     (String, LedgerReturn)? ledgerReturn,
+    Map<String, int> stockTaken = const {},
     String? employeeToken,
     String? registerPrefix,
   }) {
     return enqueueLocalSale(
       {...envelope, 'offline': true, 'return': {'originalKey': originalKey, 'body': returnBody}},
       ledgerReturn: ledgerReturn,
+      stockTaken: stockTaken,
       buildReceipt: buildReceipt,
       employeeToken: employeeToken,
       registerPrefix: registerPrefix,

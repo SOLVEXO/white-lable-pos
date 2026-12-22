@@ -67,6 +67,8 @@ class OwnerRoutes {
     if (p.startsWith('/pos/api-keys/') || p.startsWith('/pos/reports/accounting-export/')) return true;
     // G6.1: the fiscal issues list and the owner's retry (Integrations → Fiscal) go with the owner's session when it is live
     if (p.startsWith('/pos/fiscal/')) return true;
+    // L2.3: the owner's review of offline approvals (the till's own report POST goes with the device token)
+    if (m == 'GET' && p.startsWith('/pos/offline-approvals/')) return true;
     if (p.startsWith('/inventory/') || p.startsWith('/activity-log/') || p.startsWith('/store/') || p.startsWith('/products/')) return true;
     return false;
   }

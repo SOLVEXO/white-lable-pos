@@ -61,6 +61,13 @@ class OfflineReturnView extends StatelessWidget {
                         Switch(key: const Key('orReceiptSwitch'), value: c.receiptPresented.value, onChanged: c.setReceiptPresented),
                       ]),
                     ),
+                    AppCard(
+                      radius: Radii.rMd,
+                      child: Row(children: [
+                        Expanded(child: Text('Put the returned items back on the shelf', style: t.body.copyWith(color: p.textPrimary))),
+                        Switch(key: const Key('orRestockSwitch'), value: c.restock.value, onChanged: (v) => c.restock.value = v),
+                      ]),
+                    ),
                     if (c.exchange) ...[
                       const SizedBox(height: Space.s4),
                       Text('New items', style: t.title.copyWith(color: p.textPrimary)),

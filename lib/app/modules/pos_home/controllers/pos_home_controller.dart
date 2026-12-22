@@ -1894,6 +1894,12 @@ class PosHomeController extends GetxController {
     final expiredToken = cartItems.any((i) => i.sellExpired.value) ? _expiredApproverToken : null;
     final redeem = redeemPointsEffective;
     final name = customerController.text.trim().isEmpty ? 'Walk-in' : customerController.text.trim();
+    // L2.3: if this sale ends up queued (connection lost mid-request) its ledger entry is computed from THIS cart, as for a local sale
+    LedgerSale? ledgerFor(String key, DateTime at) => _ledgerEntry(
+      (payments: payments, amountTendered: amountTendered, reference: paymentReference, method: paymentMethod),
+      key: key, madeAt: at, name: name, chargeTotal: clientTotal,
+    );
+    _posRepo.nextSaleLedger = status == 'held' ? null : ledgerFor;
     if (coupon == null && approver == null && expiredToken == null && redeem == 0) {
       return _posRepo.createSale(
         storeId: storeId.value,

@@ -33,6 +33,7 @@ import 'package:solvexo_pos/app/data/local/customer_local_store.dart';
 import 'package:solvexo_pos/utils/offline_returns.dart';
 import 'package:solvexo_pos/utils/sale_ledger.dart';
 import 'package:solvexo_pos/app/data/services/customer_sync_service.dart';
+import 'package:solvexo_pos/app/data/services/offline_approval_service.dart';
 import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
 import 'package:solvexo_pos/app/data/services/pos_entitlement_service.dart';
@@ -162,11 +163,70 @@ class PosRepository {
 
   /// [message] carries the backend's error text on failure so the caller can
   /// show a tailored message (e.g. "Invalid PIN") without an auto-toast.
+  /// L2.3: true when the LAST [pinLogin] could not reach the server at all (so an offline manager check may be tried).
+  bool lastPinLoginUnreachable = false;
+
+  /// L2.3: a manager signed in online → keep a slow salted verifier of their PIN (sealed, Keychain/Keystore key) and refresh the approver list.
+  Future<void> _rememberManager(String storeId, PosEmployeeModel m, String email, String pin) async {
+    try {
+      await OfflineApprovalService.shared.rememberManager(storeId: storeId, employeeId: m.id, email: email, name: m.name, pin: pin);
+      await refreshOfflineApprovers(storeId);
+    } catch (e) {
+      debugPrint('offline approval verifier not stored: $e');
+    }
+  }
+
+  /// L2.3: the server's active managers + this device's key; verifiers of anyone deactivated / demoted / with a changed PIN are removed.
+  Future<bool> refreshOfflineApprovers(String storeId) async {
+    final d = await _invGet<Map<String, dynamic>>('offlineApprovers', '${ApiConstants.apiPrefix}/pos/offline-approvers/$storeId', (d) => d);
+    if (d == null) return false;
+    await OfflineApprovalService.shared.applyApproverList(
+      storeId: storeId,
+      deviceKey: d['deviceKey'] as String? ?? '',
+      approvers: [for (final e in (d['approvers'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+    );
+    return true;
+  }
+
+  /// L2.3: owner review of approvals given without internet.
+  Future<({List<Map<String, dynamic>> items, int total})?> offlineApprovalsReview(String storeId, {int page = 1}) => _invGet(
+    'offlineApprovals',
+    '${ApiConstants.apiPrefix}/pos/offline-approvals/$storeId',
+    (d) => (
+      items: [for (final e in (d['approvals'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+      total: ((d['pagination'] as Map?)?['total'] as num?)?.toInt() ?? 0,
+    ),
+    query: {'page': page, 'limit': 30},
+  );
+
+  /// L2.3: report an offline approval that has no queue row of its own (a reprint). True = the server took the report (accepted or not).
+  Future<bool> reportOfflineApproval(String storeId, Map<String, dynamic> report) async {
+    try {
+      final res = await _client.post('${ApiConstants.apiPrefix}/pos/offline-approvals/$storeId/report', data: report, requiresAuth: true, headers: await _employeeAuthHeaders());
+      return _ok(res);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// L2.3: sales (last 30 days) that got a return since [since] — returned quantity per line, keyed by the till's sale key.
+  Future<({List<Map<String, dynamic>> sales, String? cursor, bool hasMore})?> returnedSince(String storeId, {DateTime? since}) => _invGet(
+    'returnedSince',
+    '${ApiConstants.apiPrefix}/pos/sales/returned/$storeId',
+    (d) => (
+      sales: [for (final e in (d['sales'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+      cursor: d['cursor'] as String?,
+      hasMore: d['hasMore'] == true,
+    ),
+    query: {'since': ?since?.toUtc().toIso8601String()},
+  );
+
   Future<({bool success, PosEmployeeModel? employee, PosSessionModel? activeSession, String? employeeToken, String? message})> pinLogin({
     required String storeId,
     required String email,
     required String pin,
   }) async {
+    lastPinLoginUnreachable = false;
     try {
       final res = await _client.post(
         ApiConstants.posPinLogin,
@@ -188,8 +248,10 @@ class PosRepository {
       // backend can verify who's actually authorizing it, instead of
       // trusting a client-supplied id string.
       final employeeToken = data['employeeToken'] as String?;
+      if (employee.role == 'manager') unawaited(_rememberManager(storeId, employee, email, pin));
       return (success: true, employee: employee, activeSession: activeSession, employeeToken: employeeToken, message: null);
     } on DioException catch (e) {
+      lastPinLoginUnreachable = _isConnectivityError(e);
       _logDioError('pinLogin', e);
       _noteEntitlement(e);
       DioExceptionHandler.handleDioException(e, showToast: false);
@@ -890,6 +952,9 @@ class PosRepository {
     return e.type == DioExceptionType.unknown && e.error is SocketException;
   }
 
+  /// L2.3: set right before [createSale] — builds the till's ledger entry from the cart, used ONLY if the sale ends up queued after a lost connection.
+  LedgerSale? Function(String key, DateTime madeAt)? nextSaleLedger;
+
   Future<({bool success, PosSaleModel? sale, String? message, bool queued})> createSale({
     required String storeId,
     required String sessionId,
@@ -916,6 +981,8 @@ class PosRepository {
     int? redeemPoints, // G3.3: loyalty points spent on this sale (online only; the SERVER prices them)
     String? priceBookId, // G4.5: the price book picked at checkout (the server prices with it)
   }) async {
+    final ledgerFor = nextSaleLedger; // taken (and cleared) at once so it can never leak into another sale
+    nextSaleLedger = null;
     lastErrorCode = null;
     customerId = await _serverCustomerId(customerId);
     final payload = <String, dynamic>{
@@ -997,7 +1064,20 @@ class PosRepository {
         // G2.4: a custom item above the store's limit is approved by a manager — keep the approver's token for the replay too
         final hasCustom = items.any((i) => i['isCustom'] == true);
         final needsToken = (payload['discountValue'] as num? ?? 0) > 0 || hasCustom;
-        await sync.enqueue(key, queued, employeeToken: needsToken ? (approverToken ?? await AppPreferences.getPosEmployeeToken()) : null);
+        LedgerSale? ledger;
+        if (status != 'held') {
+          try {
+            ledger = ledgerFor?.call(key, DateTime.tryParse('${payload['clientCreatedAt']}') ?? DateTime.now());
+          } catch (e) {
+            debugPrint('ledger entry for a queued sale: $e');
+          }
+        }
+        final queueToken = needsToken ? (approverToken ?? await AppPreferences.getPosEmployeeToken()) : null;
+        if (ledger == null) {
+          await sync.enqueue(key, queued, employeeToken: queueToken);
+        } else {
+          await sync.enqueueWithLedger(key, queued, employeeToken: queueToken, ledger: ledger);
+        }
         await _intents.release(fp); // the queue owns the key now
         sync.scheduleSync();
         return (success: false, sale: null, message: null, queued: true);

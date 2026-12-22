@@ -18,6 +18,7 @@ import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/new_product_view
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/price_books_view.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/modules/pos_offline_approvals/views/offline_approvals_view.dart';
 import 'package:solvexo_pos/config/debug_launch_params.dart';
 import 'package:solvexo_pos/core/design/gallery/design_gallery_view.dart';
 import 'package:solvexo_pos/app/middleware/auth_middleware.dart';
@@ -256,6 +257,7 @@ class AppPages {
       binding: PosSessionHistoryBinding(),
       middlewares: [PosAccessMiddleware(requireActiveSession: true, allowWhenRestricted: true)],
     ),
+    GetPage(name: Routes.posOfflineApprovals, page: () => const OfflineApprovalsView(), middlewares: [PosAccessMiddleware()]),
     GetPage(
       name: Routes.posAuditLog,
       page: () => PosAuditLogView(),

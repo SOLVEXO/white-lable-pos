@@ -169,8 +169,8 @@ void main() {
       });
     }
 
-    Future<PosDocumentsController> make({bool pin = false}) async {
-      final c = PosDocumentsController(repository: repo, saleId: sale.id, printer: printer, requirePinCached: (_) async => pin);
+    Future<PosDocumentsController> make({bool pin = false, Future<String?> Function(String)? ask}) async {
+      final c = PosDocumentsController(repository: repo, saleId: sale.id, printer: printer, requirePinCached: (_) async => pin, reprintGate: ask == null ? null : ReprintGate(repository: repo, askManager: ask));
       Get.put(c);
       await c.load();
       return c;
@@ -209,9 +209,10 @@ void main() {
     test('offline follows the G4.8 PIN rule: a store that requires a PIN refuses; otherwise COPY (never ORIGINAL — nothing was recorded)', () async {
       docs();
       server(offline: true);
-      final strict = await make(pin: true);
+      // L2.3: offline, a store that requires a PIN asks a manager ON THE TILL; nobody approving = refused in words
+      final strict = await make(pin: true, ask: (_) async => null);
       await strict.printInvoice();
-      expect([strict.printOk.value, strict.printNotice.value], [false, contains('internet')]);
+      expect([strict.printOk.value, strict.printNotice.value], [false, contains('manager did not approve')]);
       Get.reset();
       final open = await make();
       await open.printInvoice();

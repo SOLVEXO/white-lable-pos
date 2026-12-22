@@ -139,7 +139,7 @@ class CatalogLocalStore {
       final j = jsonDecode(r['json'] as String) as Map<String, dynamic>;
       var v = PosProductVariant.fromJson(j);
       final taken = stockTaken[v.variantId];
-      if (taken != null && taken > 0 && !v.unlimitedStock) v = v.withStock(v.stock - taken);
+      if (taken != null && taken != 0 && !v.unlimitedStock) v = v.withStock(v.stock - taken); // negative = a return put units back
       (byProduct[r['productId'] as String] ??= []).add(v);
     }
     final out = <PosProductModel>[];

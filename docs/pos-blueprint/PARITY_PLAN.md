@@ -29,7 +29,7 @@ Status key: **Done** / **Partial** / **Missing**.
 | 14 | Device fleet API | **Partial** | `pos-device.schema.ts`: name, platform, status, `lastSeenAt`, `lastIp`, revoke. Routes: `devices/me`, `devices/:storeId`, `.../revoke`. Missing: app version, build, logged-in staff, queue size, location, remote sign-out command (`devices/me/sign-out` is the device signing itself out). |
 | 15 | Release notes / "What's new" | **Missing** | `onboarding-slides/` (module + app fetch) is first-run slides, and `admin-announcements/` is platform-level *(grep)*. Neither is a per-version release-note list. `CHANGELOG.md` is developer-facing. |
 
-**Already strong, so reuse and don't rebuild:** idempotent sale API, offline window and replay flags, Needs-attention flow, manager approvals with offline PIN verification, device tokens (`PosAuthGuard`), route tiers (`pos-route-tiers.ts`), capabilities (`pos-capabilities.controller.ts` + `ServerCapabilities`), audit log, price books, modifiers, store credit, loyalty, Raast QR, printer framework P1–P3.
+**Already strong, so reuse and don't rebuild:** idempotent sale API, offline window and replay flags, Needs-attention flow, manager approvals (online only — CORRECTION: there was no offline PIN verification; it arrives in L2.3), device tokens (`PosAuthGuard`), route tiers (`pos-route-tiers.ts`), capabilities (`pos-capabilities.controller.ts` + `ServerCapabilities`), audit log, price books, modifiers, store credit, loyalty, Raast QR, printer framework P1–P3.
 
 ### Things in the brief I want to flag now
 1. **`promotions` ≠ discounts** (row 7). L5 builds on `discounts/` (`AutomaticDiscount`).
@@ -55,7 +55,7 @@ Estimates are working days for one engineer including tests, screenshots, docs.
 - *Reachability:* `ReachabilityService` = connectivity interface + `GET /health` (existing `health/` module) ping, 1.2 s timeout, every 15 s while idle and on demand, **circuit breaker**: 2 consecutive failures/slow (>1.5 s) → OPEN (local mode, banner "Offline – selling locally"); half-open probe every 10–30 s. `BaseClient` uses it to fail fast instead of waiting out Dio timeouts.
 - *Receipt numbers:* per-device monotonic counter in SQLite (same transaction as the sale, so a crash can't skip or duplicate). Format `<deviceShort>-<n>`. Server `INV-` number linked on sync (`noteSynced` exists) and used for reprints/online links. The "Fiscal pending" behaviour is unchanged.
 - *Background caches:* delta sync by `updatedAt`, plus tombstones for deletions, for catalog, prices, stock, customers, price books, modifiers, settings. Cache age shown as a subtle label. Selling never waits.
-- *Online-only tenders* (Raast, coupon, store credit/loyalty spend): `OnlineGate.run(timeout: 1.5 s)` → clear message "Needs internet — pick another payment" on failure. Manager approvals offline keep the existing offline PIN path.
+- *Online-only tenders* (Raast, coupon, store credit/loyalty spend): `OnlineGate.run(timeout: 1.5 s)` → clear message "Needs internet — pick another payment" on failure. (CORRECTION, L2.3: there was NO offline manager-PIN path; manager approvals offline were not possible until L2.3 — see L2_3_SUMMARY.md.)
 - *Stock:* local decrement in the same transaction. On sync the server result updates the cache. Oversell is already flagged server-side (`needs-review`); L1 surfaces it in Needs-attention with a clear reason. Never blocks the sale.
 - *Sync UI:* one calm chip (All synced / N waiting / Offline – selling locally). Needs-attention untouched.
 

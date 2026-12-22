@@ -138,6 +138,9 @@ class OfflineReturnController extends GetxController {
   // ── what comes back ──
   final RxMap<int, int> qty = <int, int>{}.obs;
   final RxBool receiptPresented = true.obs;
+
+  /// L2.3: the returned units go back on the shelf (local count straight away, the server's on sync). Off = damaged / not resellable.
+  final RxBool restock = true.obs;
   final RxString reasonCode = 'wrong_item'.obs;
 
   void setQty(int line, int q) {
@@ -301,7 +304,15 @@ class OfflineReturnController extends GetxController {
       }
       final now = _clock();
       final key = _newKey(exchange ? 'xch' : 'rtn');
-      final items = [for (final e in p.qty.entries) {'lineIndex': e.key, 'qty': e.value}];
+      final items = [for (final e in p.qty.entries) {'lineIndex': e.key, 'qty': e.value, if (!restock.value) ...{'restock': false, 'restockReason': 'damaged'}}];
+      // returned units that go back on the shelf lower the local "taken" count (negative delta), settled when this row syncs
+      final back = <String, int>{};
+      if (restock.value) {
+        for (final e in p.qty.entries) {
+          final v = s.lines[e.key].variantId;
+          if (v != null && v.isNotEmpty && !s.lines[e.key].isCustom) back[v] = (back[v] ?? 0) - e.value;
+        }
+      }
       final body = <String, dynamic>{
         'storeId': c.storeId,
         'items': items,
@@ -324,6 +335,7 @@ class OfflineReturnController extends GetxController {
           originalKey: s.key,
           returnBody: body,
           ledgerReturn: (s.key, ret),
+          stockTaken: back,
           buildReceipt: build,
           employeeToken: token,
           registerPrefix: prefix,
@@ -373,7 +385,7 @@ class OfflineReturnController extends GetxController {
           returnBody: body,
           ledger: newLedger,
           ledgerReturn: (s.key, ret),
-          stockTaken: taken,
+          stockTaken: {...taken, for (final e in back.entries) e.key: (taken[e.key] ?? 0) + e.value},
           buildReceipt: build,
           employeeToken: token,
           registerPrefix: prefix,

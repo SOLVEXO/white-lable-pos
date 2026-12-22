@@ -41,6 +41,7 @@ abstract class Routes {
   static const posDailyReport = '/pos/daily-report';
   static const posSessionHistory = '/pos/session-history';
   static const posAuditLog = '/pos/audit-log';
+  static const posOfflineApprovals = '/pos/offline-approvals';
   static const posRangeReport = '/pos/range-report';
 
   // Phase 2 — supporting modules
