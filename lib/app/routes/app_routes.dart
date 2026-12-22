@@ -61,6 +61,7 @@ abstract class Routes {
   static const posIntegrations = '/pos/integrations'; // G5.7
   static const posTaxInvoice = '/pos/tax-invoice';
   static const posReturn = '/pos/return';
+  static const posExchange = '/pos/exchange';
   static const posCatalog = '/pos/catalog';
   static const posTaxProfile = '/pos/tax-profile';
   static const posCustomers = '/pos/customers';

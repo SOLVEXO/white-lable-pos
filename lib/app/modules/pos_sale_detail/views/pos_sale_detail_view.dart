@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/components/fiscal_status_card.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/utils/money.dart';
@@ -339,6 +340,15 @@ class _ActionsSection extends StatelessWidget {
             variant: AppButtonVariant.danger,
             icon: Icons.undo_rounded,
             onTap: () => Get.toNamed(Routes.posReturn, arguments: sale.id),
+          ),
+        // L2: return some items and take others in one go (needs the server to accept it)
+        if (sale.canRefund && ServerCapabilities.has('exchanges'))
+          _ActionButton(
+            key: const Key('openExchange'),
+            label: 'Exchange',
+            variant: AppButtonVariant.secondary,
+            icon: Icons.swap_horiz_rounded,
+            onTap: () => Get.toNamed(Routes.posExchange, arguments: sale.id),
           ),
       ]);
     });

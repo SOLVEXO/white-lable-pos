@@ -369,6 +369,8 @@ class ApiConstants {
       '$apiPrefix/pos/sales/$saleId/discard';
   static String posSaleRefund(String saleId) =>
       '$apiPrefix/pos/sales/$saleId/refund';
+  static String posSaleExchange(String saleId) =>
+      '$apiPrefix/pos/sales/$saleId/exchange';
   static String posSaleVoid(String saleId) =>
       '$apiPrefix/pos/sales/$saleId/void';
   static String posSaleItems(String saleId) =>

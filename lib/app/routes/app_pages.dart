@@ -78,6 +78,7 @@ import '../modules/pos_inventory/views/pos_inventory_view.dart';
 import '../modules/pos_needs_attention/bindings/pos_needs_attention_binding.dart';
 import '../modules/pos_documents/views/tax_invoice_view.dart';
 import '../modules/pos_returns/views/pos_return_view.dart';
+import '../modules/pos_exchange/views/pos_exchange_view.dart';
 import '../modules/pos_catalog/views/pos_catalog_view.dart';
 import '../modules/pos_tax_profile/pos_tax_profile.dart';
 import '../modules/pos_kyb/bindings/pos_kyb_binding.dart';
@@ -238,6 +239,8 @@ class AppPages {
     GetPage(name: Routes.posCatalog, page: () => PosCatalogView(), middlewares: [PosAccessMiddleware(requireActiveSession: true, allowWhenRestricted: true)]),
     GetPage(name: Routes.posTaxProfile, page: () => PosTaxProfileView(), middlewares: [OwnerAccessMiddleware()]),
     GetPage(name: Routes.posReturn, page: () => PosReturnView(), middlewares: [PosAccessMiddleware(requireActiveSession: true, allowWhenRestricted: true)]),
+    // L2: an exchange SELLS, so it follows the selling rules (no lapsed plan)
+    GetPage(name: Routes.posExchange, page: () => PosExchangeView(), middlewares: [PosAccessMiddleware(requireActiveSession: true)]),
     GetPage(
       name: Routes.posSessionReport,
       page: () => PosSessionReportView(),

@@ -42,6 +42,9 @@
 - Screenshots re-shot on the one simulator: docs/printing_p2p3_screens (p3_02/p3_03 were showing the finished state; fixed). New: p3_09–p3_12.
 - docs/PRINTERS.md written (docs only; nothing run on hardware). First POSPRO check: TSPL polarity / Invert image.
 
+## L2 — Exchanges (22 Dec 2026) — online flow done, offline + customer cache NOT done
+Backend `solvexo-api` ac4d5bd0 (feature/jamibranch, NOT deployed): `POST sales/:saleId/exchange`, 11 specs. App: sale detail → Exchange (controller extends the Return controller; server-quoted new items; net headline; one idempotent request; manager approval; done screen), 9 tests, full suite 2369 passed, analyze unchanged (3 old issues). Details and the list of what is not done: `docs/pos-blueprint/L2_SUMMARY.md`. CI note for the web team: `docs/pos-blueprint/CI_NOTE_2026-12-22.md`.
+
 ## Repository rules
 - **Never merge into, push to, reset, revert or force-push `main` in either repo (`pos`, `solvexo-api`) unless the owner explicitly asks for it in that message.** Work only on `feature/jamibranch`; no PRs or merges either. (Owner, 15 Dec 2026: pos `main` currently points at `317f3f9` — the Phase A branding + demo tour fast-forward — and stays as it is; GitHub branch protection on `main` is being added by the owner.)
 - **Backend deployed (owner's explicit request, 15 Dec 2026):** `solvexo-api` `feature/jamibranch` was merged into `main` and pushed — merge commit `1363fab9` (backup tags `backup/pre-deploy-main-2026-12-15` = `950f42e0`, `backup/pre-deploy-main-2026-12-15b` = `383eae63`). The service auto-deployed (new build 13:59 UTC; `/api/pos/capabilities` lists `barcodeGenerate` and `labelTemplates`; the branding route answers 401 without a token). Rollback: `git revert -m 1 1363fab9` and a normal push. **The `pos` repo rule is unchanged:** no merge into or push to `pos` `main` without the owner's explicit ask in that message.

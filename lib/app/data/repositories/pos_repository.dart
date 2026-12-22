@@ -1513,6 +1513,66 @@ class PosRepository {
     }
   }
 
+  /// L2: an EXCHANGE — the returned items and the new sale in one idempotent request (`POST sales/:id/exchange`).
+  /// [returnItems] are the same `{saleItemId, qty, restock?, restockReason?}` maps a return sends; [saleBody] is a normal sale body
+  /// (see [localFirstPayload] without its offline flags) whose payments are what the customer pays for the new items.
+  /// Returns the server's exchange result (`data`), or null with [lastErrorCode] / [lastErrorReasons] set. Online only.
+  Future<({Map<String, dynamic>? data, String? message})> exchangeSale(
+    String saleId, {
+    required List<Map<String, dynamic>> returnItems,
+    required Map<String, dynamic> saleBody,
+    String? reasonCode,
+    String? reason,
+    bool? receiptPresented,
+    String? approverToken,
+    String? refundTo,
+  }) async {
+    lastErrorCode = null;
+    lastErrorReasons = const [];
+    String? returnRegister;
+    try {
+      returnRegister = await AppPreferences.getPosRegisterId();
+    } catch (_) {}
+    final payload = <String, dynamic>{
+      'return': {
+        'items': returnItems,
+        if (returnRegister != null && returnRegister.isNotEmpty) 'registerId': returnRegister,
+        if (receiptPresented == false) 'receiptPresented': false,
+        if (refundTo != null) 'refundTo': refundTo,
+        if (reasonCode != null && reasonCode.isNotEmpty) 'reasonCode': reasonCode,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+      'sale': saleBody,
+    };
+    // the key belongs to this exchange intent: the same exchange retried (timeout, restart) reuses it and can never be made twice
+    final fp = IdempotencyIntentStore.fingerprint('exchangeSale:$saleId', {...payload, 'sale': {...saleBody}..remove('clientCreatedAt')});
+    var settled = false;
+    try {
+      final res = await _client.post(
+        ApiConstants.posSaleExchange(saleId),
+        data: payload,
+        requiresAuth: true,
+        headers: {...await _writeHeaders(await _intents.keyFor(fp)), if (approverToken != null) 'x-pos-employee-token': approverToken},
+      );
+      settled = true;
+      if (_ok(res)) return (data: (res.data['data'] as Map?)?.cast<String, dynamic>(), message: res.data['message'] as String?);
+      return (data: null, message: res.data['message'] as String?);
+    } on DioException catch (e) {
+      settled = _isFinalFailure(e) && _dioCode(e) != 'EXCHANGE_INCOMPLETE';
+      _logDioError('exchangeSale', e);
+      _noteEntitlement(e);
+      lastErrorCode = _dioCode(e);
+      final body = e.response?.data;
+      if (body is Map && body['reasons'] is List) lastErrorReasons = [for (final r in body['reasons'] as List) r.toString()];
+      return (data: null, message: _dioMessage(e));
+    } catch (e) {
+      debugPrint('❌ exchangeSale: $e');
+      return (data: null, message: null);
+    } finally {
+      if (settled) await _intents.release(fp);
+    }
+  }
+
   /// Authorization comes from the current employee's signed token — see
   /// [refundSale]'s doc comment.
   Future<bool> voidSale(String saleId, {String? reason, String? reasonCode}) async {
