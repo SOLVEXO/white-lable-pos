@@ -91,3 +91,11 @@ What it does: checks the return first without writing (status, quantities, retur
 Response `data`: `exchangeId` (= id of the new sale), `direction` (`customer_pays` | `store_refunds` | `even`), `returnedMinor`, `newMinor`, `netMinor`, `customerPaysMinor`, `storeRefundsMinor`, `sale` (the new sale, with `exchange`), `returned` (the refund result incl. `creditNote`).
 
 Links: `sale.exchange {id, returnedSaleId, returnedSaleNumber, refundId, creditNoteNumber, returnedMinor, newMinor, netMinor, direction}`, `creditNote.exchangeId`, `refund.exchangeId`; audit action `sale_exchanged`. Capability feature `exchanges`.
+
+## L2.1 — exchange credit (supersedes the "gross legs" money note above)
+
+The value of the returned items is an internal tender **`exchange_credit`** on the new sale (never accepted from a request; neither cash nor store credit; no drawer/terminal effect):
+`payments[]` of the new sale = `{method:'exchange_credit', amount:X, source:[{method, amount, approvalCodeRef?}]}` (+ the customer's real payment for the DIFFERENCE, any tender/split; cash change is worked out on the difference only). `source` = the returned value pro-rated over the ORIGINAL sale's tenders.
+The credit note / refund tenders = `exchange_credit X` ("applied to exchange", no money out) + only the real money paid back when the returned value exceeds the new total (`refundTo`: `original` | `cash` (exchange only) | `store_credit`).
+A later return of the new sale expands `exchange_credit` through its `source`: card stays card (with the original slip's approval code), bank stays bank, cash stays cash; the real-money part follows the new sale's own tenders. A sale paid with exchange credit cannot be voided (`VOID_EXCHANGE_SALE_USE_RETURN`); a Raast-paid original cannot be exchanged yet (`EXCHANGE_RAAST_NOT_SUPPORTED`).
+Reports: `GET reports/payments` returns `exchange_credit` as its own method row (paid on the new sale, refunded on the credit note, net 0); the shift report's payment mix counts the money under the original tenders and adds `summary.exchangeCredit {count,totalMinor}`; shift counters and the daybook never move for it. Response `data` of the exchange adds `exchangeCreditMinor`, `paidMinor`, `refundedMinor`.
