@@ -274,7 +274,8 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
         final due = await _store.dueBatch(now: ignoreBackoff ? DateTime(9999) : _clock(), storeId: storeId, limit: ignoreBackoff ? 100000 : batchSize);
         final fresh = due.where((r) => seen.add(r.id)).toList();
         if (fresh.isEmpty) break;
-        if (batchSize > 1 && !_batchUnsupported && fresh.length > 1 && _backendHasBatch()) {
+        // an exchange row is replayed alone and in order (its original must already be on the server): a pass that contains one goes row by row
+        if (batchSize > 1 && !_batchUnsupported && fresh.length > 1 && _backendHasBatch() && !fresh.any(_isExchange)) {
           final out = await _sendBatch(fresh);
           if (out == _BatchOutcome.offline) offline = true;
           if (out == _BatchOutcome.backoff) anyBackingOff = true;
@@ -310,10 +311,38 @@ class PendingSaleSyncService extends GetxController with WidgetsBindingObserver 
     }
   }
 
+  /// The queue payload of an exchange: the new sale's offline body plus the exchange step.
+  static Map<String, dynamic> exchangePayload(Map<String, dynamic> saleBody, String originalKey, Map<String, dynamic> returnBody) =>
+      {...saleBody, 'offline': true, 'exchange': {'originalKey': originalKey, 'return': returnBody}};
+
+  static bool _isExchange(PendingSaleRecord r) => r.payload['exchange'] is Map;
+
+  /// L2.1: queue an exchange made without the server — the new sale (its receipt, its stock effect) and the exchange step in ONE transaction, replayed
+  /// after the original sale, idempotently. [saleBody] is the new sale's offline payload; [returnBody] the return leg (items by `lineIndex`).
+  Future<({String number, bool created})> enqueueExchange({
+    required Map<String, dynamic> saleBody,
+    required String originalKey,
+    required Map<String, dynamic> returnBody,
+    required ReceiptData Function(String number) buildReceipt,
+    Map<String, int> stockTaken = const {},
+    String? employeeToken,
+    String? registerPrefix,
+  }) {
+    return enqueueLocalSale(
+      exchangePayload(saleBody, originalKey, returnBody),
+      buildReceipt: buildReceipt,
+      stockTaken: stockTaken,
+      employeeToken: employeeToken,
+      registerPrefix: registerPrefix,
+    );
+  }
+
   bool _backendHasBatch() => ServerCapabilities.releaseTwo.value == true && ServerCapabilities.features.contains('salesBatch');
 
   Future<_BatchOutcome> _sendOne(PendingSaleRecord record) async {
-    final result = await _posRepo.submitRawSale(record.payload, employeeToken: record.employeeToken);
+    final result = _isExchange(record)
+        ? await _posRepo.submitRawExchange(record.payload, employeeToken: record.employeeToken)
+        : await _posRepo.submitRawSale(record.payload, employeeToken: record.employeeToken);
     return _apply(record, success: result.success, connectivityError: result.connectivityError, retryable: result.retryable, message: result.message, code: result.code);
   }
 

@@ -1202,6 +1202,56 @@ class PosRepository {
   /// Resubmits a previously-queued sale payload as-is. Used only by
   /// [PendingSaleSyncService] once connectivity returns — see
   /// [PendingSaleLocalStore] for what's stored.
+  /// L2.1 offline exchange: replays a QUEUED exchange (a queue row whose payload carries `exchange: {originalKey, return}`). The original sale is
+  /// named by the key it was queued under — until it has synced the server answers `ORIGINAL_NOT_SYNCED` (retryable), so the row simply waits.
+  /// The row's own key is the exchange's Idempotency-Key: a replay can never make a second exchange.
+  Future<({bool success, bool connectivityError, bool retryable, String? message, String? code})> submitRawExchange(
+    Map<String, dynamic> payload, {
+    String? employeeToken,
+  }) async {
+    try {
+      final key = payload['idempotencyKey'] as String;
+      final ex = (payload['exchange'] as Map).cast<String, dynamic>();
+      final sale = {...payload}..remove('exchange');
+      String? provisional;
+      try {
+        if (Get.isRegistered<PendingSaleSyncService>()) provisional = await Get.find<PendingSaleSyncService>().provisionalNumberFor(key);
+      } catch (_) {}
+      if (wireProvisional(provisional) != null) sale['provisionalNumber'] = wireProvisional(provisional);
+      final res = await _client.post(
+        ApiConstants.posSaleExchange('key:${ex['originalKey']}'),
+        data: {'return': ex['return'], 'sale': sale},
+        requiresAuth: true,
+        headers: {
+          ...await _employeeAuthHeaders(),
+          if (employeeToken != null) 'x-pos-employee-token': employeeToken,
+          'Idempotency-Key': key,
+        },
+      );
+      if (_ok(res)) {
+        try {
+          final d = res.data['data'];
+          final saleData = d is Map ? d['sale'] : null;
+          if (saleData is Map && Get.isRegistered<PendingSaleSyncService>()) {
+            await Get.find<PendingSaleSyncService>().noteSynced(key, realNumber: '${saleData['saleNumber'] ?? ''}', saleId: '${saleData['_id'] ?? saleData['id'] ?? ''}');
+          }
+        } catch (_) {}
+        return (success: true, connectivityError: false, retryable: false, message: null, code: null);
+      }
+      return (success: false, connectivityError: false, retryable: false, message: res.data['message'] as String?, code: null);
+    } on DioException catch (e) {
+      _logDioError('submitRawExchange', e);
+      _noteEntitlement(e);
+      final code = _dioCode(e);
+      // the original not being on the server yet (or a half-finished exchange the next try completes) is a WAIT, never a refusal
+      final wait = code == 'ORIGINAL_NOT_SYNCED' || code == 'EXCHANGE_INCOMPLETE' || code == 'IDEMPOTENCY_IN_PROGRESS';
+      final body = e.response?.data;
+      final msg = body is Map ? body['message']?.toString() : null;
+      final isFinal = !wait && _isFinalFailure(e);
+      return (success: false, connectivityError: e.response == null, retryable: !isFinal, message: msg ?? e.message, code: code);
+    }
+  }
+
   Future<({bool success, bool connectivityError, bool retryable, String? message, String? code})> submitRawSale(
     Map<String, dynamic> payload, {
     String? employeeToken,
