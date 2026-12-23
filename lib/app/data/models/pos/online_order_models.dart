@@ -22,6 +22,26 @@ class OnlineOrderItem {
   Map<String, dynamic> toJson() => {'itemId': itemId, 'name': name, 'sku': sku, 'variantId': variantId, 'qty': qty, 'returnedQty': returnedQty, 'price': price, 'total': total};
 }
 
+/// Courier details of a shipped order: which courier, tracking number, when, and who shipped it.
+class ShippingInfo {
+  const ShippingInfo({this.carrier, this.trackingNumber, this.trackingUrl, this.shippedAt, this.shippedBy});
+  final String? carrier, trackingNumber, trackingUrl, shippedBy;
+  final DateTime? shippedAt;
+
+  static ShippingInfo? fromJson(dynamic j) {
+    if (j is! Map) return null;
+    return ShippingInfo(
+      carrier: j['carrier'] as String?,
+      trackingNumber: j['trackingNumber'] as String?,
+      trackingUrl: j['trackingUrl'] as String?,
+      shippedBy: j['shippedBy'] as String?,
+      shippedAt: DateTime.tryParse('${j['shippedAt']}'),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'carrier': carrier, 'trackingNumber': trackingNumber, 'trackingUrl': trackingUrl, 'shippedBy': shippedBy, 'shippedAt': shippedAt?.toUtc().toIso8601String()};
+}
+
 enum OnlineStage { newOrder, preparing, ready, outForDelivery, handedOver, delivered, cancelled }
 
 extension OnlineStageX on OnlineStage {
@@ -74,6 +94,7 @@ class OnlineOrder {
     this.createdAt,
     this.locationId,
     this.queuedStage,
+    this.shipping,
   });
 
   final String id, orderNumber;
@@ -90,6 +111,9 @@ class OnlineOrder {
 
   /// set by the till while a stage change made offline waits to be sent (shown as "waiting to sync")
   final OnlineStage? queuedStage;
+
+  /// courier / tracking number / shipped time / who shipped (null before the order ships)
+  final ShippingInfo? shipping;
 
   String get qr => 'SVXO:$orderNumber';
   bool get isPickup => type == 'pickup';
@@ -119,7 +143,7 @@ class OnlineOrder {
   OnlineOrder withStage(OnlineStage s, {OnlineStage? queued, bool? paid}) => OnlineOrder(
     id: id, orderNumber: orderNumber, type: type, stage: s, items: items, total: total, isPaid: paid ?? isPaid, updatedAt: updatedAt,
     customerName: customerName, customerPhone: customerPhone, address: address, pickupLocationName: pickupLocationName, currency: currency, subtotal: subtotal,
-    shippingFee: shippingFee, tax: tax, paymentType: paymentType, notes: notes, createdAt: createdAt, locationId: locationId, queuedStage: queued,
+    shippingFee: shippingFee, tax: tax, paymentType: paymentType, notes: notes, createdAt: createdAt, locationId: locationId, queuedStage: queued, shipping: shipping,
   );
 
   factory OnlineOrder.fromJson(Map<String, dynamic> j) => OnlineOrder(
@@ -144,12 +168,13 @@ class OnlineOrder {
     notes: j['notes'] as String?,
     locationId: j['locationId'] as String?,
     queuedStage: j['queuedStage'] == null ? null : OnlineStageX.parse(j['queuedStage'] as String?),
+    shipping: ShippingInfo.fromJson(j['shipping']),
   );
 
   Map<String, dynamic> toJson() => {
     'id': id, 'orderNumber': orderNumber, 'type': type, 'stage': stage.wire, 'items': [for (final i in items) i.toJson()], 'total': total, 'subtotal': subtotal,
     'shippingFee': shippingFee, 'tax': tax, 'isPaid': isPaid, 'updatedAt': updatedAt.toUtc().toIso8601String(), 'createdAt': createdAt?.toUtc().toIso8601String(),
     'customerName': customerName, 'customerPhone': customerPhone, 'address': address, 'pickupLocationName': pickupLocationName, 'currency': currency,
-    'paymentType': paymentType, 'notes': notes, 'locationId': locationId, if (queuedStage != null) 'queuedStage': queuedStage!.wire,
+    'paymentType': paymentType, 'notes': notes, 'locationId': locationId, if (queuedStage != null) 'queuedStage': queuedStage!.wire, if (shipping != null) 'shipping': shipping!.toJson(),
   };
 }

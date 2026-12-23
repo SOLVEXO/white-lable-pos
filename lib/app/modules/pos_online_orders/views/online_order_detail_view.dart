@@ -91,7 +91,11 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
       if (token == null) return;
       r = await c.go(o, OnlineStage.cancelled, reason: reasonCtl.text.trim(), approverToken: token);
     }
-    if (r.result != StageResult.sent) CustomAppSnackbar.error(r.message ?? 'The order was not cancelled.');
+    if (r.result != StageResult.sent) {
+      CustomAppSnackbar.error(r.message ?? 'The order was not cancelled.');
+    } else {
+      CustomAppSnackbar.success(r.message ?? 'Order cancelled');
+    }
   }
 
   Future<void> _print(OnlineOrder o) async {
@@ -166,6 +170,19 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
               if (o.createdAt != null) Text('Placed ${DateFormat('d MMM HH:mm').format(o.createdAt!.toLocal())}', style: t.caption.copyWith(color: p.textMuted)),
             ]),
           ),
+          if (o.shipping != null) ...[
+            const SizedBox(height: Space.s3),
+            AppCard(
+              key: const Key('shippingCard'),
+              radius: Radii.rMd,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Shipping', style: t.subtitle.copyWith(color: p.textPrimary)),
+                if ((o.shipping!.carrier ?? '').isNotEmpty) Text('Courier: ${o.shipping!.carrier}', key: const Key('shipCarrier'), style: t.body.copyWith(color: p.textPrimary)),
+                if ((o.shipping!.trackingNumber ?? '').isNotEmpty) SelectableText('Tracking number: ${o.shipping!.trackingNumber}', key: const Key('shipNumber'), style: t.body.copyWith(color: p.textPrimary)),
+                if (o.shipping!.shippedAt != null) Text('Shipped ${DateFormat('d MMM HH:mm').format(o.shipping!.shippedAt!.toLocal())}${(o.shipping!.shippedBy ?? '').isNotEmpty ? ' by ${o.shipping!.shippedBy}' : ''}', key: const Key('shipWhen'), style: t.caption.copyWith(color: p.textSecondary)),
+              ]),
+            ),
+          ],
           const SizedBox(height: Space.s3),
           AppCard(
             radius: Radii.rMd,

@@ -188,7 +188,8 @@ class OnlineOrderSyncService extends GetxService {
         await _store.putOrder(sid, o);
         version.value++;
         await refreshCounts();
-        return (result: StageResult.sent, message: null, order: o);
+        final refund = r.data?['refund'];
+        return (result: StageResult.sent, message: refund is Map ? refund['note'] as String? : null, order: o);
       }
       if (r.connectivityError) return (result: StageResult.needsInternet, message: 'Cancelling an order needs an internet connection (the stock is released on the server). Try again when online.', order: null);
       return (result: StageResult.refused, message: r.message ?? 'The order could not be cancelled.', order: null);
