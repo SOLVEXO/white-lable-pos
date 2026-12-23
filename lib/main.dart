@@ -1,5 +1,7 @@
 import 'package:solvexo_pos/app/modules/pos_reports/controllers/pulse_controller.dart';
 import 'dart:async';
+import 'package:solvexo_pos/app/data/services/fleet_service.dart';
+import 'package:solvexo_pos/config/app_version.dart';
 import 'package:flutter/foundation.dart';
 import 'package:solvexo_pos/app/components/network_status_banner.dart';
 import 'package:solvexo_pos/app/data/repositories/auth_repository.dart';
@@ -97,6 +99,7 @@ Future<void> _bootstrap() async {
   // G6.4: the device's appearance choice, before the first frame (no light → dark flash)
   await Get.put(ThemePreference(), permanent: true).init();
   await Get.put(AppLocalePreference(), permanent: true).init();
+  await AppVersion.load(); // L12: the installed app's real version + build
   await PriceFreshness.load(); // L1.1: how old prices may get before the sale screen turns amber
   // G6.2: what the backend supports — the cached answer first (offline starts), then one probe in the background on every start; a store switch
   // re-checks (the home screen also re-checks after each login)
@@ -172,6 +175,7 @@ Future<void> _bootstrap() async {
     permanent: true,
   );
   Get.put(IdleLockService(), permanent: true);
+  Get.put(FleetService(), permanent: true).start(); // L12: heartbeat, remote sign-out, What's new
   await Get.put(ThermalPrinterService(), permanent: true).init();
   runApp(const MyApp());
 }

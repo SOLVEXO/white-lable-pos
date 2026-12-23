@@ -114,3 +114,7 @@ Reachability: shared keep-alive probe, adaptive timeout (4–8 s), any answer = 
 ## Leftovers (23 Dec 2026)
 **Tracking details:** the online-orders LIST card now shows "carrier · tracking number" for shipped orders (the detail screen already had the shipping card).
 **NOT built — single-step exchange for online orders at the till:** it needs a new money path (return + linked exchange sale with exchange credit, stock and finance entries) on the server's order/sale code. Left for a reviewed change rather than rushed in; today it works as two steps (return at the till, then a normal sale with the credit).
+
+## UI wiring round — L12 fleet (23 Dec 2026)
+`package_info_plus` (^9, already in the tree via wakelock_plus; now a direct dependency) feeds `AppVersion` at boot — About, the heartbeat and What's new show the installed version. `FleetService` (started in main): heartbeat every 5 min and on reconnect (queue size, signed-in employee, OS); on `forceLogout` it syncs the queue first (20 s cap), then locks the till and ends the owner session — nothing is discarded; "What's new" bottom sheet once after an update (silent on fresh install). Tests `l12_fleet_service_test.dart` (4).
+**Still open:** location — needs a location package (not approved); the opt-in is not built.
