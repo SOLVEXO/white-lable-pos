@@ -53,7 +53,8 @@ class PosOrdersController extends GetxController {
   String _storeId   = '';
   String _sessionId = '';
   int _page = 1;
-  bool _hasMore = true;
+  /// more pages on the server (observable: the totals card and the "Load more" button follow it)
+  final RxBool hasMoreRx = true.obs;
 
   static const statusFilters = ['All', 'completed', 'held', 'refunded', 'voided', 'partially_refunded'];
 
@@ -70,7 +71,7 @@ class PosOrdersController extends GetxController {
   double get avgTransaction => _counted.isEmpty ? 0.0 : totalSales / _counted.length;
   double get cashTotal  => _counted.fold(0.0, (s, t) => s + (t.paymentMethod == 'cash' ? t.total - t.refundedAmount : 0.0));
   int    get txnCount   => _counted.length;
-  bool   get hasMore    => _hasMore;
+  bool   get hasMore    => hasMoreRx.value;
 
   List<PosSaleModel> get filteredSales => sales;
 
@@ -116,7 +117,7 @@ class PosOrdersController extends GetxController {
       if (searchQuery.value.isNotEmpty && _storeId.isNotEmpty) {
         // a receipt-number lookup is store-wide (the return may be at a different till than the sale), not limited to this shift
         sales.assignAll(await _posRepo.lookupSales(_storeId, searchQuery.value));
-        _hasMore = false;
+        hasMoreRx.value = false;
         return;
       }
       final result = await _posRepo.getSales(
@@ -131,14 +132,14 @@ class PosOrdersController extends GetxController {
         status: _statusParam,
       );
       sales.assignAll(result.items);
-      _hasMore = result.hasMore;
+      hasMoreRx.value = result.hasMore;
     } finally {
       isLoading.value = false;
     }
   }
 
   Future<void> loadMore() async {
-    if (isLoadingMore.value || !_hasMore) return;
+    if (isLoadingMore.value || !hasMoreRx.value || isLoading.value) return;
     isLoadingMore.value = true;
     try {
       final result = await _posRepo.getSales(
@@ -154,7 +155,7 @@ class PosOrdersController extends GetxController {
       );
       sales.addAll(result.items);
       _page++;
-      _hasMore = result.hasMore;
+      hasMoreRx.value = result.hasMore;
     } finally {
       isLoadingMore.value = false;
     }

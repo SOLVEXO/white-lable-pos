@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/network/net_log.dart';
 import 'package:solvexo_pos/app/data/services/owner_session.dart';
 import 'package:solvexo_pos/app/network/api_constaints.dart';
 import 'package:solvexo_pos/config/telemetry.dart';
@@ -95,6 +96,7 @@ class DioService {
       if (headers != null) ...headers,
     };
 
+    dio.interceptors.add(NetLogInterceptor()); // first: sees every request and failure (one rate-limited line per failure)
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
