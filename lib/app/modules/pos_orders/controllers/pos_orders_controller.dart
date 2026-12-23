@@ -63,11 +63,13 @@ class PosOrdersController extends GetxController {
   // still only cover the pages loaded so far, not the full server-side
   // result set — there's no filtered-aggregate endpoint to total against —
   // so the UI labels them "(loaded)" rather than implying a full total.
-  double get totalSales  => sales.fold(0.0, (s, t) => s + t.total);
-  double get avgTransaction => sales.isEmpty ? 0.0 : totalSales / sales.length;
-  double get cashTotal  =>
-      sales.where((t) => t.paymentMethod == 'cash').fold(0.0, (s, t) => s + t.total);
-  int    get txnCount   => sales.length;
+  // Only real sales count (held / voided / fully refunded rows do not), net of partial refunds — the same rows the shift report counts.
+  // A sale paid with exchange credit is a sale but never cash: its value was already counted as cash on the sale that was returned.
+  Iterable<PosSaleModel> get _counted => sales.where((t) => t.status == 'completed' || t.status == 'partially_refunded');
+  double get totalSales  => _counted.fold(0.0, (s, t) => s + t.total - t.refundedAmount);
+  double get avgTransaction => _counted.isEmpty ? 0.0 : totalSales / _counted.length;
+  double get cashTotal  => _counted.fold(0.0, (s, t) => s + (t.paymentMethod == 'cash' ? t.total - t.refundedAmount : 0.0));
+  int    get txnCount   => _counted.length;
   bool   get hasMore    => _hasMore;
 
   List<PosSaleModel> get filteredSales => sales;
