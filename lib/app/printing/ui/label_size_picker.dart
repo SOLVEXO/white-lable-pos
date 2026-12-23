@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:solvexo_pos/app/printing/labels/label_size.dart';
@@ -211,7 +212,7 @@ class _LabelSizePickerState extends State<LabelSizePicker> {
         Wrap(spacing: Space.s2, runSpacing: Space.s1, children: [
           for (final s in LabelSizes.presets) _chip(s, match?.id == s.id && !_editing),
           for (final s in _lib.saved) _chip(s, match?.id == s.id && !_editing, saved: true),
-          ChoiceChip(key: const Key('size_custom'), avatar: const Icon(Icons.edit_outlined, size: 16), label: const Text('Custom size…'), selected: _editing || custom, onSelected: (_) => _editing ? setState(() => _editing = false) : _open()),
+          ChoiceChip(key: const Key('size_custom'), avatar: const Icon(Icons.edit_outlined, size: 16), label: Text('Custom size…'.tr), selected: _editing || custom, onSelected: (_) => _editing ? setState(() => _editing = false) : _open()),
         ]),
         const SizedBox(height: Space.s2),
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -220,16 +221,16 @@ class _LabelSizePickerState extends State<LabelSizePicker> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${match != null && !match.builtin ? '${match.name} · ' : ''}${shown.dimsText(_unit)} · gap ${LabelSizes.format(widget.gapMm, _unit)} ${_unit == LengthUnit.mm ? 'mm' : 'in'}', key: const Key('sizeSummary'), style: t.body.copyWith(color: p.textPrimary)),
-              if (custom && !_editing) Text('Custom size (not saved)', key: const Key('sizeUnsaved'), style: t.caption.copyWith(color: p.textMuted)),
+              if (custom && !_editing) Text('Custom size (not saved)'.tr, key: const Key('sizeUnsaved'), style: t.caption.copyWith(color: p.textMuted)),
             ]),
           ),
         ]),
         if (match != null && !match.builtin && !_editing)
           Row(children: [
-            TextButton.icon(key: const Key('sizeEdit'), onPressed: () => _open(edit: match), icon: const Icon(Icons.edit_rounded, size: 18), label: const Text('Edit')),
-            TextButton.icon(key: const Key('sizeDelete'), onPressed: () => _delete(match), icon: const Icon(Icons.delete_outline_rounded, size: 18), label: const Text('Delete')),
+            TextButton.icon(key: const Key('sizeEdit'), onPressed: () => _open(edit: match), icon: const Icon(Icons.edit_rounded, size: 18), label: Text('Edit'.tr)),
+            TextButton.icon(key: const Key('sizeDelete'), onPressed: () => _delete(match), icon: const Icon(Icons.delete_outline_rounded, size: 18), label: Text('Delete'.tr)),
           ]),
-        if (custom && !_editing) TextButton.icon(key: const Key('sizeSaveAs'), onPressed: _open, icon: const Icon(Icons.bookmark_add_outlined, size: 18), label: const Text('Save this size…')),
+        if (custom && !_editing) TextButton.icon(key: const Key('sizeSaveAs'), onPressed: _open, icon: const Icon(Icons.bookmark_add_outlined, size: 18), label: Text('Save this size…'.tr)),
         if (warn != null)
           Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text(warn, key: const Key('sizeFitWarning'), style: t.caption.copyWith(color: p.warningFg))),
         if (_lib.notice != null) Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text(_lib.notice!, key: const Key('sizeNotice'), style: t.caption.copyWith(color: p.textMuted))),
@@ -296,22 +297,22 @@ class _LabelSizePickerState extends State<LabelSizePicker> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(editingSaved ? 'Edit saved size' : 'Custom size', style: t.subtitle.copyWith(color: p.textPrimary))),
-          ChoiceChip(key: const Key('unit_mm'), label: const Text('mm'), selected: _unit == LengthUnit.mm, onSelected: (_) => _setUnit(LengthUnit.mm)),
+          ChoiceChip(key: const Key('unit_mm'), label: Text('mm'.tr), selected: _unit == LengthUnit.mm, onSelected: (_) => _setUnit(LengthUnit.mm)),
           const SizedBox(width: Space.s1),
-          ChoiceChip(key: const Key('unit_inch'), label: const Text('inch'), selected: _unit == LengthUnit.inch, onSelected: (_) => _setUnit(LengthUnit.inch)),
+          ChoiceChip(key: const Key('unit_inch'), label: Text('inch'.tr), selected: _unit == LengthUnit.inch, onSelected: (_) => _setUnit(LengthUnit.inch)),
         ]),
         const SizedBox(height: Space.s2),
         Row(children: [_field('sizeWidth', 'Width', _w), _field('sizeHeight', 'Height', _h), _field('sizeGap', 'Gap', _gap)]),
         const SizedBox(height: Space.s1),
-        if (problem != null) Text(problem, key: const Key('sizeError'), style: t.caption.copyWith(color: p.dangerFg)) else Text('Applied. Sizes are kept to 0.1 mm (1 in = 25.4 mm).', key: const Key('sizeOk'), style: t.caption.copyWith(color: p.textMuted)),
+        if (problem != null) Text(problem, key: const Key('sizeError'), style: t.caption.copyWith(color: p.dangerFg)) else Text('Applied. Sizes are kept to 0.1 mm (1 in = 25.4 mm).'.tr, key: const Key('sizeOk'), style: t.caption.copyWith(color: p.textMuted)),
         const SizedBox(height: Space.s2),
         Row(children: [
-          Expanded(child: TextField(key: const Key('sizeName'), controller: _name, maxLength: 40, decoration: const InputDecoration(labelText: 'Name (to save it)', hintText: 'Shop sticker 2x1', isDense: true, counterText: ''), onChanged: (_) => setState(() => _saveError = null))),
+          Expanded(child: TextField(key: const Key('sizeName'), controller: _name, maxLength: 40, decoration: InputDecoration(labelText: 'Name (to save it)'.tr, hintText: 'Shop sticker 2x1'.tr, isDense: true, counterText: ''), onChanged: (_) => setState(() => _saveError = null))),
         ]),
         if (_saveError != null) Text(_saveError!, key: const Key('sizeSaveError'), style: t.caption.copyWith(color: p.dangerFg)),
         const SizedBox(height: Space.s2),
         Row(children: [
-          TextButton(key: const Key('sizeDone'), onPressed: problem != null ? null : () => setState(() => _editing = false), child: const Text('Done')),
+          TextButton(key: const Key('sizeDone'), onPressed: problem != null ? null : () => setState(() => _editing = false), child: Text('Done'.tr)),
           const Spacer(),
           FilledButton.tonal(key: const Key('sizeSave'), onPressed: problem != null || _name.text.trim().isEmpty ? null : _saveSize, child: Text(editingSaved ? 'Save changes' : 'Save size')),
         ]),

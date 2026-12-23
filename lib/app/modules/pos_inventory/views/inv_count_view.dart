@@ -53,7 +53,7 @@ class _InvCountViewState extends State<InvCountView> {
   }
 
   Future<void> _review() async {
-    final go = await AppBottomSheet.showGet<bool>(InvVarianceReview(count: c.count.value!), title: 'Review before finishing', scrollable: false);
+    final go = await AppBottomSheet.showGet<bool>(InvVarianceReview(count: c.count.value!), title: 'Review before finishing'.tr, scrollable: false);
     if (go == true) await c.finish();
   }
 
@@ -61,8 +61,8 @@ class _InvCountViewState extends State<InvCountView> {
     if (!mounted) return;
     final yes = await AppDialog.confirm(
       context,
-      title: 'Cancel this count?',
-      message: 'The counted quantities are thrown away and stock is not changed.',
+      title: 'Cancel this count?'.tr,
+      message: 'The counted quantities are thrown away and stock is not changed.'.tr,
       confirmLabel: 'Cancel count',
       cancelLabel: 'Keep counting',
       destructive: true,
@@ -73,12 +73,12 @@ class _InvCountViewState extends State<InvCountView> {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Stock count',
+      title: 'Stock count'.tr,
       body: Obx(() {
         final loading = c.loading.value; // always read an observable first (an Obx that reads none throws)
         final offline = widget.offline ?? OfflineGate.isOffline;
         if (offline) {
-          return const EmptyState(key: Key('invCountOffline'), icon: Icons.wifi_off_rounded, title: 'Needs internet', message: 'Counting checks every scan with the server. Reconnect to count.');
+          return EmptyState(key: Key('invCountOffline'), icon: Icons.wifi_off_rounded, title: 'Needs internet'.tr, message: 'Counting checks every scan with the server. Reconnect to count.'.tr);
         }
         if (loading && c.count.value == null && c.result.value == null) return const Center(child: CircularProgressIndicator(key: Key('invLoading')));
         if (c.error.value != null && c.count.value == null && c.history.isEmpty && c.result.value == null) return InvErrorState(message: c.error.value!, onRetry: c.load);
@@ -110,7 +110,7 @@ class _InvCountViewState extends State<InvCountView> {
                       Icon(Icons.check_circle_rounded, color: p.successFg),
                       const SizedBox(width: Space.s2),
                       Expanded(
-                        child: Text('Count finished', style: t.subtitle.copyWith(color: p.textPrimary)),
+                        child: Text('Count finished'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
                       ),
                     ],
                   ),
@@ -122,7 +122,7 @@ class _InvCountViewState extends State<InvCountView> {
                   for (final s in r.skipped)
                     Padding(
                       padding: const EdgeInsets.only(top: Space.s1),
-                      child: Text('Not applied: $s', style: t.bodySmall.copyWith(color: p.warningFg)),
+                      child: Text('Not applied: @a0'.trParams({'a0': s}), style: t.bodySmall.copyWith(color: p.warningFg)),
                     ),
                 ],
               ),
@@ -130,7 +130,7 @@ class _InvCountViewState extends State<InvCountView> {
           ),
         Icon(Icons.fact_check_outlined, size: 40, color: p.accentFg),
         const SizedBox(height: Space.s3),
-        Text('No stock count is open', style: t.title.copyWith(color: p.textPrimary)),
+        Text('No stock count is open'.tr, style: t.title.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s1),
         Text(c.canManage ? 'Start a count, then scan each item and enter how many you see.' : 'Ask a manager to start a stock count.', style: t.body.copyWith(color: p.textSecondary)),
         if (c.error.value != null)
@@ -145,7 +145,7 @@ class _InvCountViewState extends State<InvCountView> {
         if (c.canManage)
           Padding(
             padding: const EdgeInsets.only(top: Space.s4),
-            child: AppButton(key: const Key('invStartCount'), label: 'Start a count', icon: Icons.play_arrow_rounded, loading: c.busy.value, onPressed: c.busy.value ? null : c.start),
+            child: AppButton(key: const Key('invStartCount'), label: 'Start a count'.tr, icon: Icons.play_arrow_rounded, loading: c.busy.value, onPressed: c.busy.value ? null : c.start),
           ),
         if (c.history.isNotEmpty) ...[
           const InvSectionTitle('Earlier counts'),
@@ -157,7 +157,7 @@ class _InvCountViewState extends State<InvCountView> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('${invDate(h.startedAt)}  ·  ${h.countedCount} of ${h.items.length} counted', style: t.body.copyWith(color: p.textPrimary)),
+                      child: Text('@a0  ·  @a1 of @a2 counted'.trParams({'a0': invDate(h.startedAt), 'a1': '${h.countedCount}', 'a2': '${h.items.length}'}), style: t.body.copyWith(color: p.textPrimary)),
                     ),
                     StatusBadge(h.status == 'completed' ? 'Finished' : (h.status == 'cancelled' ? 'Cancelled' : 'Open'), tone: h.status == 'completed' ? StatusTone.success : StatusTone.neutral),
                   ],
@@ -182,7 +182,7 @@ class _InvCountViewState extends State<InvCountView> {
           sliver: SliverList(
             delegate: SliverChildListDelegate([
               Text(
-                '$done of $total counted',
+                '@a0 of @a1 counted'.trParams({'a0': '$done', 'a1': '$total'}),
                 key: const Key('invCountProgress'),
                 style: t.title.copyWith(color: p.textPrimary),
               ),
@@ -192,18 +192,18 @@ class _InvCountViewState extends State<InvCountView> {
                 child: LinearProgressIndicator(value: total == 0 ? 0 : done / total, minHeight: 8, backgroundColor: p.fill, color: p.accentFg),
               ),
               const SizedBox(height: Space.s4),
-              AppButton(key: const Key('invScanButton'), label: 'Scan', icon: Icons.qr_code_scanner_rounded, onPressed: c.busy.value ? null : _scan),
+              AppButton(key: const Key('invScanButton'), label: 'Scan'.tr, icon: Icons.qr_code_scanner_rounded, onPressed: c.busy.value ? null : _scan),
               const SizedBox(height: Space.s3),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: AppTextField(key: const Key('invCodeField'), label: 'Barcode or SKU', controller: _code, mono: true, textInputAction: TextInputAction.search, onSubmitted: (_) => _find()),
+                    child: AppTextField(key: const Key('invCodeField'), label: 'Barcode or SKU'.tr, controller: _code, mono: true, textInputAction: TextInputAction.search, onSubmitted: (_) => _find()),
                   ),
                   const SizedBox(width: Space.s2),
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: AppButton(key: const Key('invFindButton'), label: 'Find', variant: AppButtonVariant.secondary, expand: false, onPressed: c.busy.value ? null : _find),
+                    child: AppButton(key: const Key('invFindButton'), label: 'Find'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: c.busy.value ? null : _find),
                   ),
                 ],
               ),
@@ -211,7 +211,7 @@ class _InvCountViewState extends State<InvCountView> {
                 Padding(
                   padding: const EdgeInsets.only(top: Space.s3),
                   child: Text(
-                    'That item is not on this count.',
+                    'That item is not on this count.'.tr,
                     key: const Key('invNotOnCount'),
                     style: t.body.copyWith(color: p.warningFg),
                   ),
@@ -229,7 +229,7 @@ class _InvCountViewState extends State<InvCountView> {
                 Padding(
                   padding: const EdgeInsets.only(top: Space.s3),
                   child: Text(
-                    'Saved. ${c.lastSaved.value}',
+                    'Saved. @a0'.trParams({'a0': '${c.lastSaved.value}'}),
                     key: const Key('invCountSaved'),
                     style: t.body.copyWith(color: p.successFg),
                   ),
@@ -245,11 +245,11 @@ class _InvCountViewState extends State<InvCountView> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: AppButton(key: const Key('invFinishCount'), label: 'Finish count', loading: c.busy.value, onPressed: c.busy.value ? null : _review),
+                        child: AppButton(key: const Key('invFinishCount'), label: 'Finish count'.tr, loading: c.busy.value, onPressed: c.busy.value ? null : _review),
                       ),
                       const SizedBox(width: Space.s2),
                       Expanded(
-                        child: AppButton(key: const Key('invCancelCount'), label: 'Cancel count', variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : _cancelCount),
+                        child: AppButton(key: const Key('invCancelCount'), label: 'Cancel count'.tr, variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : _cancelCount),
                       ),
                     ],
                   ),
@@ -285,14 +285,14 @@ class _InvCountViewState extends State<InvCountView> {
             style: t.subtitle.copyWith(color: p.textPrimary),
           ),
           Text([if (it.sku.isNotEmpty) it.sku, if ((it.barcode ?? '').isNotEmpty) it.barcode!].join(' · '), style: t.caption.copyWith(color: p.textMuted)),
-          if (it.countedQty != null) Text('Counted before: ${it.countedQty}', style: t.caption.copyWith(color: p.textSecondary)),
+          if (it.countedQty != null) Text('Counted before: @a0'.trParams({'a0': '${it.countedQty}'}), style: t.caption.copyWith(color: p.textSecondary)),
           const SizedBox(height: Space.s3),
           Row(
             children: [
               Obx(() => QuantityStepper(key: const Key('invCountStepper'), value: c.qty.value, min: 0, max: 1000000, onChanged: c.setQty)),
               const SizedBox(width: Space.s3),
               Expanded(
-                child: Obx(() => AppButton(key: const Key('invCountSave'), label: 'Save count', loading: c.busy.value, onPressed: c.busy.value ? null : _save)),
+                child: Obx(() => AppButton(key: const Key('invCountSave'), label: 'Save count'.tr, loading: c.busy.value, onPressed: c.busy.value ? null : _save)),
               ),
             ],
           ),
@@ -386,7 +386,7 @@ class InvVarianceReview extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: t.subtitle.copyWith(color: p.textPrimary),
                               ),
-                              Text('System ${i.systemQty}  →  Counted ${i.countedQty}', style: t.caption.copyWith(color: p.textMuted)),
+                              Text('System @a0  →  Counted @a1'.trParams({'a0': '${i.systemQty}', 'a1': '${i.countedQty}'}), style: t.caption.copyWith(color: p.textMuted)),
                             ],
                           ),
                         ),
@@ -401,7 +401,7 @@ class InvVarianceReview extends StatelessWidget {
         ),
         const SizedBox(height: Space.s2),
         Text(
-          'Items you did not count ($uncounted) are left as they are.',
+          'Items you did not count (@a0) are left as they are.'.trParams({'a0': '$uncounted'}),
           key: const Key('invUncountedWarning'),
           style: t.bodySmall.copyWith(color: p.warningFg),
         ),
@@ -409,11 +409,11 @@ class InvVarianceReview extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: AppButton(key: const Key('invVarianceBack'), label: 'Keep counting', variant: AppButtonVariant.secondary, onPressed: () => Get.back<bool>(result: false)),
+              child: AppButton(key: const Key('invVarianceBack'), label: 'Keep counting'.tr, variant: AppButtonVariant.secondary, onPressed: () => Get.back<bool>(result: false)),
             ),
             const SizedBox(width: Space.s2),
             Expanded(
-              child: AppButton(key: const Key('invVarianceConfirm'), label: 'Finish count', onPressed: () => Get.back<bool>(result: true)),
+              child: AppButton(key: const Key('invVarianceConfirm'), label: 'Finish count'.tr, onPressed: () => Get.back<bool>(result: true)),
             ),
           ],
         ),

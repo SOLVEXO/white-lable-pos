@@ -292,7 +292,7 @@ class _OwnerGateViewState extends State<OwnerGateView> {
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Owner access'),
+        title: Text('Owner access'.tr),
         leading: BackButton(onPressed: () => Get.back(result: false)),
       ),
       body: SafeArea(
@@ -308,7 +308,7 @@ class _OwnerGateViewState extends State<OwnerGateView> {
                   child: _challenge != null
                       ? TwoFactorCodeForm(
                           subtitle:
-                              'Enter the 6-digit code from your authenticator app to unlock owner access.',
+                              'Enter the 6-digit code from your authenticator app to unlock owner access.'.tr,
                           cancelLabel: 'Back',
                           onVerify: _verifyCode,
                           onCancel: () => setState(() {
@@ -321,10 +321,10 @@ class _OwnerGateViewState extends State<OwnerGateView> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const GateHeader(
+                              GateHeader(
                                 icon: Icons.admin_panel_settings_outlined,
                                 leading: StoreBrandLogo(size: 64),
-                                title: 'This area is for the store owner.',
+                                title: 'This area is for the store owner.'.tr,
                               ),
                               const SizedBox(height: Space.s3),
                               Text(
@@ -356,7 +356,7 @@ class _OwnerGateViewState extends State<OwnerGateView> {
                                     onPressed: () => setState(
                                       () => _showPasswordAnyway = true,
                                     ),
-                                    child: const Text('I also have a password'),
+                                    child: Text('I also have a password'.tr),
                                   ),
                               ] else ...[
                                 if (_hasGoogle && _providerSupported) ...[
@@ -375,7 +375,7 @@ class _OwnerGateViewState extends State<OwnerGateView> {
                                 if (_hasApple && _providerSupported) ...[
                                   AppleSignInButton(
                                     key: const Key('ownerGateApple'),
-                                    label: 'Continue with Apple',
+                                    label: 'Continue with Apple'.tr,
                                     loading: _providerBusy == 'apple',
                                     onPressed:
                                         _busy ||
@@ -401,7 +401,7 @@ class _OwnerGateViewState extends State<OwnerGateView> {
                                     (_hasGoogle || _hasApple) &&
                                     _providerSupported) ...[
                                   Text(
-                                    'or',
+                                    'or'.tr,
                                     textAlign: TextAlign.center,
                                     style: context.type.body.copyWith(
                                       color: p.textSecondary,
@@ -415,7 +415,7 @@ class _OwnerGateViewState extends State<OwnerGateView> {
                                       !_showPasswordAnyway)) ...[
                                 AppTextField(
                                   key: const Key('ownerGatePassword'),
-                                  label: 'Owner password',
+                                  label: 'Owner password'.tr,
                                   controller: _password,
                                   prefixIcon: Icons.lock_outline_rounded,
                                   obscureText: true,
@@ -429,7 +429,7 @@ class _OwnerGateViewState extends State<OwnerGateView> {
                                 const SizedBox(height: Space.s5),
                                 AppButton(
                                   key: const Key('ownerGateContinue'),
-                                  label: 'Continue',
+                                  label: 'Continue'.tr,
                                   size: AppButtonSize.lg,
                                   loading: _busy,
                                   onPressed: _submit,

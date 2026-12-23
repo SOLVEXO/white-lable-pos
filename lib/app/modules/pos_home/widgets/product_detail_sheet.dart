@@ -32,7 +32,7 @@ class ProductDetailSheet extends StatelessWidget {
         const SizedBox(height: Space.s2),
         if (!product.hasMultipleVariants) AmountText(Money.format(product.price), key: const Key('detailPrice'), style: t.amountLg),
         if (product.hasMultipleVariants) ...[
-          Text('Variants', style: t.title.copyWith(color: p.textPrimary)),
+          Text('Variants'.tr, style: t.title.copyWith(color: p.textPrimary)),
           const SizedBox(height: Space.s2),
           for (final v in product.variants)
             Padding(

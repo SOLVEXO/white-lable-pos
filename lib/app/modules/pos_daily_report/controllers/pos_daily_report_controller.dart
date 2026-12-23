@@ -34,7 +34,7 @@ class PosDailyReportController extends GetxController {
     try {
       report.value = await _posRepo.getDailyReport(_storeId);
     } catch (e) {
-      CustomAppSnackbar.error('Failed to load daily report.');
+      CustomAppSnackbar.error('Failed to load daily report.'.tr);
     } finally {
       isLoading.value = false;
     }
@@ -59,7 +59,7 @@ class PosDailyReportController extends GetxController {
       );
       await SharePlus.instance.share(ShareParams(files: [file], subject: 'POS Daily Report'));
     } catch (e) {
-      CustomAppSnackbar.error('Failed to export report.');
+      CustomAppSnackbar.error('Failed to export report.'.tr);
     } finally {
       isExporting.value = false;
     }

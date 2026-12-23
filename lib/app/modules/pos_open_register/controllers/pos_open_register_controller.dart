@@ -66,7 +66,7 @@ class PosOpenRegisterController extends GetxController {
 
   /// Count the float note by note; the total goes into the field.
   Future<void> countFloat() async {
-    final rows = await DenominationSheet.open(currency: currency, exponent: exponent, initial: denominations, title: 'Count the float');
+    final rows = await DenominationSheet.open(currency: currency, exponent: exponent, initial: denominations, title: 'Count the float'.tr);
     if (rows == null) return;
     denominations.assignAll(rows);
     openingCashController.text = Money.plain(Money.fromMinor(denominationTotal(rows), exponent), exponent: exponent);
@@ -86,12 +86,12 @@ class PosOpenRegisterController extends GetxController {
     final cashText = openingCashController.text.trim();
     final openingCash = double.tryParse(cashText);
     if (openingCash == null || openingCash < 0) {
-      CustomAppSnackbar.warning('Enter a valid opening cash amount.');
+      CustomAppSnackbar.warning('Enter a valid opening cash amount.'.tr);
       return;
     }
 
     if (shiftId.isEmpty) {
-      CustomAppSnackbar.error('No shift assigned to this employee.');
+      CustomAppSnackbar.error('No shift assigned to this employee.'.tr);
       return;
     }
 
@@ -116,7 +116,7 @@ class PosOpenRegisterController extends GetxController {
         }
         if (_posRepo.lastErrorCode == 'DENOMINATION_MISMATCH' || _posRepo.lastErrorCode == 'DENOMINATION_TWICE') {
           denominations.clear();
-          CustomAppSnackbar.error('The notes and coins counted do not add up to the float. Count again, or enter the amount only.');
+          CustomAppSnackbar.error('The notes and coins counted do not add up to the float. Count again, or enter the amount only.'.tr);
           return;
         }
         CustomAppSnackbar.error(_friendlyError(result.message ?? ''));
@@ -132,7 +132,7 @@ class PosOpenRegisterController extends GetxController {
 
       Get.offAllNamed(Routes.posHome);
     } catch (e) {
-      CustomAppSnackbar.error('Could not open register. Please try again.');
+      CustomAppSnackbar.error('Could not open register. Please try again.'.tr);
     } finally {
       isOpening.value = false;
     }

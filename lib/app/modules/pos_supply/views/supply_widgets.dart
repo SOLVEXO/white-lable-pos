@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_supply_models.dart';
@@ -15,8 +16,8 @@ class SupplyNeedsInternet extends StatelessWidget {
   Widget build(BuildContext context) => EmptyState(
     key: const Key('supplyNeedsInternet'),
     icon: Icons.wifi_off_rounded,
-    title: 'Needs internet',
-    message: '$subject needs an internet connection. Connect the till and it will load by itself.',
+    title: 'Needs internet'.tr,
+    message: '@a0 needs an internet connection. Connect the till and it will load by itself.'.trParams({'a0': subject}),
     tone: context.palette.warningFg,
   );
 }
@@ -37,7 +38,7 @@ class SupplyLastSyncedBanner extends StatelessWidget {
           Icon(Icons.cloud_off_rounded, size: 18, color: p.warningFg),
           const SizedBox(width: Space.s2),
           Expanded(
-            child: Text('Last synced ${invDateTime(asOf)} — read only', style: context.type.caption.copyWith(color: p.warningFg)),
+            child: Text('Last synced @a0 — read only'.trParams({'a0': invDateTime(asOf)}), style: context.type.caption.copyWith(color: p.warningFg)),
           ),
         ],
       ),
@@ -217,7 +218,7 @@ class SupplyDateField extends StatelessWidget {
           Expanded(
             child: Text(value == null ? label : '$label: ${invDate(value)}', style: t.body.copyWith(color: value == null ? p.textMuted : p.textPrimary)),
           ),
-          if (value != null && onClear != null) IconButton(tooltip: 'Clear', icon: const Icon(Icons.close_rounded, size: 18), onPressed: onClear),
+          if (value != null && onClear != null) IconButton(tooltip: 'Clear'.tr, icon: const Icon(Icons.close_rounded, size: 18), onPressed: onClear),
         ],
       ),
     );

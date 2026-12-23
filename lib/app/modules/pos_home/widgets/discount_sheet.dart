@@ -10,7 +10,7 @@ class DiscountSheet extends StatefulWidget {
   const DiscountSheet({super.key, required this.c});
   final PosHomeController c;
 
-  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(DiscountSheet(c: c), title: 'Discount');
+  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(DiscountSheet(c: c), title: 'Discount'.tr);
 
   @override
   State<DiscountSheet> createState() => _DiscountSheetState();
@@ -61,8 +61,8 @@ class _DiscountSheetState extends State<DiscountSheet> {
           SegmentedButton<bool>(
             key: const Key('discountMode'),
             segments: [
-              const ButtonSegment(value: true, label: Text('Percent')),
-              ButtonSegment(value: false, label: Text('Amount (${widget.c.currencySymbol.value})')),
+              ButtonSegment(value: true, label: Text('Percent'.tr)),
+              ButtonSegment(value: false, label: Text('Amount (@a0)'.trParams({'a0': widget.c.currencySymbol.value}))),
             ],
             selected: {_percent},
             onSelectionChanged: (s) => setState(() => _percent = s.first),
@@ -94,9 +94,9 @@ class _DiscountSheetState extends State<DiscountSheet> {
           const SizedBox(height: Space.s4),
           Row(
             children: [
-              Expanded(child: AppButton(key: const Key('discountRemove'), label: 'Remove', variant: AppButtonVariant.secondary, onPressed: _remove)),
+              Expanded(child: AppButton(key: const Key('discountRemove'), label: 'Remove'.tr, variant: AppButtonVariant.secondary, onPressed: _remove)),
               const SizedBox(width: Space.s3),
-              Expanded(child: AppButton(key: const Key('discountApply'), label: 'Apply', onPressed: _apply)),
+              Expanded(child: AppButton(key: const Key('discountApply'), label: 'Apply'.tr, onPressed: _apply)),
             ],
           ),
         ],

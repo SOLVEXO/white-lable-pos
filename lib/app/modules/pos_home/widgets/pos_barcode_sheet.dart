@@ -49,7 +49,7 @@ class _PosBarcodeSheetState extends State<PosBarcodeSheet> {
     Get.back();
     int units() => widget.c.cartItems.fold<int>(0, (n, i) => n + i.quantity.value);
     await Get.to<String>(() => PosScanCameraView(
-          title: 'Keep scanning',
+          title: 'Keep scanning'.tr,
           onCode: (code) async {
             final before = units();
             await widget.c.addProductByBarcode(code);
@@ -62,15 +62,15 @@ class _PosBarcodeSheetState extends State<PosBarcodeSheet> {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppSheetSurface(
-      title: 'Scan or enter barcode',
+      title: 'Scan or enter barcode'.tr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Point the camera at a barcode, or type it in manually.', style: context.type.body.copyWith(color: p.textSecondary)),
+          Text('Point the camera at a barcode, or type it in manually.'.tr, style: context.type.body.copyWith(color: p.textSecondary)),
           const SizedBox(height: Space.s4),
-          AppButton(key: const Key('scanWithCamera'), label: 'Scan with camera', icon: Icons.qr_code_scanner_rounded, variant: AppButtonVariant.secondary, onPressed: _scan),
+          AppButton(key: const Key('scanWithCamera'), label: 'Scan with camera'.tr, icon: Icons.qr_code_scanner_rounded, variant: AppButtonVariant.secondary, onPressed: _scan),
           const SizedBox(height: Space.s2),
-          AppButton(key: const Key('scanContinuous'), label: 'Keep scanning (many items)', icon: Icons.burst_mode_outlined, variant: AppButtonVariant.ghost, onPressed: _scanMany),
+          AppButton(key: const Key('scanContinuous'), label: 'Keep scanning (many items)'.tr, icon: Icons.burst_mode_outlined, variant: AppButtonVariant.ghost, onPressed: _scanMany),
           const SizedBox(height: Space.s4),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,7 +78,7 @@ class _PosBarcodeSheetState extends State<PosBarcodeSheet> {
               Expanded(
                 child: AppTextField(
                   key: const Key('barcodeField'),
-                  label: 'Barcode number',
+                  label: 'Barcode number'.tr,
                   controller: _controller,
                   mono: true,
                   prefixIcon: Icons.qr_code_2_rounded,

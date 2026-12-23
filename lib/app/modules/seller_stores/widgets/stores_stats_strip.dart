@@ -23,16 +23,16 @@ class StoresStatsStrip extends StatelessWidget {
         child: IntrinsicHeight(
           child: Row(
             children: [
-              _StatCell(value: '${controller.storeCount}', label: 'Stores'),
+              _StatCell(value: '${controller.storeCount}', label: 'Stores'.tr),
               _VertLine(),
               _StatCell(
                 value: '${controller.totalProducts}',
-                label: 'Products',
+                label: 'Products'.tr,
               ),
               _VertLine(),
               _StatCell(
                 value: _revenueLabel(controller),
-                label: 'Revenue',
+                label: 'Revenue'.tr,
               ),
             ],
           ),

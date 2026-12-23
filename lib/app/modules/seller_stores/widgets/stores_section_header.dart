@@ -16,7 +16,7 @@ class StoresSectionHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Space.s4),
       child: Row(
         children: [
-          Text('Your Stores', style: t.title.copyWith(color: p.textPrimary)),
+          Text('Your Stores'.tr, style: t.title.copyWith(color: p.textPrimary)),
           const SizedBox(width: Space.s2),
           Obx(
             () => Container(

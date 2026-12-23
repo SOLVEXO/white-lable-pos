@@ -13,16 +13,16 @@ class PosStatsRow extends StatelessWidget {
     final stack = MediaQuery.textScalerOf(context).scale(16) > 19;
     return Obx(() {
       final sales = _StatCard(
-        label: 'Sales (loaded)',
+        label: 'Sales (loaded)'.tr,
         value: Money.format(controller.totalSales),
         subtitle: controller.hasMore ? '${controller.txnCount} txns · more not loaded' : '${controller.txnCount} txns',
       );
       final avg = _StatCard(
-        label: 'Avg (loaded)',
+        label: 'Avg (loaded)'.tr,
         value: Money.format(controller.avgTransaction),
       );
       final cash = _StatCard(
-        label: 'Cash (loaded)',
+        label: 'Cash (loaded)'.tr,
         value: Money.format(controller.cashTotal),
       );
       return Padding(

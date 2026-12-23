@@ -32,7 +32,7 @@ class CustomerMoneyPanel extends StatelessWidget {
               Icon(Icons.cloud_off_rounded, size: 18, color: p.warningFg),
               const SizedBox(width: Space.s2),
               Expanded(
-                child: Text('Store credit and points need an internet connection.', style: context.type.caption.copyWith(color: p.warningFg)),
+                child: Text('Store credit and points need an internet connection.'.tr, style: context.type.caption.copyWith(color: p.warningFg)),
               ),
             ],
           ),
@@ -88,7 +88,7 @@ class _CreditRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Store credit', style: t.subtitle.copyWith(color: p.textPrimary)),
+                Text('Store credit'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
                 Text(
                   reason == null ? invMoney(balance, cur) : '${invMoney(balance, cur)} · $reason',
                   key: const Key('creditBalanceText'),
@@ -98,7 +98,7 @@ class _CreditRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Space.s2),
-          AppButton(key: const Key('useStoreCredit'), label: 'Use', expand: false, variant: AppButtonVariant.secondary, onPressed: (busy || reason != null) ? null : c.useStoreCredit),
+          AppButton(key: const Key('useStoreCredit'), label: 'Use'.tr, expand: false, variant: AppButtonVariant.secondary, onPressed: (busy || reason != null) ? null : c.useStoreCredit),
         ],
       );
     });
@@ -130,7 +130,7 @@ class _PointsRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Redeem points', style: t.subtitle.copyWith(color: p.textPrimary)),
+                Text('Redeem points'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
                 Text(
                   online ? '${sc.points} available · 1 point = ${invMoney(sc.rules.redeemMinorPerPoint!, cur)}' : '${sc.points} available · Needs internet',
                   key: const Key('pointsAvailableText'),
@@ -138,11 +138,11 @@ class _PointsRow extends StatelessWidget {
                 ),
                 if (online && chosen > 0)
                   Text(
-                    '−${invMoney(value, cur)} off this sale',
+                    '−@a0 off this sale'.trParams({'a0': invMoney(value, cur)}),
                     key: const Key('redeemPreview'),
                     style: t.caption.copyWith(color: p.successFg),
                   ),
-                if (online && max == 0) Text('The sale is too small to use a point.', style: t.caption.copyWith(color: p.textMuted)),
+                if (online && max == 0) Text('The sale is too small to use a point.'.tr, style: t.caption.copyWith(color: p.textMuted)),
               ],
             ),
           ),

@@ -34,10 +34,10 @@ class OfflineReturnView extends StatelessWidget {
                   child: ListView(padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4), children: [
                     Row(children: [
                       Expanded(child: Text('${s.serverNumber ?? s.localNumber ?? s.key}  ·  ${m(s.totalMinor)}', key: const Key('orSaleRef'), style: t.title.copyWith(color: p.textPrimary))),
-                      TextButton(key: const Key('orChangeSale'), onPressed: c.processing.value ? null : c.changeSale, child: const Text('Change sale')),
+                      TextButton(key: const Key('orChangeSale'), onPressed: c.processing.value ? null : c.changeSale, child: Text('Change sale'.tr)),
                     ]),
                     const SizedBox(height: Space.s2),
-                    Text('Coming back', style: t.title.copyWith(color: p.textPrimary)),
+                    Text('Coming back'.tr, style: t.title.copyWith(color: p.textPrimary)),
                     const SizedBox(height: Space.s2),
                     for (final l in s.lines)
                       Padding(
@@ -57,22 +57,22 @@ class OfflineReturnView extends StatelessWidget {
                     AppCard(
                       radius: Radii.rMd,
                       child: Row(children: [
-                        Expanded(child: Text('The customer has the original receipt', style: t.body.copyWith(color: p.textPrimary))),
+                        Expanded(child: Text('The customer has the original receipt'.tr, style: t.body.copyWith(color: p.textPrimary))),
                         Switch(key: const Key('orReceiptSwitch'), value: c.receiptPresented.value, onChanged: c.setReceiptPresented),
                       ]),
                     ),
                     AppCard(
                       radius: Radii.rMd,
                       child: Row(children: [
-                        Expanded(child: Text('Put the returned items back on the shelf', style: t.body.copyWith(color: p.textPrimary))),
+                        Expanded(child: Text('Put the returned items back on the shelf'.tr, style: t.body.copyWith(color: p.textPrimary))),
                         Switch(key: const Key('orRestockSwitch'), value: c.restock.value, onChanged: (v) => c.restock.value = v),
                       ]),
                     ),
                     if (c.exchange) ...[
                       const SizedBox(height: Space.s4),
-                      Text('New items', style: t.title.copyWith(color: p.textPrimary)),
+                      Text('New items'.tr, style: t.title.copyWith(color: p.textPrimary)),
                       const SizedBox(height: Space.s2),
-                      AppTextField(key: const Key('orSearch'), label: 'Search product or scan', onChanged: c.search),
+                      AppTextField(key: const Key('orSearch'), label: 'Search product or scan'.tr, onChanged: c.search),
                       for (final prod in c.results)
                         for (final v in prod.variants)
                           ListTile(key: Key('orFound_${v.variantId}'), dense: true, title: Text('${prod.name}${v.options.isEmpty ? '' : ' · ${v.options.map((o) => o.value).join(' / ')}'}', style: t.body.copyWith(color: p.textPrimary)), trailing: Text(Money.format(v.price, currency: s.currency, exponent: exp), style: t.body.copyWith(color: p.textSecondary)), onTap: () => c.addVariant(prod, v)),
@@ -113,7 +113,7 @@ class OfflineReturnView extends StatelessWidget {
                     if (c.error.value != null) Padding(padding: const EdgeInsets.only(top: Space.s3), child: Text(c.error.value!, key: const Key('orError'), style: t.body.copyWith(color: p.danger))),
                     Padding(
                       padding: const EdgeInsets.only(top: Space.s3),
-                      child: Text('Saved on this till and sent to the server when it is back. The server checks it again — if it finds a different amount, a manager is asked to review it.', style: t.caption.copyWith(color: p.textSecondary)),
+                      child: Text('Saved on this till and sent to the server when it is back. The server checks it again — if it finds a different amount, a manager is asked to review it.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                     ),
                   ]),
                 ),
@@ -144,11 +144,11 @@ class _Find extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     return ListView(padding: const EdgeInsets.all(Space.s4), children: [
-      Text('Find the sale', style: t.title.copyWith(color: p.textPrimary)),
+      Text('Find the sale'.tr, style: t.title.copyWith(color: p.textPrimary)),
       const SizedBox(height: Space.s2),
-      Text('Type the receipt number (R1-000123, OFF-…, INV-…) or scan the receipt. Works without the internet for sales made on this till in the last 30 days.', style: t.body.copyWith(color: p.textSecondary)),
+      Text('Type the receipt number (R1-000123, OFF-…, INV-…) or scan the receipt. Works without the internet for sales made on this till in the last 30 days.'.tr, style: t.body.copyWith(color: p.textSecondary)),
       const SizedBox(height: Space.s3),
-      AppTextField(key: const Key('orFind'), label: 'Receipt number', onSubmitted: c.find),
+      AppTextField(key: const Key('orFind'), label: 'Receipt number'.tr, onSubmitted: c.find),
       const SizedBox(height: Space.s2),
       if (c.findMessage.value != null) Text(c.findMessage.value!, key: const Key('orFindMessage'), style: t.body.copyWith(color: p.danger)),
       for (final s in c.found)
@@ -169,12 +169,12 @@ class _Done extends StatelessWidget {
       Icon(Icons.check_circle_rounded, color: p.success, size: 56),
       const SizedBox(height: Space.s2),
       Text(c.exchange ? 'Exchange saved' : 'Return saved', key: const Key('orDone'), textAlign: TextAlign.center, style: t.title.copyWith(color: p.textPrimary)),
-      Text('Number ${c.doneNumber.value}. It will be sent to the server when the internet is back.', textAlign: TextAlign.center, style: t.body.copyWith(color: p.textSecondary)),
+      Text('Number @a0. It will be sent to the server when the internet is back.'.trParams({'a0': '${c.doneNumber.value}'}), textAlign: TextAlign.center, style: t.body.copyWith(color: p.textSecondary)),
       const SizedBox(height: Space.s4),
-      AppButton(key: const Key('orPrint'), label: 'Print receipt', icon: Icons.print_rounded, onPressed: c.printReceipt),
+      AppButton(key: const Key('orPrint'), label: 'Print receipt'.tr, icon: Icons.print_rounded, onPressed: c.printReceipt),
       if (c.printNote.value != null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(c.printNote.value!, textAlign: TextAlign.center, style: t.caption.copyWith(color: p.textSecondary))),
       const SizedBox(height: Space.s2),
-      AppButton(key: const Key('orClose'), label: 'Done', variant: AppButtonVariant.secondary, onPressed: () => Get.back<void>()),
+      AppButton(key: const Key('orClose'), label: 'Done'.tr, variant: AppButtonVariant.secondary, onPressed: () => Get.back<void>()),
     ]);
   }
 }

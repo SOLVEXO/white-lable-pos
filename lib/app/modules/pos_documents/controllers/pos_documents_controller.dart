@@ -133,11 +133,11 @@ class PosDocumentsController extends GetxController {
     final s = sale.value;
     if (s == null) return;
     final no = s.invoice?.number ?? s.saleNumber;
-    await _openPdf(PdfDoc(title: 'Tax invoice $no', fileName: 'invoice-$no.pdf', bytes: () => _invoiceBytes(s)));
+    await _openPdf(PdfDoc(title: 'Tax invoice @a0'.trParams({'a0': no}), fileName: 'invoice-$no.pdf', bytes: () => _invoiceBytes(s)));
   }
 
   Future<void> viewCreditNotePdf(PosCreditNote n) =>
-      _openPdf(PdfDoc(title: 'Credit note ${n.number}', fileName: 'credit-note-${n.number}.pdf', bytes: () => _creditNoteBytes(n)));
+      _openPdf(PdfDoc(title: 'Credit note @a0'.trParams({'a0': n.number}), fileName: 'credit-note-${n.number}.pdf', bytes: () => _creditNoteBytes(n)));
 
   /// The public page for the customer: the invoice view (`/invoice`) or a credit note page — behind the sale's unguessable receipt link.
   Future<void> shareLink({String? creditNoteNumber}) => _guard(() async {

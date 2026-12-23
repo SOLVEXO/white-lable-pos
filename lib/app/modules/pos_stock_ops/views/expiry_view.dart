@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -49,7 +50,7 @@ class ExpiryController extends GetxController {
     loading.value = true;
     final r = await _repo.getExpiry(await reportsStoreId(_storeIdOverride));
     if (r == null) {
-      error.value = stockOpsErrorMessage(_repo.lastErrorCode, message: 'Could not load the expiring lots. Try again.');
+      error.value = stockOpsErrorMessage(_repo.lastErrorCode, message: 'Could not load the expiring lots. Try again.'.tr);
     } else {
       buckets.value = r;
     }
@@ -106,7 +107,7 @@ class _ExpiryViewState extends State<ExpiryView> {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Expiring lots',
+      title: 'Expiring lots'.tr,
       body: Obx(() {
         final b = c.buckets.value;
         if (!reportsOnlineRx().value && b == null) return const ReportsNeedsInternet(subject: 'Expiring lots');
@@ -119,7 +120,7 @@ class _ExpiryViewState extends State<ExpiryView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             InvSectionTitle('$title · ${lots.length}${b.showsValue && lots.isNotEmpty ? ' · ${money(b.value(lots))} at cost' : ''}'),
-            if (lots.isEmpty) Text('None.', style: context.type.caption.copyWith(color: p.textMuted)),
+            if (lots.isEmpty) Text('None.'.tr, style: context.type.caption.copyWith(color: p.textMuted)),
             for (final l in lots) _LotRow(c: c, lot: l, tone: tone, money: b.showsValue ? money : null),
           ],
         );
@@ -131,7 +132,7 @@ class _ExpiryViewState extends State<ExpiryView> {
             children: [
               if (c.notice.value != null) ReportInfo(key: const Key('expiryNotice'), c.notice.value!, icon: Icons.check_circle_outline_rounded),
               if (b.empty)
-                const EmptyState(key: Key('expiryEmpty'), icon: Icons.event_available_outlined, title: 'Nothing expiring', message: 'No lot expires in the next 30 days.')
+                EmptyState(key: Key('expiryEmpty'), icon: Icons.event_available_outlined, title: 'Nothing expiring'.tr, message: 'No lot expires in the next 30 days.'.tr)
               else ...[
                 bucket('expired', 'Expired', b.expired, StatusTone.danger),
                 bucket('7', 'Within 7 days', b.within7, StatusTone.warning),
@@ -170,10 +171,10 @@ class _LotRow extends StatelessWidget {
                 children: [
                   Text(lot.productName, style: t.subtitle.copyWith(color: p.textPrimary)),
                   Text(
-                    ['Lot ${lot.lotNumber}', if (lot.sku != null) lot.sku!, '${lot.remaining} left', if (lot.expiryDate != null) DateFormat('d MMM y').format(lot.expiryDate!)].join(' · '),
+                    ['Lot ${lot.lotNumber}', if (lot.sku != null) lot.sku!, '${lot.remaining} left', if (lot.expiryDate != null) localDigits(DateFormat('d MMM y').format(lot.expiryDate!))].join(' · '),
                     style: t.caption.copyWith(color: p.textSecondary),
                   ),
-                  if (money != null && lot.valueMinor != null) Text('${money!(lot.valueMinor!)} at cost', style: t.caption.copyWith(color: p.textMuted)),
+                  if (money != null && lot.valueMinor != null) Text('@a0 at cost'.trParams({'a0': money!(lot.valueMinor!)}), style: t.caption.copyWith(color: p.textMuted)),
                 ],
               ),
             ),
@@ -181,7 +182,7 @@ class _LotRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 StatusBadge(lot.when, tone: tone),
-                TextButton(key: Key('writeOff_${lot.lotId}'), onPressed: () => WriteOffSheet.open(c, lot), child: const Text('Write off')),
+                TextButton(key: Key('writeOff_${lot.lotId}'), onPressed: () => WriteOffSheet.open(c, lot), child: Text('Write off'.tr)),
               ],
             ),
           ],
@@ -222,15 +223,15 @@ class _WriteOffSheetState extends State<WriteOffSheet> {
     final p = context.palette;
     return AppSheetSurface(
       key: const Key('writeOffSheet'),
-      title: 'Write off · lot ${widget.lot.lotNumber}',
+      title: 'Write off · lot @a0'.trParams({'a0': widget.lot.lotNumber}),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${widget.lot.productName} · ${widget.lot.remaining} left. The stock and its value leave the books; this is recorded.', style: context.type.bodySmall.copyWith(color: p.textSecondary)),
+          Text('@a0 · @a1 left. The stock and its value leave the books; this is recorded.'.trParams({'a0': widget.lot.productName, 'a1': '${widget.lot.remaining}'}), style: context.type.bodySmall.copyWith(color: p.textSecondary)),
           const SizedBox(height: Space.s2),
           SegmentedButton<String>(
             key: const Key('writeOffReason'),
-            segments: const [ButtonSegment(value: 'expired', label: Text('Expired')), ButtonSegment(value: 'damaged', label: Text('Damaged'))],
+            segments: [ButtonSegment(value: 'expired', label: Text('Expired'.tr)), ButtonSegment(value: 'damaged', label: Text('Damaged'.tr))],
             selected: {_reason},
             onSelectionChanged: (v) => setState(() => _reason = v.first),
           ),
@@ -239,15 +240,15 @@ class _WriteOffSheetState extends State<WriteOffSheet> {
             controller: _qty,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'How many'),
+            decoration: InputDecoration(labelText: 'How many'.tr),
           ),
-          TextField(key: const Key('writeOffNote'), controller: _note, maxLength: 300, decoration: const InputDecoration(labelText: 'Note (optional)')),
+          TextField(key: const Key('writeOffNote'), controller: _note, maxLength: 300, decoration: InputDecoration(labelText: 'Note (optional)'.tr)),
           Obx(() => widget.c.actionError.value == null ? const SizedBox.shrink() : Text(widget.c.actionError.value!, key: const Key('writeOffError'), style: context.type.caption.copyWith(color: p.dangerFg))),
           const SizedBox(height: Space.s2),
           Obx(
             () => AppButton(
               key: const Key('writeOffConfirm'),
-              label: 'Write off',
+              label: 'Write off'.tr,
               variant: AppButtonVariant.danger,
               loading: widget.c.busy.value,
               onPressed: widget.c.busy.value

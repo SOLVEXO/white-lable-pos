@@ -87,7 +87,7 @@ class _DenominationSheetState extends State<DenominationSheet> {
               child: Row(
                 children: [
                   SizedBox(width: 110, child: Text(_money(v), style: t.amountMd.copyWith(color: p.textPrimary))),
-                  IconButton(key: Key('denomMinus_$v'), tooltip: 'One less', icon: const Icon(Icons.remove_circle_outline_rounded), onPressed: () => _step(v, -1)),
+                  IconButton(key: Key('denomMinus_$v'), tooltip: 'One less'.tr, icon: const Icon(Icons.remove_circle_outline_rounded), onPressed: () => _step(v, -1)),
                   SizedBox(
                     width: 64,
                     child: TextField(
@@ -100,7 +100,7 @@ class _DenominationSheetState extends State<DenominationSheet> {
                       onChanged: (_) => setState(() {}),
                     ),
                   ),
-                  IconButton(key: Key('denomPlus_$v'), tooltip: 'One more', icon: const Icon(Icons.add_circle_outline_rounded), onPressed: () => _step(v, 1)),
+                  IconButton(key: Key('denomPlus_$v'), tooltip: 'One more'.tr, icon: const Icon(Icons.add_circle_outline_rounded), onPressed: () => _step(v, 1)),
                   Expanded(
                     child: Text(_count(v) == 0 ? '' : _money(v * _count(v)), textAlign: TextAlign.end, style: t.caption.copyWith(color: p.textSecondary)),
                   ),
@@ -110,12 +110,12 @@ class _DenominationSheetState extends State<DenominationSheet> {
           const Divider(),
           Row(
             children: [
-              Expanded(child: Text('Total', style: t.subtitle.copyWith(color: p.textPrimary))),
+              Expanded(child: Text('Total'.tr, style: t.subtitle.copyWith(color: p.textPrimary))),
               Text(_money(total), key: const Key('denomTotal'), style: t.amountMd.copyWith(color: p.textPrimary, fontWeight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: Space.s3),
-          AppButton(key: const Key('denomUse'), label: 'Use ${_money(total)}', onPressed: () => Get.back(result: _rows.where((d) => d.count > 0).toList())),
+          AppButton(key: const Key('denomUse'), label: 'Use @a0'.trParams({'a0': _money(total)}), onPressed: () => Get.back(result: _rows.where((d) => d.count > 0).toList())),
         ],
       ),
     );

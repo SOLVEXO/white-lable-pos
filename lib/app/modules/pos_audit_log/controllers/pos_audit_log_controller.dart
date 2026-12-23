@@ -182,7 +182,7 @@ class PosAuditLogController extends GetxController {
   }
 
   ReportTable get table => ReportTable(
-    title: 'Activity log',
+    title: 'Activity log'.tr,
     headers: const ['When', 'Who', 'What', 'Type', 'Target'],
     rows: [
       for (final l in logs)

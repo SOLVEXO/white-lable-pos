@@ -68,7 +68,7 @@ class _ReceiveLineCardState extends State<ReceiveLineCard> {
                       style: t.subtitle.copyWith(color: p.textPrimary),
                     ),
                   ),
-                  if (c.direct) IconButton(key: Key('recvRemove_$key'), tooltip: 'Remove', icon: const Icon(Icons.close_rounded), onPressed: () => c.removeLine(l)),
+                  if (c.direct) IconButton(key: Key('recvRemove_$key'), tooltip: 'Remove'.tr, icon: const Icon(Icons.close_rounded), onPressed: () => c.removeLine(l)),
                 ],
               ),
               Text(
@@ -82,7 +82,7 @@ class _ReceiveLineCardState extends State<ReceiveLineCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Good', style: t.caption.copyWith(color: p.textSecondary)),
+                        Text('Good'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                         QuantityStepper(key: Key('recvGood_$key'), value: l.good.value, min: 0, max: maxGood, onChanged: (v) => l.good.value = v),
                       ],
                     ),
@@ -91,7 +91,7 @@ class _ReceiveLineCardState extends State<ReceiveLineCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Damaged', style: t.caption.copyWith(color: p.textSecondary)),
+                        Text('Damaged'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                         QuantityStepper(key: Key('recvDamaged_$key'), value: l.damaged.value, min: 0, max: maxDamaged, onChanged: (v) => l.damaged.value = v),
                       ],
                     ),
@@ -113,19 +113,19 @@ class _ReceiveLineCardState extends State<ReceiveLineCard> {
               // G5.2: serial-tracked items — one serial per unit, typed or scanned (a scanner types into the box and presses Enter)
               if (l.trackSerials) ...[
                 const SizedBox(height: Space.s3),
-                AppTextField(key: Key('recvSerials_$key'), label: 'Serial numbers (one per line)', controller: _serials, mono: true, maxLines: 4, onChanged: (s) => l.serialsText.value = s),
+                AppTextField(key: Key('recvSerials_$key'), label: 'Serial numbers (one per line)'.tr, controller: _serials, mono: true, maxLines: 4, onChanged: (s) => l.serialsText.value = s),
                 Padding(
                   padding: const EdgeInsets.only(top: Space.s1),
-                  child: Text('${l.serials.length} of ${l.total} serial numbers', key: Key('recvSerialCount_$key'), style: t.caption.copyWith(color: l.serials.length == l.total ? p.successFg : p.warningFg)),
+                  child: Text('@a0 of @a1 serial numbers'.trParams({'a0': '${l.serials.length}', 'a1': '${l.total}'}), key: Key('recvSerialCount_$key'), style: t.caption.copyWith(color: l.serials.length == l.total ? p.successFg : p.warningFg)),
                 ),
               ],
               if (l.showLot.value) ...[
                 const SizedBox(height: Space.s3),
-                AppTextField(key: Key('recvLot_$key'), label: 'Lot number', controller: _lot, mono: true, onChanged: (s) => l.lotNumber.value = s),
+                AppTextField(key: Key('recvLot_$key'), label: 'Lot number'.tr, controller: _lot, mono: true, onChanged: (s) => l.lotNumber.value = s),
                 const SizedBox(height: Space.s2),
                 SupplyDateField(
                   key: Key('recvExpiry_$key'),
-                  label: 'Expiry date',
+                  label: 'Expiry date'.tr,
                   value: l.expiry.value,
                   onPick: () async {
                     final d = await pickSupplyDate(context, initial: l.expiry.value, first: DateTime.now().subtract(const Duration(days: 365)));
@@ -143,7 +143,7 @@ class _ReceiveLineCardState extends State<ReceiveLineCard> {
                         Icon(Icons.warning_amber_rounded, size: 18, color: p.warningFg),
                         const SizedBox(width: Space.s2),
                         Expanded(
-                          child: Text('This date has already passed — the stock will be treated as expired.', style: t.caption.copyWith(color: p.warningFg)),
+                          child: Text('This date has already passed — the stock will be treated as expired.'.tr, style: t.caption.copyWith(color: p.warningFg)),
                         ),
                       ],
                     ),
@@ -151,7 +151,7 @@ class _ReceiveLineCardState extends State<ReceiveLineCard> {
               ] else
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton(key: Key('recvAddLot_$key'), onPressed: () => l.showLot.value = true, child: const Text('Add lot number')),
+                  child: TextButton(key: Key('recvAddLot_$key'), onPressed: () => l.showLot.value = true, child: Text('Add lot number'.tr)),
                 ),
             ],
           );
@@ -194,9 +194,9 @@ class _ReceiveViewState extends State<ReceiveView> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (c.suppliers.isEmpty)
-            const SizedBox(
+            SizedBox(
               height: 160,
-              child: EmptyState(icon: Icons.storefront_outlined, title: 'No suppliers', message: 'Add a supplier first.'),
+              child: EmptyState(icon: Icons.storefront_outlined, title: 'No suppliers'.tr, message: 'Add a supplier first.'.tr),
             ),
           for (final s in c.suppliers)
             Padding(
@@ -213,7 +213,7 @@ class _ReceiveViewState extends State<ReceiveView> {
             ),
         ],
       ),
-      title: 'Choose a supplier',
+      title: 'Choose a supplier'.tr,
     );
     if (picked != null) c.pickSupplier(picked);
   }
@@ -274,19 +274,19 @@ class _ReceiveViewState extends State<ReceiveView> {
             style: t.body.copyWith(color: p.textMuted),
           ),
         for (final l in c.lines) ReceiveLineCard(key: ObjectKey(l), line: l, controller: c),
-        if (c.direct) AppButton(key: const Key('recvAddProduct'), label: 'Add product', variant: AppButtonVariant.secondary, icon: Icons.add_rounded, onPressed: _addProduct),
+        if (c.direct) AppButton(key: const Key('recvAddProduct'), label: 'Add product'.tr, variant: AppButtonVariant.secondary, icon: Icons.add_rounded, onPressed: _addProduct),
         // G5.1: count what arrived by scanning each item
         Padding(
           padding: const EdgeInsets.only(top: Space.s2),
-          child: AppButton(key: const Key('recvScan'), label: 'Scan to receive', variant: AppButtonVariant.ghost, icon: Icons.qr_code_scanner_rounded, onPressed: () => Get.to<String>(() => PosScanCameraView(title: 'Scan to receive', onCode: c.addByCode))),
+          child: AppButton(key: const Key('recvScan'), label: 'Scan to receive'.tr, variant: AppButtonVariant.ghost, icon: Icons.qr_code_scanner_rounded, onPressed: () => Get.to<String>(() => PosScanCameraView(title: 'Scan to receive'.tr, onCode: c.addByCode))),
         ),
         const InvSectionTitle('Supplier invoice (optional)'),
-        AppTextField(key: const Key('recvInvoice'), label: 'Invoice number', controller: _invoice, mono: true, onChanged: (s) => c.invoiceNumber.value = s),
+        AppTextField(key: const Key('recvInvoice'), label: 'Invoice number'.tr, controller: _invoice, mono: true, onChanged: (s) => c.invoiceNumber.value = s),
         const SizedBox(height: Space.s2),
         Obx(
           () => SupplyDateField(
             key: const Key('recvInvoiceDate'),
-            label: 'Invoice date',
+            label: 'Invoice date'.tr,
             value: c.invoiceDate.value,
             onPick: () async {
               final d = await pickSupplyDate(context, initial: c.invoiceDate.value, last: DateTime.now());
@@ -296,10 +296,10 @@ class _ReceiveViewState extends State<ReceiveView> {
           ),
         ),
         const SizedBox(height: Space.s2),
-        AppTextField(key: const Key('recvNote'), label: 'Note (optional)', controller: _note, onChanged: (s) => c.note.value = s),
+        AppTextField(key: const Key('recvNote'), label: 'Note (optional)'.tr, controller: _note, onChanged: (s) => c.note.value = s),
         Obx(() => SupplyErrorText(c.error.value, errorKey: const Key('recvError'))),
         const SizedBox(height: Space.s4),
-        Obx(() => AppButton(key: const Key('recvConfirm'), label: 'Confirm receipt', loading: c.busy.value, onPressed: c.canSubmit ? c.submit : null)),
+        Obx(() => AppButton(key: const Key('recvConfirm'), label: 'Confirm receipt'.tr, loading: c.busy.value, onPressed: c.canSubmit ? c.submit : null)),
       ],
     );
   }
@@ -316,7 +316,7 @@ class _ReceiveViewState extends State<ReceiveView> {
         Icon(Icons.check_circle_rounded, color: p.successFg, size: 48),
         const SizedBox(height: Space.s2),
         Text(
-          'Stock received',
+          'Stock received'.tr,
           textAlign: TextAlign.center,
           style: t.title.copyWith(color: p.textPrimary),
         ),
@@ -328,7 +328,7 @@ class _ReceiveViewState extends State<ReceiveView> {
         ),
         if (r.duplicate)
           Text(
-            'This receipt had already been recorded.',
+            'This receipt had already been recorded.'.tr,
             key: const Key('recvDuplicate'),
             textAlign: TextAlign.center,
             style: t.caption.copyWith(color: p.textSecondary),
@@ -364,7 +364,7 @@ class _ReceiveViewState extends State<ReceiveView> {
           Padding(
             padding: const EdgeInsets.only(top: Space.s2),
             child: Text(
-              'Total $total',
+              'Total @a0'.trParams({'a0': total}),
               key: const Key('recvTotal'),
               textAlign: TextAlign.end,
               style: t.amountMd.copyWith(color: p.textPrimary),
@@ -374,7 +374,7 @@ class _ReceiveViewState extends State<ReceiveView> {
         if (rc.lines.any((l) => l.qtyGood > 0)) ...[
           Obx(() => AppButton(
                 key: const Key('recvPrintLabels'),
-                label: 'Print labels for received items',
+                label: 'Print labels for received items'.tr,
                 icon: Icons.label_outline_rounded,
                 variant: AppButtonVariant.secondary,
                 loading: c.labelsBusy.value,
@@ -382,14 +382,14 @@ class _ReceiveViewState extends State<ReceiveView> {
                     ? null
                     : () async {
                         final items = await c.labelItems();
-                        if (items.isNotEmpty) await showPrintLabels(items, title: 'Labels for received stock');
+                        if (items.isNotEmpty) await showPrintLabels(items, title: 'Labels for received stock'.tr);
                       },
               )),
           const SizedBox(height: Space.s2),
         ],
         AppButton(
           key: const Key('recvDone'),
-          label: 'Done',
+          label: 'Done'.tr,
           onPressed: () => Get.back<ReceiveResult>(result: r),
         ),
       ],

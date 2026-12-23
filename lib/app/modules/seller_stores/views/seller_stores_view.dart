@@ -31,7 +31,7 @@ class SellerStoresView extends StatelessWidget {
                 const SizedBox(height: Space.s12),
                 Text(err, key: const Key('storesLoadError'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
                 const SizedBox(height: Space.s5),
-                AppButton(label: 'Try again', onPressed: controller.refreshStores),
+                AppButton(label: 'Try again'.tr, onPressed: controller.refreshStores),
               ],
             ),
           );

@@ -18,7 +18,7 @@ class InvMovementsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return InvScaffold(
-      title: 'Movement history',
+      title: 'Movement history'.tr,
       body: Column(
         children: [
           SizedBox(
@@ -40,9 +40,9 @@ class InvMovementsView extends StatelessWidget {
           Expanded(
             child: Obx(() {
               if (c.loading.value && c.items.isEmpty) return const Center(child: CircularProgressIndicator(key: Key('invLoading')));
-              if (c.forbidden.value) return const EmptyState(icon: Icons.lock_outline_rounded, title: 'Managers only', message: 'The movement history is only available to managers and owners.');
+              if (c.forbidden.value) return EmptyState(icon: Icons.lock_outline_rounded, title: 'Managers only'.tr, message: 'The movement history is only available to managers and owners.'.tr);
               if (c.error.value != null && c.items.isEmpty) return InvErrorState(message: c.error.value!, onRetry: c.reload);
-              if (c.items.isEmpty) return const EmptyState(icon: Icons.swap_vert_rounded, title: 'No movements', message: 'Nothing has moved for this filter yet.');
+              if (c.items.isEmpty) return EmptyState(icon: Icons.swap_vert_rounded, title: 'No movements'.tr, message: 'Nothing has moved for this filter yet.'.tr);
               return NotificationListener<ScrollNotification>(
                 onNotification: (n) {
                   if (n.metrics.extentAfter < 400) c.loadMore();

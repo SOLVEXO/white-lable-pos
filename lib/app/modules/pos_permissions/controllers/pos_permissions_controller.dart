@@ -104,26 +104,26 @@ class PosPermissionsController extends GetxController with WidgetsBindingObserve
   late final List<PermissionRow> rows = [
     PermissionRow(
       permission: AppPermission.camera,
-      title: 'Camera',
+      title: 'Camera'.tr,
       why: 'Scans product barcodes at the till and photographs your business documents for verification.',
       without: 'You can still type a barcode or search by name, and upload documents from your files.',
     ),
     PermissionRow(
       permission: AppPermission.bluetooth,
-      title: 'Bluetooth',
+      title: 'Bluetooth'.tr,
       why: 'Finds and connects to your receipt printer. It is not used to track location or talk to other devices.',
       without: 'Receipts can still be shared as a PDF or link; printing waits until you allow it.',
     ),
     if (isIos)
       PermissionRow(
         permission: AppPermission.localNetwork,
-        title: 'Local network',
+        title: 'Local network'.tr,
         why: 'Connects to a receipt printer on your shop Wi-Fi / Ethernet. iOS asks the first time you use a network printer.',
         without: 'Bluetooth printers and PDF receipts are not affected.',
       ),
     PermissionRow(
       permission: AppPermission.notifications,
-      title: 'Notifications',
+      title: 'Notifications'.tr,
       why: 'This version sends no notifications, so nothing is asked.',
       without: 'Nothing changes. Sync status is always on the Offline mode screen.',
     ),

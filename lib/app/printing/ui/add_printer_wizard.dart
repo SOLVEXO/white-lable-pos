@@ -251,7 +251,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
 
   Widget _title(String t) => Padding(padding: const EdgeInsets.only(bottom: Space.s2), child: Text(t, style: context.type.label.copyWith(color: context.palette.textPrimary)));
 
-  Widget _back(_Step to) => TextButton.icon(onPressed: () => _go(to), icon: const Icon(Icons.arrow_back_rounded), label: const Text('Back'));
+  Widget _back(_Step to) => TextButton.icon(onPressed: () => _go(to), icon: const Icon(Icons.arrow_back_rounded), label: Text('Back'.tr));
 
   // ── steps ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -322,13 +322,13 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
           _note('The printer and this device must be on the same network.'),
           const SizedBox(height: Space.s2),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(flex: 3, child: AppTextField(key: const Key('netHost'), controller: _host, keyboardType: TextInputType.number, onChanged: (_) => setState(() => _netError = null), label: 'IP address')),
+            Expanded(flex: 3, child: AppTextField(key: const Key('netHost'), controller: _host, keyboardType: TextInputType.number, onChanged: (_) => setState(() => _netError = null), label: 'IP address'.tr)),
             const SizedBox(width: Space.s2),
-            Expanded(flex: 1, child: AppTextField(key: const Key('netPort'), controller: _port, keyboardType: TextInputType.number, label: 'Port')),
+            Expanded(flex: 1, child: AppTextField(key: const Key('netPort'), controller: _port, keyboardType: TextInputType.number, label: 'Port'.tr)),
           ]),
           if (_netError != null) Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text(_netError!, style: context.type.caption.copyWith(color: p.dangerFg))),
           const SizedBox(height: Space.s2),
-          AppButton(key: const Key('netNext'), label: 'Next', expand: true, onPressed: _useNetwork),
+          AppButton(key: const Key('netNext'), label: 'Next'.tr, expand: true, onPressed: _useNetwork),
           Divider(height: Space.s5, color: p.border),
           AppButton(
             key: const Key('netScan'),
@@ -342,12 +342,12 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
           if (_busy) Padding(padding: const EdgeInsets.only(top: Space.s2), child: LinearProgressIndicator(value: _progress, color: p.accent, backgroundColor: p.fill)),
           if (_found != null && !_busy)
             _found!.isEmpty
-                ? Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('No printers found. Add it by IP address.', key: const Key('netNoneFound'), style: context.type.body.copyWith(color: p.textPrimary)))
+                ? Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('No printers found. Add it by IP address.'.tr, key: const Key('netNoneFound'), style: context.type.body.copyWith(color: p.textPrimary)))
                 : Column(children: [
                     for (final h in _found!)
                       Padding(
                         padding: const EdgeInsets.only(top: Space.s2),
-                        child: AppListRow(key: Key('found-$h'), icon: Icons.print_rounded, title: h, subtitle: 'Responds on port 9100', chevron: false, onTap: () => setState(() {
+                        child: AppListRow(key: Key('found-$h'), icon: Icons.print_rounded, title: h, subtitle: 'Responds on port 9100'.tr, chevron: false, onTap: () => setState(() {
                               _host.text = h;
                               _netError = null;
                             })),
@@ -365,7 +365,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
           if (_busy || _devices == null)
             Center(child: Padding(padding: const EdgeInsets.all(Space.s4), child: CircularProgressIndicator(color: p.accent)))
           else if (_devices!.isEmpty)
-            Text('No printers found. Is Bluetooth on, and permission allowed?', key: const Key('btNone'), style: context.type.body.copyWith(color: p.textPrimary))
+            Text('No printers found. Is Bluetooth on, and permission allowed?'.tr, key: const Key('btNone'), style: context.type.body.copyWith(color: p.textPrimary))
           else
             for (final o in _devices!)
               Padding(
@@ -383,7 +383,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
                   },
                 ),
               ),
-          AppButton(label: 'Search again', variant: AppButtonVariant.secondary, icon: Icons.refresh_rounded, expand: true, onPressed: _loadDevices),
+          AppButton(label: 'Search again'.tr, variant: AppButtonVariant.secondary, icon: Icons.refresh_rounded, expand: true, onPressed: _loadDevices),
         ]);
       case PrinterRoute.systemPrint:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -417,7 +417,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
             onTap: () => _pickPreset(pr),
           ),
         ),
-      AppListRow(key: const Key('preset-custom'), icon: Icons.tune_rounded, title: 'Custom', subtitle: 'Choose the language, size and resolution yourself', onTap: () => _pickPreset(null)),
+      AppListRow(key: const Key('preset-custom'), icon: Icons.tune_rounded, title: 'Custom'.tr, subtitle: 'Choose the language, size and resolution yourself'.tr, onTap: () => _pickPreset(null)),
     ]);
   }
 
@@ -465,7 +465,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
         SwitchListTile(
           key: const Key('invertImage'),
           contentPadding: EdgeInsets.zero,
-          title: const Text('Invert image'),
+          title: Text('Invert image'.tr),
           subtitle: _note('Turn on if the test label prints white-on-black (or the barcode is inverted).'),
           value: _invert,
           onChanged: (v) => setState(() => _invert = v),
@@ -488,30 +488,30 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
       ],
       AppButton(key: const Key('wizardTest'), label: label ? 'Print test label' : 'Print test page', icon: Icons.print_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _test),
       if (label) ...[
-        AppButton(key: const Key('wizardRuler'), label: 'Print ruler (measure where the sticker sits)', icon: Icons.straighten_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _ruler),
+        AppButton(key: const Key('wizardRuler'), label: 'Print ruler (measure where the sticker sits)'.tr, icon: Icons.straighten_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _ruler),
         const SizedBox(height: Space.s2),
       ],
       if (!detect)
-        AppButton(key: const Key('wizardDetect'), label: 'Auto-detect language', icon: Icons.auto_fix_high_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _startDetect)
+        AppButton(key: const Key('wizardDetect'), label: 'Auto-detect language'.tr, icon: Icons.auto_fix_high_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _startDetect)
       else ...[
-        Text('Sent a short ${languageLabel(_probing!)} test. Did the printer print "${PrinterSetup.probeText(_probing!)}"?', key: const Key('probeQuestion'), style: context.type.body.copyWith(color: p.textPrimary)),
+        Text('Sent a short @a0 test. Did the printer print "@a1"?'.trParams({'a0': languageLabel(_probing!), 'a1': PrinterSetup.probeText(_probing!)}), key: const Key('probeQuestion'), style: context.type.body.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s2),
         Row(children: [
           Expanded(
-              child: AppButton(key: const Key('probeYes'), label: 'Yes, readable', onPressed: () => setState(() {
+              child: AppButton(key: const Key('probeYes'), label: 'Yes, readable'.tr, onPressed: () => setState(() {
                     _language = _probing!;
                     _probing = null;
                     _messageOk = true;
                     _message = 'Language set to ${languageLabel(_language)}.';
                   }))),
           const SizedBox(width: Space.s2),
-          Expanded(child: AppButton(key: const Key('probeNo'), label: 'No / garbage', variant: AppButtonVariant.secondary, onPressed: _busy ? null : _nextProbe)),
+          Expanded(child: AppButton(key: const Key('probeNo'), label: 'No / garbage'.tr, variant: AppButtonVariant.secondary, onPressed: _busy ? null : _nextProbe)),
         ]),
         _note('Each test prints one short slip or label only.'),
       ],
       if (label && _language != PrinterLanguage.escpos) ...[
         const SizedBox(height: Space.s2),
-        AppButton(key: const Key('wizardCalibrate'), label: 'Calibrate labels', icon: Icons.straighten_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _calibrate),
+        AppButton(key: const Key('wizardCalibrate'), label: 'Calibrate labels'.tr, icon: Icons.straighten_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _calibrate),
         _note('Make sure labels are loaded. The printer feeds a few labels to measure the gap.'),
       ],
       if (_message != null)
@@ -520,13 +520,13 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
           child: Text(_message!, key: const Key('wizardMessage'), style: context.type.body.copyWith(color: _messageOk ? p.successFg : p.dangerFg)),
         ),
       const SizedBox(height: Space.s3),
-      AppButton(key: const Key('wizardSave'), label: 'Save printer', expand: true, onPressed: _busy ? null : _save),
+      AppButton(key: const Key('wizardSave'), label: 'Save printer'.tr, expand: true, onPressed: _busy ? null : _save),
     ]);
   }
 
   @override
   Widget build(BuildContext context) => AppSheetFrame(
-        title: 'Add printer',
+        title: 'Add printer'.tr,
         child: SingleChildScrollView(
           child: switch (_step) {
             _Step.role => _roleStep(),

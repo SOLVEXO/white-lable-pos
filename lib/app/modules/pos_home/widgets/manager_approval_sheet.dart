@@ -12,7 +12,7 @@ abstract final class ManagerApproval {
   static Future<String?> request({required String reason, PosRepository? repository, OfflineApprovalService? offline}) {
     return AppBottomSheet.showGet<String>(
       ManagerApprovalSheet(reason: reason, repository: repository ?? PosRepository(), offline: offline),
-      title: 'Manager approval',
+      title: 'Manager approval'.tr,
     );
   }
 }
@@ -110,7 +110,7 @@ class _ManagerApprovalSheetState extends State<ManagerApprovalSheet> {
         const SizedBox(height: Space.s4),
         AppTextField(
           key: const Key('approverEmail'),
-          label: 'Manager email',
+          label: 'Manager email'.tr,
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           enabled: !_busy,
@@ -124,7 +124,7 @@ class _ManagerApprovalSheetState extends State<ManagerApprovalSheet> {
         const SizedBox(height: Space.s3),
         PinPad(onDigit: _digit, onBackspace: _back, onClear: () => setState(() => _pin = ''), enabled: !_busy),
         const SizedBox(height: Space.s3),
-        AppButton(key: const Key('approverCancel'), label: 'Cancel', variant: AppButtonVariant.secondary, onPressed: _busy ? null : () => Get.back()),
+        AppButton(key: const Key('approverCancel'), label: 'Cancel'.tr, variant: AppButtonVariant.secondary, onPressed: _busy ? null : () => Get.back()),
       ],
     );
   }

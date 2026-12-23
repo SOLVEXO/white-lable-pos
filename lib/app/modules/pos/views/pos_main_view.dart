@@ -23,11 +23,11 @@ class PosMainView extends StatelessWidget {
       final onlineNew = Get.isRegistered<OnlineOrderSyncService>() && OnlineOrderSyncService.supported ? Get.find<OnlineOrderSyncService>().newCount.value : 0;
       return AppShell(
         destinations: [
-          const AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Home'),
-          const AppDestination(icon: Icons.point_of_sale_outlined, selectedIcon: Icons.point_of_sale_rounded, label: 'Sell'),
-          AppDestination(icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded, label: 'Orders', badge: onlineNew),
-          const AppDestination(icon: Icons.inventory_2_outlined, selectedIcon: Icons.inventory_2_rounded, label: 'Stock'),
-          AppDestination(icon: Icons.menu_rounded, selectedIcon: Icons.menu_open_rounded, label: 'More', badge: unresolved),
+          AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Home'.tr),
+          AppDestination(icon: Icons.point_of_sale_outlined, selectedIcon: Icons.point_of_sale_rounded, label: 'Sell'.tr),
+          AppDestination(icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded, label: 'Orders'.tr, badge: onlineNew),
+          AppDestination(icon: Icons.inventory_2_outlined, selectedIcon: Icons.inventory_2_rounded, label: 'Stock'.tr),
+          AppDestination(icon: Icons.menu_rounded, selectedIcon: Icons.menu_open_rounded, label: 'More'.tr, badge: unresolved),
         ],
         currentIndex: controller.selectedIndex.value,
         onDestinationSelected: controller.changeTab,

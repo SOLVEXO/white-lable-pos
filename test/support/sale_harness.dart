@@ -271,6 +271,8 @@ class SaleHarness {
     double taxRate = 0,
     PosPaymentsRepository? payments,
     PendingQrStore? qrStore,
+    Locale? locale,
+    Translations? translations,
   }) async {
     putController(manager: manager, loading: loading, taxRate: taxRate, payments: payments, qrStore: qrStore);
     t.view.physicalSize = size;
@@ -280,6 +282,9 @@ class SaleHarness {
     await t.pumpWidget(
       GetMaterialApp(
         theme: theme ?? AppTheme.light,
+        locale: locale,
+        translations: translations,
+        fallbackLocale: const Locale('en', 'US'),
         // the real route name: the keyboard-wedge scanner only listens while Get.currentRoute is the POS screen
         initialRoute: Routes.posHome,
         getPages: [

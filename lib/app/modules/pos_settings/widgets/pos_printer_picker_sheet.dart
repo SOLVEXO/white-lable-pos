@@ -91,12 +91,12 @@ class _PosPrinterPickerSheetState extends State<PosPrinterPickerSheet> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _note(context, 'Wi-Fi / Ethernet printer (ESC/POS, port 9100). The printer and this device must be on the same network.'),
       const SizedBox(height: Space.s2),
-      AppTextField(key: const Key('netName'), controller: _name, label: 'Name (optional)'),
+      AppTextField(key: const Key('netName'), controller: _name, label: 'Name (optional)'.tr),
       const SizedBox(height: Space.s2),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(flex: 3, child: AppTextField(key: const Key('netHost'), controller: _host, keyboardType: TextInputType.number, onChanged: (_) => setState(() => _netError = null), label: 'IP address', hint: '192.168.1.50')),
+        Expanded(flex: 3, child: AppTextField(key: const Key('netHost'), controller: _host, keyboardType: TextInputType.number, onChanged: (_) => setState(() => _netError = null), label: 'IP address'.tr, hint: '192.168.1.50')),
         const SizedBox(width: Space.s2),
-        Expanded(flex: 1, child: AppTextField(key: const Key('netPort'), controller: _port, keyboardType: TextInputType.number, label: 'Port')),
+        Expanded(flex: 1, child: AppTextField(key: const Key('netPort'), controller: _port, keyboardType: TextInputType.number, label: 'Port'.tr)),
       ]),
       if (_netError != null)
         Padding(
@@ -104,7 +104,7 @@ class _PosPrinterPickerSheetState extends State<PosPrinterPickerSheet> {
           child: Text(_netError!, style: context.type.caption.copyWith(color: p.dangerFg)),
         ),
       const SizedBox(height: Space.s2),
-      AppButton(key: const Key('netSave'), label: 'Save printer', onPressed: _saveNetwork, expand: true),
+      AppButton(key: const Key('netSave'), label: 'Save printer'.tr, onPressed: _saveNetwork, expand: true),
       const SizedBox(height: Space.s1),
       _note(context, 'Then use "Print test page" in Printer settings to check it.'),
       Divider(height: Space.s5, color: p.border),
@@ -126,13 +126,13 @@ class _PosPrinterPickerSheetState extends State<PosPrinterPickerSheet> {
       if (_noNetwork)
         Padding(
           padding: const EdgeInsets.only(top: Space.s2),
-          child: Text('This device is not connected to a Wi-Fi/Ethernet network.', style: context.type.body.copyWith(color: p.textPrimary)),
+          child: Text('This device is not connected to a Wi-Fi/Ethernet network.'.tr, style: context.type.body.copyWith(color: p.textPrimary)),
         ),
       if (_found != null && !_noNetwork && !_scanning)
         _found!.isEmpty
             ? Padding(
                 padding: const EdgeInsets.only(top: Space.s2),
-                child: Text('No printers found. Check the printer is on and add it by IP address instead.', key: const Key('netNoneFound'), style: context.type.body.copyWith(color: p.textPrimary)),
+                child: Text('No printers found. Check the printer is on and add it by IP address instead.'.tr, key: const Key('netNoneFound'), style: context.type.body.copyWith(color: p.textPrimary)),
               )
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final h in _found!)
@@ -142,7 +142,7 @@ class _PosPrinterPickerSheetState extends State<PosPrinterPickerSheet> {
                       key: Key('found-$h'),
                       icon: Icons.print_rounded,
                       title: h,
-                      subtitle: 'Responds on port 9100',
+                      subtitle: 'Responds on port 9100'.tr,
                       chevron: false,
                       onTap: () => setState(() {
                         _host.text = h;
@@ -179,7 +179,7 @@ class _PosPrinterPickerSheetState extends State<PosPrinterPickerSheet> {
           child: Text(text, style: context.type.body.copyWith(color: p.textPrimary)),
         );
     return AppSheetFrame(
-      title: 'Select receipt printer',
+      title: 'Select receipt printer'.tr,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -188,9 +188,9 @@ class _PosPrinterPickerSheetState extends State<PosPrinterPickerSheet> {
           const SizedBox(height: Space.s3),
           SegmentedButton<String>(
             key: const Key('printerKind'),
-            segments: const [
-              ButtonSegment(value: ThermalPrinterService.kindBluetooth, label: Text('Bluetooth'), icon: Icon(Icons.bluetooth)),
-              ButtonSegment(value: ThermalPrinterService.kindNetwork, label: Text('Network (Wi-Fi/LAN)'), icon: Icon(Icons.wifi)),
+            segments: [
+              ButtonSegment(value: ThermalPrinterService.kindBluetooth, label: Text('Bluetooth'.tr), icon: Icon(Icons.bluetooth)),
+              ButtonSegment(value: ThermalPrinterService.kindNetwork, label: Text('Network (Wi-Fi/LAN)'.tr), icon: Icon(Icons.wifi)),
             ],
             selected: {_kind},
             onSelectionChanged: (s) => setState(() => _kind = s.first),
@@ -228,7 +228,7 @@ class _PosPrinterPickerSheetState extends State<PosPrinterPickerSheet> {
           if (widget.service.hasSavedPrinter) ...[
             const SizedBox(height: Space.s2),
             AppButton(
-              label: 'Forget saved printer',
+              label: 'Forget saved printer'.tr,
               variant: AppButtonVariant.danger,
               icon: Icons.link_off_rounded,
               expand: true,

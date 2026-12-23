@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_report_model.dart';
 import 'package:solvexo_pos/app/modules/pos_session_report/controllers/pos_session_report_controller.dart';
@@ -16,10 +17,10 @@ class PosSessionReportView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppPage(
-      title: 'Session Report',
+      title: 'Session Report'.tr,
       actions: [
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: 'Refresh'.tr,
           onPressed: c.refreshData,
           icon: Icon(Icons.refresh_rounded, color: p.accentFg, size: IconSizes.md),
         ),
@@ -30,7 +31,7 @@ class PosSessionReportView extends StatelessWidget {
         }
         final report = c.report.value;
         if (report == null) {
-          return const EmptyState(icon: Icons.receipt_long_outlined, title: 'Report not found.');
+          return EmptyState(icon: Icons.receipt_long_outlined, title: 'Report not found.'.tr);
         }
         return RefreshIndicator(
           onRefresh: c.refreshData,
@@ -72,12 +73,12 @@ class _SessionHeader extends StatelessWidget {
             dot: true,
           ),
           const SizedBox(height: Space.s2),
-          Text('Opened ${DateFormat('MMM d, h:mm a').format(session.openedAt.toLocal())}', style: t.bodySmall.copyWith(color: p.textSecondary)),
+          Text('Opened ${localDigits(DateFormat('MMM d, h:mm a').format(session.openedAt.toLocal()))}', style: t.bodySmall.copyWith(color: p.textSecondary)),
           if (session.closedAt != null)
-            Text('Closed ${DateFormat('MMM d, h:mm a').format(session.closedAt!.toLocal())}', style: t.bodySmall.copyWith(color: p.textSecondary)),
+            Text('Closed ${localDigits(DateFormat('MMM d, h:mm a').format(session.closedAt!.toLocal()))}', style: t.bodySmall.copyWith(color: p.textSecondary)),
           if (session.isForceClosed && session.forceCloseReason != null) ...[
             const SizedBox(height: Space.s2),
-            Text('Reason: ${session.forceCloseReason}', style: t.bodySmall.copyWith(color: p.warningFg)),
+            Text('Reason: @a0'.trParams({'a0': '${session.forceCloseReason}'}), style: t.bodySmall.copyWith(color: p.warningFg)),
           ],
         ],
       ),
@@ -93,9 +94,9 @@ class _SummaryGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final tiles = [
-      _Metric(label: 'Total Sales', value: Money.format(report.totalSales), color: p.accentFg),
-      _Metric(label: 'Transactions', value: '${report.totalTransactions}', color: p.textPrimary),
-      _Metric(label: 'Refunds', value: Money.format(report.refundsTotal), color: p.dangerFg),
+      _Metric(label: 'Total Sales'.tr, value: Money.format(report.totalSales), color: p.accentFg),
+      _Metric(label: 'Transactions'.tr, value: '${report.totalTransactions}', color: p.textPrimary),
+      _Metric(label: 'Refunds'.tr, value: Money.format(report.refundsTotal), color: p.dangerFg),
     ];
     if (MediaQuery.textScalerOf(context).scale(16) > 19) {
       return Column(
@@ -144,16 +145,16 @@ class _PaymentBreakdown extends StatelessWidget {
     final p = context.palette;
     final b = report.byPaymentMethod;
     return _SectionCard(
-      title: 'Payment Methods',
+      title: 'Payment Methods'.tr,
       child: Column(
         children: [
-          _PayRow(label: 'Cash', count: b.cash.count, amount: b.cash.total),
+          _PayRow(label: 'Cash'.tr, count: b.cash.count, amount: b.cash.total),
           const SizedBox(height: Space.s2),
-          _PayRow(label: 'Card', count: b.card.count, amount: b.card.total),
+          _PayRow(label: 'Card'.tr, count: b.card.count, amount: b.card.total),
           // G5.4: the part of the card total taken on a separate bank terminal — to match against the terminal's own settlement slip
           if (report.cardTerminalCount > 0) ...[
             const SizedBox(height: Space.s2),
-            _PayRow(key: const Key('cardTerminalRow'), label: '  on bank terminal', count: report.cardTerminalCount, amount: report.cardTerminalTotal),
+            _PayRow(key: const Key('cardTerminalRow'), label: '  on bank terminal'.tr, count: report.cardTerminalCount, amount: report.cardTerminalTotal),
             if (report.cardTerminalApprovalCodes.isNotEmpty)
               Align(
                 alignment: Alignment.centerLeft,
@@ -161,7 +162,7 @@ class _PaymentBreakdown extends StatelessWidget {
               ),
           ],
           const SizedBox(height: Space.s2),
-          _PayRow(label: 'Other', count: b.other.count, amount: b.other.total),
+          _PayRow(label: 'Other'.tr, count: b.other.count, amount: b.other.total),
         ],
       ),
     );
@@ -203,7 +204,7 @@ class _CashFlowCard extends StatelessWidget {
     final p = context.palette;
     final cf = report.cashFlow;
     return _SectionCard(
-      title: 'Cash Drawer',
+      title: 'Cash Drawer'.tr,
       child: Column(
         children: [
           _row(context, 'Opening Cash', cf.openingCash),

@@ -21,19 +21,19 @@ class _CatalogCategoriesViewState extends State<CatalogCategoriesView> with CatO
   CatalogCategoriesController create() => CatalogCategoriesController();
 
   Future<void> _add() async {
-    final name = await CatTextSheet.open(title: 'New category', label: 'Name', confirmLabel: 'Add');
+    final name = await CatTextSheet.open(title: 'New category'.tr, label: 'Name'.tr, confirmLabel: 'Add');
     if (name != null && name.isNotEmpty) await c.create(name);
   }
 
   Future<void> _rename(CatalogCategory cat) async {
-    final name = await CatTextSheet.open(title: 'Rename category', label: 'Name', initial: cat.name);
+    final name = await CatTextSheet.open(title: 'Rename category'.tr, label: 'Name'.tr, initial: cat.name);
     if (name != null && name.isNotEmpty && name != cat.name) await c.rename(cat, name);
   }
 
   Future<void> _delete(CatalogCategory cat) async {
     final ok = await AppDialog.confirm(
       context,
-      title: 'Delete "${cat.name}"?',
+      title: 'Delete "@a0"?'.trParams({'a0': cat.name}),
       message: cat.products > 0 ? 'It still has ${cat.products} product${cat.products == 1 ? '' : 's'}.' : null,
       confirmLabel: 'Delete',
       destructive: true,
@@ -43,8 +43,8 @@ class _CatalogCategoriesViewState extends State<CatalogCategoriesView> with CatO
 
   @override
   Widget build(BuildContext context) => InvScaffold(
-    title: 'Categories',
-    actions: [Obx(() => c.hasData ? TextButton(key: const Key('catAdd'), onPressed: c.busy.value ? null : _add, child: const Text('Add')) : const SizedBox.shrink())],
+    title: 'Categories'.tr,
+    actions: [Obx(() => c.hasData ? TextButton(key: const Key('catAdd'), onPressed: c.busy.value ? null : _add, child: Text('Add'.tr)) : const SizedBox.shrink())],
     body: CatStateBody(
       c: c,
       subject: 'Categories',
@@ -52,7 +52,7 @@ class _CatalogCategoriesViewState extends State<CatalogCategoriesView> with CatO
         final p = context.palette;
         final t = context.type;
         return [
-          if (c.categories.isEmpty) const CatEmpty(icon: Icons.category_outlined, title: 'No categories yet', message: 'Add one with "Add".'),
+          if (c.categories.isEmpty) CatEmpty(icon: Icons.category_outlined, title: 'No categories yet'.tr, message: 'Add one with "Add".'.tr),
           for (final cat in c.categories)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s2),
@@ -75,8 +75,8 @@ class _CatalogCategoriesViewState extends State<CatalogCategoriesView> with CatO
                         ],
                       ),
                     ),
-                    IconButton(key: Key('catRename_${cat.id}'), tooltip: 'Rename', icon: const Icon(Icons.edit_outlined), onPressed: c.busy.value ? null : () => _rename(cat)),
-                    IconButton(key: Key('catDelete_${cat.id}'), tooltip: 'Delete', icon: const Icon(Icons.delete_outline_rounded), onPressed: c.busy.value ? null : () => _delete(cat)),
+                    IconButton(key: Key('catRename_${cat.id}'), tooltip: 'Rename'.tr, icon: const Icon(Icons.edit_outlined), onPressed: c.busy.value ? null : () => _rename(cat)),
+                    IconButton(key: Key('catDelete_${cat.id}'), tooltip: 'Delete'.tr, icon: const Icon(Icons.delete_outline_rounded), onPressed: c.busy.value ? null : () => _delete(cat)),
                   ],
                 ),
               ),

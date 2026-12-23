@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -28,11 +29,11 @@ class RosterView extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cancel this shift?'),
+        title: Text('Cancel this shift?'.tr),
         content: Text('${s.employeeName ?? 'Team member'}, ${teamDay(s.startAt)} ${s.range}'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Keep it')),
-          TextButton(key: const Key('rosterCancelYes'), onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Cancel shift')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text('Keep it'.tr)),
+          TextButton(key: const Key('rosterCancelYes'), onPressed: () => Navigator.of(ctx).pop(true), child: Text('Cancel shift'.tr)),
         ],
       ),
     );
@@ -44,22 +45,22 @@ class RosterView extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Roster',
+      title: 'Roster'.tr,
       maxWidth: 760,
-      actions: [Obx(() => c.canEdit ? IconButton(key: const Key('rosterAdd'), tooltip: 'Add shift', icon: const Icon(Icons.add_rounded), onPressed: () => _edit(context)) : const SizedBox.shrink())],
+      actions: [Obx(() => c.canEdit ? IconButton(key: const Key('rosterAdd'), tooltip: 'Add shift'.tr, icon: const Icon(Icons.add_rounded), onPressed: () => _edit(context)) : const SizedBox.shrink())],
       body: Obx(() {
         if (c.loading.value && c.shifts.isEmpty && !c.needsInternet.value) return const Center(child: CircularProgressIndicator(key: Key('teamLoading')));
         if (c.needsInternet.value) return const TeamNeedsInternet(subject: 'The roster');
         if (c.error.value != null && c.shifts.isEmpty) return InvErrorState(message: c.error.value!, onRetry: c.load);
         final ws = c.weekStart.value;
-        final label = '${DateFormat('d MMM').format(ws)} - ${DateFormat('d MMM yyyy').format(ws.add(const Duration(days: 6)))}';
+        final label = '${localDigits(DateFormat('d MMM').format(ws))} - ${localDigits(DateFormat('d MMM yyyy').format(ws.add(const Duration(days: 6))))}';
         return Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.s2, 0, Space.s2, Space.s1),
               child: Row(
                 children: [
-                  IconButton(key: const Key('rosterPrev'), tooltip: 'Previous week', icon: const Icon(Icons.chevron_left_rounded), onPressed: c.previousWeek),
+                  IconButton(key: const Key('rosterPrev'), tooltip: 'Previous week'.tr, icon: const Icon(Icons.chevron_left_rounded), onPressed: c.previousWeek),
                   Expanded(
                     child: TextButton(
                       key: const Key('rosterWeek'),
@@ -67,7 +68,7 @@ class RosterView extends StatelessWidget {
                       child: Text(label, style: t.subtitle.copyWith(color: p.textPrimary)),
                     ),
                   ),
-                  IconButton(key: const Key('rosterNext'), tooltip: 'Next week', icon: const Icon(Icons.chevron_right_rounded), onPressed: c.nextWeek),
+                  IconButton(key: const Key('rosterNext'), tooltip: 'Next week'.tr, icon: const Icon(Icons.chevron_right_rounded), onPressed: c.nextWeek),
                 ],
               ),
             ),
@@ -141,21 +142,21 @@ class _Day extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(DateFormat('EEEE d MMM').format(day), style: t.subtitle.copyWith(color: isToday ? p.accentFg : p.textPrimary)),
+                  child: Text(localDigits(DateFormat('EEEE d MMM').format(day)), style: t.subtitle.copyWith(color: isToday ? p.accentFg : p.textPrimary)),
                 ),
                 if (c.canEdit)
-                  IconButton(key: Key('rosterAddDay_${teamWeekKey(day)}'), tooltip: 'Add shift on this day', icon: const Icon(Icons.add_circle_outline_rounded, size: 20), onPressed: onAdd),
+                  IconButton(key: Key('rosterAddDay_${teamWeekKey(day)}'), tooltip: 'Add shift on this day'.tr, icon: const Icon(Icons.add_circle_outline_rounded, size: 20), onPressed: onAdd),
               ],
             ),
             if (list.isEmpty)
-              Text('No shifts', style: t.caption.copyWith(color: p.textMuted))
+              Text('No shifts'.tr, style: t.caption.copyWith(color: p.textMuted))
             else
               for (final s in list) ShiftTile(shift: s, mine: c.isMine(s), locationName: s.locationId == null ? null : c.locations[s.locationId!], onTap: c.canEdit ? () => onEdit(s) : null),
             if (c.canEdit)
               ...list.map(
                 (s) => Align(
                   alignment: Alignment.centerRight,
-                  child: TextButton(key: Key('rosterCancel_${s.id}'), onPressed: () => onCancel(s), child: Text('Cancel ${teamTime(s.startAt)} shift')),
+                  child: TextButton(key: Key('rosterCancel_${s.id}'), onPressed: () => onCancel(s), child: Text('Cancel @a0 shift'.trParams({'a0': teamTime(s.startAt)}))),
                 ),
               ),
           ],

@@ -19,7 +19,7 @@ class AttendanceView extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Attendance',
+      title: 'Attendance'.tr,
       maxWidth: 760,
       actions: [
         Obx(
@@ -27,11 +27,11 @@ class AttendanceView extends StatelessWidget {
               ? const SizedBox.shrink()
               : PopupMenuButton<String?>(
                   key: const Key('attPerson'),
-                  tooltip: 'Person',
+                  tooltip: 'Person'.tr,
                   icon: Icon(c.personId.value == null ? Icons.groups_2_outlined : Icons.person_rounded),
                   onSelected: c.setPerson,
                   itemBuilder: (_) => [
-                    const PopupMenuItem<String?>(value: null, child: Text('Everyone')),
+                    PopupMenuItem<String?>(value: null, child: Text('Everyone'.tr)),
                     for (final e in c.people) PopupMenuItem<String?>(key: Key('attPerson_${e.id}'), value: e.id, child: Text(e.name)),
                   ],
                 ),
@@ -80,7 +80,7 @@ class AttendanceView extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Worked ${formatHm(c.workedMinutes)} · breaks ${formatHm(c.breakMinutes)}',
+                      'Worked @a0 · breaks @a1'.trParams({'a0': formatHm(c.workedMinutes), 'a1': formatHm(c.breakMinutes)}),
                       key: const Key('attTotals'),
                       style: t.subtitle.copyWith(color: p.textPrimary),
                     ),
@@ -94,7 +94,7 @@ class AttendanceView extends StatelessWidget {
                 child: list.isEmpty
                     ? ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [EmptyState(icon: Icons.schedule_rounded, title: 'No attendance', message: 'Nobody clocked in during this period.')],
+                        children: [EmptyState(icon: Icons.schedule_rounded, title: 'No attendance'.tr, message: 'Nobody clocked in during this period.'.tr)],
                       )
                     : ListView.builder(
                         key: const Key('attList'),

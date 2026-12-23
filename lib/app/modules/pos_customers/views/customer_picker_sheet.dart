@@ -61,19 +61,19 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text('Select customer', style: context.type.title.copyWith(color: p.textPrimary)),
+                    child: Text('Select customer'.tr, style: context.type.title.copyWith(color: p.textPrimary)),
                   ),
                 ),
                 TextButton(
                   key: const Key('walkInButton'),
                   onPressed: () => Get.back(),
                   style: TextButton.styleFrom(minimumSize: const Size(Space.minTouch, Space.minTouch), foregroundColor: p.accentFg),
-                  child: Text('Walk-in', style: context.type.label.copyWith(color: p.accentFg)),
+                  child: Text('Walk-in'.tr, style: context.type.label.copyWith(color: p.accentFg)),
                 ),
               ],
             ),
             const SizedBox(height: Space.s2),
-            AppSearchBar(hint: 'Search name, phone or e-mail', onChanged: c.onQueryChanged),
+            AppSearchBar(hint: 'Search name, phone or e-mail'.tr, onChanged: c.onQueryChanged),
             const SizedBox(height: Space.s2),
             Obx(
               () => c.asOf.value == null
@@ -85,7 +85,7 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
             ),
             AppButton(
               key: const Key('pickerAdd'),
-              label: 'Add customer',
+              label: 'Add customer'.tr,
               icon: Icons.person_add_alt_1_rounded,
               variant: AppButtonVariant.secondary,
               onPressed: _add, // L2.1: works offline too — the customer is kept on this till and sent later
@@ -107,9 +107,9 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
               child: Obx(() {
                 if (c.loading.value && c.items.isEmpty) return const SkeletonList(itemCount: 5, padding: EdgeInsets.zero);
                 if (c.error.value != null && c.items.isEmpty) {
-                  return EmptyState(icon: Icons.cloud_off_rounded, title: 'Could not load', message: c.error.value, actionLabel: 'Try again', onAction: c.reload, tone: p.danger);
+                  return EmptyState(icon: Icons.cloud_off_rounded, title: 'Could not load'.tr, message: c.error.value, actionLabel: 'Try again', onAction: c.reload, tone: p.danger);
                 }
-                if (c.items.isEmpty) return const EmptyState(icon: Icons.people_outline_rounded, title: 'No customers found.');
+                if (c.items.isEmpty) return EmptyState(icon: Icons.people_outline_rounded, title: 'No customers found.'.tr);
                 final cur = c.cur.value;
                 return ListView.builder(
                   key: const Key('pickerList'),

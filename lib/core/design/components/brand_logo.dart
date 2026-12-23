@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 
 /// The Solvexo POS logo tile (the same PNG the native splash uses, so the two
@@ -10,7 +11,7 @@ class BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Solvexo POS',
+    label: 'Solvexo POS'.tr,
     image: true,
     child: Image.asset(
       asset,

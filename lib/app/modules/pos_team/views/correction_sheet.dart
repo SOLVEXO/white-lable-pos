@@ -15,7 +15,7 @@ class CorrectionSheet extends StatefulWidget {
 
   static Future<AttendanceRecord?> open(AttendanceRecord record, {CorrectionController? controller}) => AppBottomSheet.showGet<AttendanceRecord>(
     CorrectionSheet(controller: controller ?? CorrectionController(record: record)),
-    title: 'Correct attendance',
+    title: 'Correct attendance'.tr,
   );
 
   @override
@@ -58,7 +58,7 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('${r.employeeName ?? 'Team member'} · ${teamDay(r.clockInAt)}', style: t.subtitle.copyWith(color: p.textPrimary)),
-        Text('The original punches are kept. A correction is a new entry with your reason.', style: t.caption.copyWith(color: p.textMuted)),
+        Text('The original punches are kept. A correction is a new entry with your reason.'.tr, style: t.caption.copyWith(color: p.textMuted)),
         const SizedBox(height: Space.s3),
         Obx(
           () => IgnorePointer(
@@ -70,7 +70,7 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
                 children: [
                   TeamPickField(
                     key: const Key('corrIn'),
-                    label: 'Clock-in',
+                    label: 'Clock-in'.tr,
                     value: c.clockInAt.value == null ? null : teamDayTime(c.clockInAt.value),
                     onPick: () async {
                       final d = await _pickDateTime(c.clockInAt.value);
@@ -98,11 +98,11 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
             contentPadding: EdgeInsets.zero,
             value: c.voided.value,
             onChanged: c.setVoided,
-            title: Text('Void this record', style: t.body.copyWith(color: p.textPrimary)),
-            subtitle: Text('It stops counting towards hours.', style: t.caption.copyWith(color: p.textMuted)),
+            title: Text('Void this record'.tr, style: t.body.copyWith(color: p.textPrimary)),
+            subtitle: Text('It stops counting towards hours.'.tr, style: t.caption.copyWith(color: p.textMuted)),
           ),
         ),
-        AppTextField(key: const Key('corrReason'), label: 'Reason (required)', controller: _reason, maxLines: 2, onChanged: (s) => c.reason.value = s),
+        AppTextField(key: const Key('corrReason'), label: 'Reason (required)'.tr, controller: _reason, maxLines: 2, onChanged: (s) => c.reason.value = s),
         Obx(() => SupplyErrorText(c.error.value, errorKey: const Key('corrError'))),
         Obx(
           () => teamOnlineRx().value
@@ -110,7 +110,7 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
               : Padding(
                   padding: const EdgeInsets.only(top: Space.s3),
                   child: Text(
-                    'Needs internet. A correction can only be saved while the till is online.',
+                    'Needs internet. A correction can only be saved while the till is online.'.tr,
                     key: const Key('corrOffline'),
                     style: t.caption.copyWith(color: p.textSecondary),
                   ),

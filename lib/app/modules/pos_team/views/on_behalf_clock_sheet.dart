@@ -21,7 +21,7 @@ class OnBehalfClockSheet extends StatefulWidget {
       c.actionError.value = 'Clocking someone else needs a connection — their PIN is checked by the server.';
       return;
     }
-    await AppBottomSheet.showGet<void>(OnBehalfClockSheet(controller: c, repository: repository ?? PosRepository()), title: 'Clock someone else');
+    await AppBottomSheet.showGet<void>(OnBehalfClockSheet(controller: c, repository: repository ?? PosRepository()), title: 'Clock someone else'.tr);
   }
 
   @override
@@ -101,12 +101,12 @@ class _OnBehalfClockSheetState extends State<OnBehalfClockSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Who are you clocking? They (or a manager) will enter a PIN next.', style: t.body.copyWith(color: p.textSecondary)),
+          Text('Who are you clocking? They (or a manager) will enter a PIN next.'.tr, style: t.body.copyWith(color: p.textSecondary)),
           const SizedBox(height: Space.s3),
           if (list == null)
             const Center(child: Padding(padding: EdgeInsets.all(Space.s4), child: CircularProgressIndicator()))
           else if (list.isEmpty)
-            Text('No other team members to clock.', key: const Key('onBehalfEmpty'), style: t.body.copyWith(color: p.textMuted))
+            Text('No other team members to clock.'.tr, key: const Key('onBehalfEmpty'), style: t.body.copyWith(color: p.textMuted))
           else
             for (final e in list)
               ListTile(
@@ -128,7 +128,7 @@ class _OnBehalfClockSheetState extends State<OnBehalfClockSheet> {
         const SizedBox(height: Space.s2),
         SegmentedButton<String>(
           key: const Key('onBehalfAction'),
-          segments: const [ButtonSegment(value: ClockAction.clockIn, label: Text('Clock in')), ButtonSegment(value: ClockAction.clockOut, label: Text('Clock out'))],
+          segments: [ButtonSegment(value: ClockAction.clockIn, label: Text('Clock in'.tr)), ButtonSegment(value: ClockAction.clockOut, label: Text('Clock out'.tr))],
           selected: {_action},
           onSelectionChanged: _busy ? null : (s) => setState(() => _action = s.first),
         ),
@@ -136,7 +136,7 @@ class _OnBehalfClockSheetState extends State<OnBehalfClockSheet> {
         Text(_managerMode ? 'A manager enters their email and PIN.' : '${m.name}, enter your PIN.', key: const Key('onBehalfPrompt'), style: t.body.copyWith(color: p.textSecondary)),
         if (_managerMode) ...[
           const SizedBox(height: Space.s2),
-          AppTextField(key: const Key('onBehalfManagerEmail'), label: 'Manager email', controller: _managerEmail, keyboardType: TextInputType.emailAddress, enabled: !_busy),
+          AppTextField(key: const Key('onBehalfManagerEmail'), label: 'Manager email'.tr, controller: _managerEmail, keyboardType: TextInputType.emailAddress, enabled: !_busy),
         ],
         const SizedBox(height: Space.s3),
         Center(child: PinDots(length: _pinLength, filled: _pin.length, errorTick: _errorTick, hasError: _error != null)),

@@ -39,7 +39,7 @@ class _PriceDifferencesViewState extends State<PriceDifferencesView> {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Price differences',
+      title: 'Price differences'.tr,
       body: Obx(() {
         if (!reportsOnlineRx().value && c.sales.isEmpty) return const ReportsNeedsInternet(subject: 'Price differences');
         if (c.loading.value && c.sales.isEmpty) return const Center(child: CircularProgressIndicator(key: Key('priceDiffLoading')));
@@ -55,18 +55,18 @@ class _PriceDifferencesViewState extends State<PriceDifferencesView> {
             children: [
               Row(children: [
                 Expanded(
-                  child: Text('Sales priced on the till that the server would have priced differently. Customers always paid the sold price.', style: t.caption.copyWith(color: p.textSecondary)),
+                  child: Text('Sales priced on the till that the server would have priced differently. Customers always paid the sold price.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                 ),
               ]),
               SwitchListTile(
                 key: const Key('priceDiffAlertOnly'),
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Only above the alert limit'),
+                title: Text('Only above the alert limit'.tr),
                 value: c.alertOnly.value,
                 onChanged: c.setAlertOnly,
               ),
               if (c.sales.isEmpty)
-                const EmptyState(key: Key('priceDiffEmpty'), icon: Icons.price_check_rounded, title: 'No differences', message: 'Every sale matched the server\'s prices.')
+                EmptyState(key: Key('priceDiffEmpty'), icon: Icons.price_check_rounded, title: 'No differences'.tr, message: 'Every sale matched the server\'s prices.'.tr)
               else
                 for (final s in c.sales) _row(s),
               if (c.loadingMore.value)

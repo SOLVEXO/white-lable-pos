@@ -48,7 +48,7 @@ class FleetService extends GetxService {
   /// A remote sign-out never discards anything: queued sales are synced first (best effort), then the till locks and ends the owner's elevated session.
   static Future<void> _defaultSignOut() async {
     if (Get.isRegistered<IdleLockService>()) await Get.find<IdleLockService>().lock();
-    CustomAppSnackbar.warning('The store owner signed this till out. Enter your PIN to continue.');
+    CustomAppSnackbar.warning('The store owner signed this till out. Enter your PIN to continue.'.tr);
   }
 
   void start() {
@@ -150,7 +150,7 @@ class WhatsNewSheet extends StatelessWidget {
         for (final i in n.items) Padding(padding: const EdgeInsets.only(bottom: Space.s1), child: Text('•  $i', style: t.body.copyWith(color: p.textSecondary))),
         const SizedBox(height: Space.s4),
       ],
-      AppButton(key: const Key('whatsNewDone'), label: 'Got it', onPressed: () => Navigator.of(context).pop()),
+      AppButton(key: const Key('whatsNewDone'), label: 'Got it'.tr, onPressed: () => Navigator.of(context).pop()),
     ]);
   }
 }

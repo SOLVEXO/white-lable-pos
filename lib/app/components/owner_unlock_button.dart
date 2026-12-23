@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/services/owner_gate.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
@@ -16,7 +17,7 @@ class OwnerUnlockButton extends StatelessWidget {
       child: TextButton.icon(
         key: const Key('ownerUnlock'),
         icon: const Icon(Icons.lock_open_rounded, size: 18),
-        label: const Text('I am the owner: unlock to edit'),
+        label: Text('I am the owner: unlock to edit'.tr),
         onPressed: () async {
           if (await OwnerGate.ensure()) onUnlocked();
         },

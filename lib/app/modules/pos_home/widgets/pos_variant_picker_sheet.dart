@@ -19,7 +19,7 @@ class PosVariantPickerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppSheetSurface(
-      title: 'Select variant · ${product.name}',
+      title: 'Select variant · @a0'.trParams({'a0': product.name}),
       child: Column(
         children: [
           for (final v in product.variants)

@@ -17,14 +17,14 @@ class SellerPosLocationsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppPage(
-      title: 'POS Locations',
+      title: 'POS Locations'.tr,
       floatingAction: FloatingActionButton.extended(
         heroTag: 'add_location_fab',
         onPressed: () => LocationFormSheet.show(context, controller),
         backgroundColor: p.accentFill,
         foregroundColor: p.onAccentFill,
         icon: const Icon(Icons.add_rounded),
-        label: Text('Add Location', style: context.type.label.copyWith(color: p.onAccentFill)),
+        label: Text('Add Location'.tr, style: context.type.label.copyWith(color: p.onAccentFill)),
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
@@ -32,10 +32,10 @@ class SellerPosLocationsView extends StatelessWidget {
         }
 
         if (controller.locations.isEmpty) {
-          return const EmptyState(
+          return EmptyState(
             icon: Icons.store_mall_directory_outlined,
-            title: 'No locations yet',
-            message: 'Add your first branch to manage registers, employees and sales per location.',
+            title: 'No locations yet'.tr,
+            message: 'Add your first branch to manage registers, employees and sales per location.'.tr,
           );
         }
 
@@ -70,8 +70,8 @@ class SellerPosLocationsView extends StatelessWidget {
   void _confirmArchive(BuildContext context, StoreLocationModel location) {
     CustomConfirmDialog.show(
       context,
-      title: 'Archive "${location.name}"?',
-      message: 'The branch will no longer be available for new registers or employees. Existing sales data is kept.',
+      title: 'Archive "@a0"?'.trParams({'a0': location.name}),
+      message: 'The branch will no longer be available for new registers or employees. Existing sales data is kept.'.tr,
       confirmLabel: 'Archive',
       destructive: true,
       onConfirm: () async {
@@ -84,8 +84,8 @@ class SellerPosLocationsView extends StatelessWidget {
   void _confirmForceArchive(BuildContext context, StoreLocationModel location) {
     CustomConfirmDialog.show(
       context,
-      title: 'Registers or Employees Assigned',
-      message: 'This location still has registers or employees assigned. Archive anyway? They will be left unassigned, not deleted.',
+      title: 'Registers or Employees Assigned'.tr,
+      message: 'This location still has registers or employees assigned. Archive anyway? They will be left unassigned, not deleted.'.tr,
       confirmLabel: 'Force Archive',
       destructive: true,
       onConfirm: () => controller.archiveLocation(location, force: true),

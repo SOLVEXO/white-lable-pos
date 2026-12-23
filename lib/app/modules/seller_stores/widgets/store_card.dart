@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/app/data/models/common_models/store_status_style.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_subscription_status_model.dart';
@@ -60,7 +61,7 @@ class StoreCard extends StatelessWidget {
                 ),
                 const SizedBox(width: Space.s2 + 2),
                 AppButton(
-                  label: 'Open',
+                  label: 'Open'.tr,
                   onPressed: onOpen,
                   expand: false,
                 ),
@@ -82,13 +83,13 @@ class StoreCard extends StatelessWidget {
                 _StatItem(
                   icon: Icons.inventory_2_outlined,
                   value: '${store.productCount}',
-                  label: 'Products',
+                  label: 'Products'.tr,
                 ),
                 const SizedBox(width: Space.s5),
                 _StatItem(
                   icon: Icons.trending_up_rounded,
                   value: Money.format(store.totalSales, currency: store.baseCurrency), // each store's own currency
-                  label: 'Sales',
+                  label: 'Sales'.tr,
                 ),
                 const Spacer(),
                 _StatusBadge(status: store.status),

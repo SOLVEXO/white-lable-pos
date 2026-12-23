@@ -33,22 +33,22 @@ class _TeamClockViewState extends State<TeamClockView> {
 
   Future<void> _tap(String action) async {
     final o = await c.perform(action);
-    if (o == ClockOutcome.queued) CustomAppSnackbar.success('Saved on this device. It will sync when the till is online.');
+    if (o == ClockOutcome.queued) CustomAppSnackbar.success('Saved on this device. It will sync when the till is online.'.tr);
   }
 
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Clock in',
+      title: 'Clock in'.tr,
       maxWidth: 640,
       body: Obx(() {
         if (c.loading.value && c.me.value == null && !c.needsPin.value) return const Center(child: CircularProgressIndicator(key: Key('teamLoading')));
         if (c.needsPin.value) {
-          return const EmptyState(
+          return EmptyState(
             key: Key('teamNeedsPin'),
             icon: Icons.pin_outlined,
-            title: 'Sign in with your PIN',
-            message: 'Attendance belongs to a team member. Sign in with your staff PIN, then clock in.',
+            title: 'Sign in with your PIN'.tr,
+            message: 'Attendance belongs to a team member. Sign in with your staff PIN, then clock in.'.tr,
           );
         }
         if (c.error.value != null && c.me.value == null) return InvErrorState(message: c.error.value!, onRetry: c.load);
@@ -75,7 +75,7 @@ class _TeamClockViewState extends State<TeamClockView> {
           key: const Key('clockWho'),
           style: t.caption.copyWith(color: p.textSecondary),
         ),
-        Text('Not you? Sign out and sign in with your own PIN.', style: t.caption.copyWith(color: p.textMuted)),
+        Text('Not you? Sign out and sign in with your own PIN.'.tr, style: t.caption.copyWith(color: p.textMuted)),
         const SizedBox(height: Space.s3),
         if (c.isOffline)
           Container(
@@ -88,7 +88,7 @@ class _TeamClockViewState extends State<TeamClockView> {
                 Icon(Icons.cloud_off_rounded, size: 18, color: p.warningFg),
                 const SizedBox(width: Space.s2),
                 Expanded(
-                  child: Text('Offline. Your taps are saved on this device and sent when the till is online.', style: t.caption.copyWith(color: p.warningFg)),
+                  child: Text('Offline. Your taps are saved on this device and sent when the till is online.'.tr, style: t.caption.copyWith(color: p.warningFg)),
                 ),
               ],
             ),
@@ -134,7 +134,7 @@ class _TeamClockViewState extends State<TeamClockView> {
         SupplyErrorText(c.actionError.value, errorKey: const Key('clockError')),
         // G5.4: someone else's clock — their PIN or a manager's, online only
         const SizedBox(height: Space.s2),
-        AppButton(key: const Key('clockOnBehalf'), label: 'Clock someone else in / out', icon: Icons.people_outline_rounded, variant: AppButtonVariant.ghost, onPressed: c.busy.value ? null : () => OnBehalfClockSheet.open(c)),
+        AppButton(key: const Key('clockOnBehalf'), label: 'Clock someone else in / out'.tr, icon: Icons.people_outline_rounded, variant: AppButtonVariant.ghost, onPressed: c.busy.value ? null : () => OnBehalfClockSheet.open(c)),
         if (waiting.isNotEmpty) ...[
           const InvSectionTitle('Waiting to sync'),
           for (final w in waiting)
@@ -150,7 +150,7 @@ class _TeamClockViewState extends State<TeamClockView> {
         const InvSectionTitle('Today'),
         if (c.today.isEmpty)
           Text(
-            'No punches yet today.',
+            'No punches yet today.'.tr,
             key: const Key('clockNoToday'),
             style: t.body.copyWith(color: p.textMuted),
           )
@@ -167,7 +167,7 @@ class _TeamClockViewState extends State<TeamClockView> {
                     Text('${teamTime(r.clockInAt)} - ${r.clockOutAt == null ? 'now' : teamTime(r.clockOutAt)}', style: t.subtitle.copyWith(color: p.textPrimary)),
                     for (final b in r.breaks)
                       Text('Break ${teamTime(b.startAt)} - ${b.endAt == null ? 'now' : teamTime(b.endAt)} (${formatHm(b.minutes)})', style: t.caption.copyWith(color: p.textSecondary)),
-                    if (!r.isOpen) Text('Worked ${formatHm(r.workedMinutes)}', style: t.caption.copyWith(color: p.textMuted)),
+                    if (!r.isOpen) Text('Worked @a0'.trParams({'a0': formatHm(r.workedMinutes)}), style: t.caption.copyWith(color: p.textMuted)),
                   ],
                 ),
               ),
@@ -175,7 +175,7 @@ class _TeamClockViewState extends State<TeamClockView> {
         const InvSectionTitle('My next shifts'),
         if ((c.me.value?.nextShifts ?? const []).isEmpty)
           Text(
-            'No shifts rostered.',
+            'No shifts rostered.'.tr,
             key: const Key('clockNoShifts'),
             style: t.body.copyWith(color: p.textMuted),
           )

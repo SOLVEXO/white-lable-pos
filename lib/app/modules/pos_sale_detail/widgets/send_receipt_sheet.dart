@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_connectors_models.dart' show ConnectorUiStore;
@@ -20,7 +21,7 @@ class SendReceiptSheet extends StatefulWidget {
   final Future<void> Function(ShareParams p)? share;
 
   static Future<void> open({required String storeId, required String saleId, required String link, required String storeName, required String total, String? customerPhone, String? customerEmail}) =>
-      AppBottomSheet.showGet<void>(SendReceiptSheet(storeId: storeId, saleId: saleId, link: link, message: '$storeName: your receipt ($total) — $link', customerPhone: customerPhone, customerEmail: customerEmail), title: 'Send receipt');
+      AppBottomSheet.showGet<void>(SendReceiptSheet(storeId: storeId, saleId: saleId, link: link, message: '@a0: your receipt (@a1) — @a2'.trParams({'a0': storeName, 'a1': total, 'a2': link}), customerPhone: customerPhone, customerEmail: customerEmail), title: 'Send receipt'.tr);
 
   @override
   State<SendReceiptSheet> createState() => _SendReceiptSheetState();
@@ -96,20 +97,20 @@ class _SendReceiptSheetState extends State<SendReceiptSheet> {
       children: [
         Text(ConnectorUiStore.current.privacyNote, style: t.caption.copyWith(color: p.textMuted)),
         const SizedBox(height: Space.s3),
-        AppButton(key: const Key('sendShare'), label: 'Share link', icon: Icons.ios_share_rounded, variant: AppButtonVariant.secondary, onPressed: _share),
+        AppButton(key: const Key('sendShare'), label: 'Share link'.tr, icon: Icons.ios_share_rounded, variant: AppButtonVariant.secondary, onPressed: _share),
         const SizedBox(height: Space.s3),
-        AppTextField(key: const Key('sendPhone'), label: 'Customer phone (with country code)', controller: _phone, keyboardType: TextInputType.phone),
+        AppTextField(key: const Key('sendPhone'), label: 'Customer phone (with country code)'.tr, controller: _phone, keyboardType: TextInputType.phone),
         const SizedBox(height: Space.s2),
-        if (ConnectorUiStore.current.whatsappMode != 'off') AppButton(key: const Key('sendWhatsApp'), label: 'WhatsApp', icon: Icons.chat_outlined, loading: _busy && ConnectorUiStore.current.whatsappMode == 'api', onPressed: _whatsApp),
+        if (ConnectorUiStore.current.whatsappMode != 'off') AppButton(key: const Key('sendWhatsApp'), label: 'WhatsApp'.tr, icon: Icons.chat_outlined, loading: _busy && ConnectorUiStore.current.whatsappMode == 'api', onPressed: _whatsApp),
         if (ch?.sms == true) ...[
           const SizedBox(height: Space.s2),
-          AppButton(key: const Key('sendSms'), label: 'Send by SMS', icon: Icons.sms_outlined, variant: AppButtonVariant.secondary, loading: _busy, onPressed: _busy ? null : () => _send('sms')),
+          AppButton(key: const Key('sendSms'), label: 'Send by SMS'.tr, icon: Icons.sms_outlined, variant: AppButtonVariant.secondary, loading: _busy, onPressed: _busy ? null : () => _send('sms')),
         ],
         if (ch?.email == true) ...[
           const SizedBox(height: Space.s3),
-          AppTextField(key: const Key('sendEmail'), label: 'Customer e-mail', controller: _email, keyboardType: TextInputType.emailAddress),
+          AppTextField(key: const Key('sendEmail'), label: 'Customer e-mail'.tr, controller: _email, keyboardType: TextInputType.emailAddress),
           const SizedBox(height: Space.s2),
-          AppButton(key: const Key('sendEmailButton'), label: 'Send by e-mail', icon: Icons.mail_outline_rounded, variant: AppButtonVariant.secondary, loading: _busy, onPressed: _busy ? null : () => _send('email')),
+          AppButton(key: const Key('sendEmailButton'), label: 'Send by e-mail'.tr, icon: Icons.mail_outline_rounded, variant: AppButtonVariant.secondary, loading: _busy, onPressed: _busy ? null : () => _send('email')),
         ],
         if (ch?.sms == true || ch?.email == true)
           CheckboxListTile(key: const Key('sendGiven'), contentPadding: EdgeInsets.zero, value: _given, onChanged: (v) => setState(() => _given = v ?? false), title: Text(ConnectorUiStore.current.consentText, style: t.body)),

@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/app/components/fiscal_status_card.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -19,7 +20,7 @@ class TaxInvoiceView extends StatelessWidget {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Tax invoice'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
+      appBar: AppBar(title: Text('Tax invoice'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -42,8 +43,8 @@ class TaxInvoiceView extends StatelessWidget {
                       children: [
                         if (inv?.sellerName != null) Text(inv!.sellerName!, key: const Key('invoiceSeller'), style: t.title.copyWith(color: p.textPrimary)),
                         if (inv?.sellerAddress != null) Text(inv!.sellerAddress!, style: t.caption.copyWith(color: p.textSecondary)),
-                        if (inv?.sellerNtn != null) Text('NTN ${inv!.sellerNtn}', key: const Key('invoiceNtn'), style: t.caption.copyWith(color: p.textSecondary)),
-                        if (inv?.sellerStrn != null) Text('STRN ${inv!.sellerStrn}', key: const Key('invoiceStrn'), style: t.caption.copyWith(color: p.textSecondary)),
+                        if (inv?.sellerNtn != null) Text('NTN @a0'.trParams({'a0': '${inv!.sellerNtn}'}), key: const Key('invoiceNtn'), style: t.caption.copyWith(color: p.textSecondary)),
+                        if (inv?.sellerStrn != null) Text('STRN @a0'.trParams({'a0': '${inv!.sellerStrn}'}), key: const Key('invoiceStrn'), style: t.caption.copyWith(color: p.textSecondary)),
                         const SizedBox(height: Space.s3),
                         Wrap(
                           alignment: WrapAlignment.spaceBetween,
@@ -52,11 +53,11 @@ class TaxInvoiceView extends StatelessWidget {
                           runSpacing: Space.s1,
                           children: [
                             StatusBadge(inv?.number ?? 'No invoice number', key: const Key('invoiceNumber'), tone: inv == null ? StatusTone.neutral : StatusTone.accent, icon: Icons.receipt_long_rounded),
-                            Text(DateFormat('d MMM yyyy, HH:mm').format((inv?.issuedAt ?? s.createdAt).toLocal()), style: t.caption.copyWith(color: p.textMuted)),
+                            Text(localDigits(DateFormat('d MMM yyyy, HH:mm').format((inv?.issuedAt ?? s.createdAt).toLocal())), style: t.caption.copyWith(color: p.textMuted)),
                           ],
                         ),
-                        if (inv == null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('This sale was made before tax invoices were numbered (receipt ${s.saleNumber}).', key: const Key('invoiceLegacy'), style: t.caption.copyWith(color: p.textMuted))),
-                        if (inv?.offlineRef != null) Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('Offline receipt ${inv!.offlineRef}', key: const Key('invoiceOfflineRef'), style: t.caption.copyWith(color: p.textMuted))),
+                        if (inv == null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('This sale was made before tax invoices were numbered (receipt @a0).'.trParams({'a0': s.saleNumber}), key: const Key('invoiceLegacy'), style: t.caption.copyWith(color: p.textMuted))),
+                        if (inv?.offlineRef != null) Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('Offline receipt @a0'.trParams({'a0': '${inv!.offlineRef}'}), key: const Key('invoiceOfflineRef'), style: t.caption.copyWith(color: p.textMuted))),
                       ],
                     ),
                   ),
@@ -84,7 +85,7 @@ class TaxInvoiceView extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(i.netMinor != null ? mm(i.netMinor) : m(i.lineTotal), style: t.amountMd.copyWith(color: p.textPrimary)),
-                                    if (i.taxMinor != null) Text('+ ${mm(i.taxMinor)} tax', style: t.caption.copyWith(color: p.textMuted)),
+                                    if (i.taxMinor != null) Text('+ @a0 tax'.trParams({'a0': mm(i.taxMinor)}), style: t.caption.copyWith(color: p.textMuted)),
                                   ],
                                 ),
                               ],
@@ -95,7 +96,7 @@ class TaxInvoiceView extends StatelessWidget {
                         if (s.discount > 0) ReceiptRow((s.loyalty?.redeemedPoints ?? 0) > 0 ? 'Points redeemed (${s.loyalty!.redeemedPoints})' : 'Discount', '-${m(s.discount)}', valueColor: p.successFg),
                         ReceiptRow('Sales tax', m(s.tax)),
                         const SizedBox(height: Space.s1),
-                        Row(children: [Expanded(child: Text('Total', style: t.subtitle.copyWith(color: p.textPrimary))), AmountText(m(s.total), key: const Key('invoiceTotal'), style: t.amountLg)]),
+                        Row(children: [Expanded(child: Text('Total'.tr, style: t.subtitle.copyWith(color: p.textPrimary))), AmountText(m(s.total), key: const Key('invoiceTotal'), style: t.amountLg)]),
                         const Divider(),
                         for (final pay in s.paymentLines) ReceiptRow(_label(pay.method), m(pay.amount)),
                       ],
@@ -104,7 +105,7 @@ class TaxInvoiceView extends StatelessWidget {
                   FiscalStatusCard(fiscal: c.invoiceFiscal), // G6.1: the server's fiscal block (hidden when the store does not fiscalise)
                   if (c.creditNotes.isNotEmpty) ...[
                     const SizedBox(height: Space.s4),
-                    Text('Credit notes', style: t.title.copyWith(color: p.textPrimary)),
+                    Text('Credit notes'.tr, style: t.title.copyWith(color: p.textPrimary)),
                     const SizedBox(height: Space.s2),
                     for (final n in c.creditNotes) _NoteRow(c: c, n: n),
                   ],
@@ -115,13 +116,13 @@ class TaxInvoiceView extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: Space.s3),
                     child: SizedBox(width: double.infinity, child: AppButton(key: const Key('invoicePrint'), label: c.isPrinted('invoice', c.sale.value?.id ?? '') ? 'Reprint' : 'Print original', icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : c.printInvoice)),
                   ),
-                  AppButton(key: const Key('invoiceViewPdf'), label: 'View PDF', icon: Icons.picture_as_pdf_outlined, variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : c.viewInvoicePdf),
+                  AppButton(key: const Key('invoiceViewPdf'), label: 'View PDF'.tr, icon: Icons.picture_as_pdf_outlined, variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : c.viewInvoicePdf),
                   const SizedBox(height: Space.s3),
                   Row(
                     children: [
-                      Expanded(child: AppButton(key: const Key('invoicePdf'), label: 'Share PDF', icon: Icons.ios_share_rounded, loading: c.busy.value, onPressed: c.busy.value ? null : c.shareInvoicePdf)),
+                      Expanded(child: AppButton(key: const Key('invoicePdf'), label: 'Share PDF'.tr, icon: Icons.ios_share_rounded, loading: c.busy.value, onPressed: c.busy.value ? null : c.shareInvoicePdf)),
                       const SizedBox(width: Space.s3),
-                      Expanded(child: AppButton(key: const Key('invoiceLink'), label: 'Share link', icon: Icons.link_rounded, variant: AppButtonVariant.secondary, onPressed: c.busy.value || s.invoice == null ? null : c.shareLink)),
+                      Expanded(child: AppButton(key: const Key('invoiceLink'), label: 'Share link'.tr, icon: Icons.link_rounded, variant: AppButtonVariant.secondary, onPressed: c.busy.value || s.invoice == null ? null : c.shareLink)),
                     ],
                   ),
                 ],
@@ -161,7 +162,7 @@ class _NoteRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(n.number, style: context.type.subtitle.copyWith(color: p.textPrimary)),
-                    Text('${n.kind == 'void' ? 'Void' : (n.scope == 'full' ? 'Full return' : 'Partial return')}${n.createdAt != null ? ' · ${DateFormat('d MMM').format(n.createdAt!.toLocal())}' : ''}', style: context.type.caption.copyWith(color: p.textMuted)),
+                    Text('${n.kind == 'void' ? 'Void' : (n.scope == 'full' ? 'Full return' : 'Partial return')}${n.createdAt != null ? ' · ${localDigits(DateFormat('d MMM').format(n.createdAt!.toLocal()))}' : ''}', style: context.type.caption.copyWith(color: p.textMuted)),
                   ],
                 ),
               ),

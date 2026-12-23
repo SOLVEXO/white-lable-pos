@@ -17,7 +17,7 @@ class InvOverviewView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Inventory',
+      title: 'Inventory'.tr,
       body: Obx(() {
         final o = c.overview.value;
         if (c.loading.value && o == null) return const Center(child: CircularProgressIndicator(key: Key('invLoading')));
@@ -49,17 +49,17 @@ class InvOverviewView extends StatelessWidget {
                       Icon(Icons.fact_check_outlined, color: p.accentFg),
                       const SizedBox(width: Space.s2),
                       Expanded(
-                        child: Text('A stock count is open', style: t.subtitle.copyWith(color: p.textPrimary)),
+                        child: Text('A stock count is open'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
                       ),
                     ],
                   ),
                   if (o.openCountStartedAt != null)
                     Padding(
                       padding: const EdgeInsets.only(top: Space.s1),
-                      child: Text('Started ${invDateTime(o.openCountStartedAt)}', style: t.bodySmall.copyWith(color: p.textSecondary)),
+                      child: Text('Started @a0'.trParams({'a0': invDateTime(o.openCountStartedAt)}), style: t.bodySmall.copyWith(color: p.textSecondary)),
                     ),
                   const SizedBox(height: Space.s3),
-                  AppButton(key: const Key('invContinueCount'), label: 'Continue count', icon: Icons.play_arrow_rounded, onPressed: () => Get.toNamed(Routes.posStockCount)),
+                  AppButton(key: const Key('invContinueCount'), label: 'Continue count'.tr, icon: Icons.play_arrow_rounded, onPressed: () => Get.toNamed(Routes.posStockCount)),
                 ],
               ),
             ),
@@ -99,28 +99,28 @@ class InvOverviewView extends StatelessWidget {
             ),
           ),
         const SizedBox(height: Space.s5),
-        HubRow(key: const Key('invRowStock'), icon: Icons.list_alt_rounded, title: 'Stock list', subtitle: 'Search every item and open its detail', onTap: () => Get.toNamed(Routes.posStockList)),
+        HubRow(key: const Key('invRowStock'), icon: Icons.list_alt_rounded, title: 'Stock list'.tr, subtitle: 'Search every item and open its detail'.tr, onTap: () => Get.toNamed(Routes.posStockList)),
         const SizedBox(height: Space.s2),
         HubRow(
           key: const Key('invRowLow'),
           icon: Icons.trending_down_rounded,
-          title: 'Low stock',
-          subtitle: 'Items at or below their reorder point',
+          title: 'Low stock'.tr,
+          subtitle: 'Items at or below their reorder point'.tr,
           badge: o.lowStockCount,
           onTap: () => Get.toNamed(Routes.posStockList, arguments: const {'lowOnly': true}),
         ),
         // G4.6: lots close to (or past) their expiry, with write-off; stock moving between locations
         const SizedBox(height: Space.s2),
-        HubRow(key: const Key('invRowExpiry'), icon: Icons.event_busy_outlined, title: 'Expiring lots', subtitle: 'Expired, within 7 days, within 30 days', onTap: () => Get.toNamed(Routes.posExpiry)),
+        HubRow(key: const Key('invRowExpiry'), icon: Icons.event_busy_outlined, title: 'Expiring lots'.tr, subtitle: 'Expired, within 7 days, within 30 days'.tr, onTap: () => Get.toNamed(Routes.posExpiry)),
         const SizedBox(height: Space.s2),
-        HubRow(key: const Key('invRowTransfers'), icon: Icons.local_shipping_outlined, title: 'Transfers', subtitle: 'Send stock between locations and receive it', onTap: () => Get.toNamed(Routes.posTransfers)),
+        HubRow(key: const Key('invRowTransfers'), icon: Icons.local_shipping_outlined, title: 'Transfers'.tr, subtitle: 'Send stock between locations and receive it'.tr, onTap: () => Get.toNamed(Routes.posTransfers)),
         if (o.canManage) ...[
           const SizedBox(height: Space.s2),
           HubRow(
             key: const Key('invRowMovements'),
             icon: Icons.swap_vert_rounded,
-            title: 'Movement history',
-            subtitle: 'Sales, returns, adjustments and counts',
+            title: 'Movement history'.tr,
+            subtitle: 'Sales, returns, adjustments and counts'.tr,
             onTap: () => Get.toNamed(Routes.posStockMovements),
           ),
         ],
@@ -139,8 +139,8 @@ class InvOverviewView extends StatelessWidget {
           HubRow(
             key: const Key('invRowLimits'),
             icon: Icons.rule_rounded,
-            title: 'Approval limits',
-            subtitle: 'What a cashier may change without a manager',
+            title: 'Approval limits'.tr,
+            subtitle: 'What a cashier may change without a manager'.tr,
             onTap: () => Get.toNamed(Routes.posStockLimits),
           ),
         ],

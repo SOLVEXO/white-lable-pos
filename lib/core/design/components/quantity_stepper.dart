@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
@@ -28,7 +29,7 @@ class QuantityStepper extends StatelessWidget {
     final canInc = max == null || value < max!;
     final visual = compact ? 32.0 : 40.0;
     return Semantics(
-      label: 'Quantity',
+      label: 'Quantity'.tr,
       value: '$value',
       increasedValue: canInc ? '${value + 1}' : null,
       decreasedValue: canDec ? '${value - 1}' : null,

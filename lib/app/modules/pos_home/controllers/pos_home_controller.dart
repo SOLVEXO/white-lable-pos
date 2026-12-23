@@ -729,7 +729,7 @@ class PosHomeController extends GetxController {
       }
       if (r.kind == QrResultKind.detached) return false; // the till was locked mid-payment: it resumes after unlock
       if (r.kind == QrResultKind.unavailable) CustomAppSnackbar.warning(r.message ?? 'Raast QR is not available.');
-      if (r.kind == QrResultKind.expired || r.kind == QrResultKind.failed) CustomAppSnackbar.warning('No payment was taken. Choose a method to continue.');
+      if (r.kind == QrResultKind.expired || r.kind == QrResultKind.failed) CustomAppSnackbar.warning('No payment was taken. Choose a method to continue.'.tr);
       return false;
     }
     return true;
@@ -765,11 +765,11 @@ class PosHomeController extends GetxController {
     if (!r.isConfirmed || r.intent == null) return;
     if (sameCheckout && _qrLines(total).any((l) => l.index == pq.qrIndex && l.amountMinor == pq.amountMinor)) {
       _qrConfirmed[pq.qrIndex] = (intentId: r.intent!.id, amountMinor: pq.amountMinor);
-      CustomAppSnackbar.success('Payment received — completing the sale.');
+      CustomAppSnackbar.success('Payment received — completing the sale.'.tr);
       await completeSale();
     } else {
       await _pendingQr.clear();
-      CustomAppSnackbar.warning('A Raast payment was received for a sale that is no longer open. A manager can match it in Needs attention.');
+      CustomAppSnackbar.warning('A Raast payment was received for a sale that is no longer open. A manager can match it in Needs attention.'.tr);
     }
   }
 
@@ -1258,7 +1258,7 @@ class PosHomeController extends GetxController {
     // cashier go on — unless the store switched "Block sales when stock is 0" on. (Choosing the options of an item already accepted skips this.)
     if (modifiers == null && !variant.isAvailable && !cartItems.any((c) => c.product.productId == product.productId && c.variant?.variantId == variant!.variantId)) {
       if (settings.value?.blockSalesAtZeroStock == true) {
-        CustomAppSnackbar.warning('${product.name} shows 0 in stock and this store does not allow selling it.');
+        CustomAppSnackbar.warning('@a0 shows 0 in stock and this store does not allow selling it.'.trParams({'a0': product.name}));
         return;
       }
       final v = variant;
@@ -1275,7 +1275,7 @@ class PosHomeController extends GetxController {
   Future<bool> Function(PosProductModel product, PosProductVariant variant) confirmSellAnyway = (product, variant) async {
     final ctx = Get.context;
     if (ctx == null) return true;
-    return AppDialog.confirm(ctx, title: 'Stock shows 0 here, sell anyway?', message: '${product.name} shows ${variant.stock < 0 ? variant.stock : 0} in stock on this till. The count may be behind (a delivery, a return). The sale is recorded either way and a manager sees any real oversell.', confirmLabel: 'Sell anyway', cancelLabel: 'Cancel');
+    return AppDialog.confirm(ctx, title: 'Stock shows 0 here, sell anyway?'.tr, message: '${product.name} shows ${variant.stock < 0 ? variant.stock : 0} in stock on this till. The count may be behind (a delivery, a return). The sale is recorded either way and a manager sees any real oversell.', confirmLabel: 'Sell anyway', cancelLabel: 'Cancel');
   };
 
   /// The last "sell anyway?" question (tests await it).
@@ -1511,7 +1511,7 @@ class PosHomeController extends GetxController {
     customerController.text = c.name;
     saleCustomer.attach(c, cur);
     unawaited(resolveCustomerBook(c.id, hintBookId: c.priceBookId));
-    if (c.existing) CustomAppSnackbar.warning('${c.name} already has that phone number, so that customer was used.');
+    if (c.existing) CustomAppSnackbar.warning('@a0 already has that phone number, so that customer was used.'.trParams({'a0': c.name}));
   }
 
   /// Call from the customer field's onChanged — a manual edit means the
@@ -1638,7 +1638,7 @@ class PosHomeController extends GetxController {
     unawaited(_afterLocalSale(soldProductIds));
     _afterSalePrint(receipt, hadCash: paidCash);
     lastChargeMs = watch.elapsedMilliseconds;
-    CustomAppSnackbar.success('Sale completed!');
+    CustomAppSnackbar.success('Sale completed!'.tr);
   }
 
   /// L2.2 home-cart EXCHANGE mode: the items rung up here are the NEW items of an exchange. Opens the exchange screen (offline-capable, from the
@@ -1646,7 +1646,7 @@ class PosHomeController extends GetxController {
   Future<void> startExchangeFromCart() async {
     if (cartItems.isEmpty) return;
     if (cartItems.any((c) => c.isCustom)) {
-      CustomAppSnackbar.warning('Custom items cannot be part of an exchange. Remove them first.');
+      CustomAppSnackbar.warning('Custom items cannot be part of an exchange. Remove them first.'.tr);
       return;
     }
     final seed = ExchangeSeed([for (final c in cartItems) if (c.variant != null) (product: c.product, variant: c.variant!, qty: c.quantity.value)], onSaved: clearSale);
@@ -1779,15 +1779,15 @@ class PosHomeController extends GetxController {
     if (!hasItems) return;
     if (!_hasValidSession()) return;
     if (isCashUnderTendered) {
-      CustomAppSnackbar.warning('Amount tendered is less than the total due.');
+      CustomAppSnackbar.warning('Amount tendered is less than the total due.'.tr);
       return;
     }
     if (isDiscountBlocked) {
-      CustomAppSnackbar.warning('Only managers can apply a discount.');
+      CustomAppSnackbar.warning('Only managers can apply a discount.'.tr);
       return;
     }
     if (isDiscountInvalid) {
-      CustomAppSnackbar.warning('The discount cannot be more than the subtotal.');
+      CustomAppSnackbar.warning('The discount cannot be more than the subtotal.'.tr);
       return;
     }
     final customerIssue = customerSaleIssue;
@@ -1796,7 +1796,7 @@ class PosHomeController extends GetxController {
       return;
     }
     if (appliedCoupon.value != null && _rawDiscountInput > 0) {
-      CustomAppSnackbar.warning('A coupon and a manual discount cannot be combined — remove one of them.');
+      CustomAppSnackbar.warning('A coupon and a manual discount cannot be combined — remove one of them.'.tr);
       return;
     }
     if (promoNeedsManager && !_promoApproved) {
@@ -1859,7 +1859,7 @@ class PosHomeController extends GetxController {
           }
           chargeTotal = q.quote!.total;
           if (!PosPaymentCheck.evaluate(chargeTotal, paymentEntries, exponent: Money.exponent).covered) {
-            CustomAppSnackbar.warning('The total changed — please re-enter the payment.');
+            CustomAppSnackbar.warning('The total changed — please re-enter the payment.'.tr);
             _pendingKey = null;
             _pendingAt = null;
             return;
@@ -1914,7 +1914,7 @@ class PosHomeController extends GetxController {
       if (!result.success) {
         CustomAppSnackbar.error(_saleError(result.message));
         if (_qrConfirmed.isNotEmpty) {
-          CustomAppSnackbar.warning('The customer has paid by Raast but the sale could not be saved. Try Charge again — the same payment is used. If it keeps failing, ask a manager to check Needs attention.');
+          CustomAppSnackbar.warning('The customer has paid by Raast but the sale could not be saved. Try Charge again — the same payment is used. If it keeps failing, ask a manager to check Needs attention.'.tr);
         }
         // A definite answer ends this checkout attempt; no answer at all (message null) keeps the key so the
         // retry is the SAME sale.
@@ -1937,7 +1937,7 @@ class PosHomeController extends GetxController {
       final receipt = soldSale == null ? null : ReceiptData.fromSale(soldSale, settings.value, isCopy: false, asciiSafeMoney: true);
       lastReceipt.value = receipt;
       lastOutcome.value = SaleOutcome.completed;
-      CustomAppSnackbar.success('Sale completed!');
+      CustomAppSnackbar.success('Sale completed!'.tr);
       if (receipt != null) {
         // G6.1: an authority logo in the fiscal block is fetched for the thermal print (at most 2 s; printed without it otherwise)
         final fl = receipt.fiscalLogoUrl;
@@ -2006,7 +2006,7 @@ class PosHomeController extends GetxController {
   void _afterSalePrint(ReceiptData? receipt, {required bool hadCash}) {
     if (!Get.isRegistered<ThermalPrinterService>()) return;
     final printer = Get.find<ThermalPrinterService>();
-    printer.onBackgroundFailure ??= (m) => CustomAppSnackbar.warning('$m (Reprint or share it from Orders.)');
+    printer.onBackgroundFailure ??= (m) => CustomAppSnackbar.warning('@a0 (Reprint or share it from Orders.)'.trParams({'a0': m}));
     printer.afterSale(receipt: receipt, hadCash: hadCash);
   }
 
@@ -2040,11 +2040,11 @@ class PosHomeController extends GetxController {
   Future<bool> _confirmNewTotal(double newTotal) async {
     final ok = await Get.dialog<bool>(
       AlertDialog(
-        title: const Text('Total updated'),
-        content: Text('Prices or tax were updated since this device last loaded them.\n\nThe total is now ${Money.format(newTotal)}. Charge this amount?'),
+        title: Text('Total updated'.tr),
+        content: Text('Prices or tax were updated since this device last loaded them.\n\nThe total is now @a0. Charge this amount?'.trParams({'a0': Money.format(newTotal)})),
         actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Get.back(result: true), child: Text('Charge ${Money.format(newTotal)}')),
+          TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)),
+          TextButton(onPressed: () => Get.back(result: true), child: Text('Charge @a0'.trParams({'a0': Money.format(newTotal)}))),
         ],
       ),
       barrierDismissible: false,
@@ -2270,7 +2270,7 @@ class PosHomeController extends GetxController {
     if (!hasItems) return;
     if (!_hasValidSession()) return;
     if (isDiscountBlocked) {
-      CustomAppSnackbar.warning('Only managers can apply a discount.');
+      CustomAppSnackbar.warning('Only managers can apply a discount.'.tr);
       return;
     }
     isChargingOrHolding.value = true;
@@ -2289,7 +2289,7 @@ class PosHomeController extends GetxController {
       if (result.queued) {
         clearSale();
         Get.back();
-        CustomAppSnackbar.warning('Held sale saved on this device and will sync automatically.');
+        CustomAppSnackbar.warning('Held sale saved on this device and will sync automatically.'.tr);
         return;
       }
       if (!result.success) {
@@ -2298,7 +2298,7 @@ class PosHomeController extends GetxController {
       }
       clearSale();
       Get.back();
-      CustomAppSnackbar.success('Sale held.');
+      CustomAppSnackbar.success('Sale held.'.tr);
     } finally {
       isChargingOrHolding.value = false;
     }
@@ -2338,7 +2338,7 @@ class PosHomeController extends GetxController {
         barcode: barcode.trim(),
       );
       if (product == null) {
-        CustomAppSnackbar.error('No product found for that barcode.');
+        CustomAppSnackbar.error('No product found for that barcode.'.tr);
         return;
       }
       addToCart(product, product.defaultVariant);
@@ -2444,7 +2444,7 @@ class PosHomeController extends GetxController {
   bool _hasValidSession() {
     if (sessionId.value.isEmpty) {
       CustomAppSnackbar.error(
-        'No active session. Please open a register first.',
+        'No active session. Please open a register first.'.tr,
       );
       return false;
     }

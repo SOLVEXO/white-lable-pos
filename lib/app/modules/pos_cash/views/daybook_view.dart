@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/app/modules/pos_cash/views/expense_detail_view.dart' show ReceiptViewer;
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
@@ -59,7 +60,7 @@ class DaybookLineTile extends StatelessWidget {
                 ),
                 if (line.at != null || line.employeeName != null)
                   Text(
-                    [if (line.at != null) DateFormat('HH:mm').format(line.at!.toLocal()), if (line.employeeName != null) line.employeeName!].join(' · '),
+                    [if (line.at != null) localDigits(DateFormat('HH:mm').format(line.at!.toLocal())), if (line.employeeName != null) line.employeeName!].join(' · '),
                     style: t.caption.copyWith(color: p.textMuted),
                   ),
               ],
@@ -79,7 +80,7 @@ class DaybookLineTile extends StatelessWidget {
                 ),
               if (bal != null)
                 Text(
-                  'Balance $bal',
+                  'Balance @a0'.trParams({'a0': bal}),
                   key: Key('daybookBalance_${keyId ?? line.label}_${line.runningMinor}'),
                   style: t.caption.copyWith(color: p.textSecondary),
                 ),
@@ -88,7 +89,7 @@ class DaybookLineTile extends StatelessWidget {
           if (tappable) Icon(Icons.chevron_right_rounded, color: p.textMuted),
           // G5.1: the slip photo of a cash in / out
           if (line.hasReceipt && line.requestId != null)
-            IconButton(key: Key('daybookPhoto_${line.requestId}'), tooltip: 'Slip photo', icon: Icon(Icons.photo_outlined, color: p.accentFg), onPressed: () => _openPhoto(context, line.requestId!)),
+            IconButton(key: Key('daybookPhoto_${line.requestId}'), tooltip: 'Slip photo'.tr, icon: Icon(Icons.photo_outlined, color: p.accentFg), onPressed: () => _openPhoto(context, line.requestId!)),
         ],
       ),
     );
@@ -104,7 +105,7 @@ class DaybookLineTile extends StatelessWidget {
 
 Future<void> _openPhoto(BuildContext context, String requestId) async {
   if (!cashOnline()) {
-    CustomAppSnackbar.warning('Needs internet.');
+    CustomAppSnackbar.warning('Needs internet.'.tr);
     return;
   }
   final repo = PosRepository();
@@ -113,7 +114,7 @@ Future<void> _openPhoto(BuildContext context, String requestId) async {
     CustomAppSnackbar.error(cashErrorMessage(repo.lastErrorCode, fallback: 'Could not open the photo. Try again.'));
     return;
   }
-  await AppBottomSheet.showGet<void>(ReceiptViewer(key: ValueKey(link.url), link: link), title: 'Slip photo');
+  await AppBottomSheet.showGet<void>(ReceiptViewer(key: ValueKey(link.url), link: link), title: 'Slip photo'.tr);
 }
 
 /// One shift: header (register, employee, status), every line with its running balance, the summary and, when the server says the lines and the shift's own
@@ -151,7 +152,7 @@ class DaybookShiftSection extends StatelessWidget {
     }
 
     final when =
-        '${shift.openedAt == null ? '' : DateFormat('HH:mm').format(shift.openedAt!.toLocal())} - ${shift.closed && shift.closedAt != null ? DateFormat('HH:mm').format(shift.closedAt!.toLocal()) : 'open'}';
+        '${shift.openedAt == null ? '' : localDigits(DateFormat('HH:mm').format(shift.openedAt!.toLocal()))} - ${shift.closed && shift.closedAt != null ? localDigits(DateFormat('HH:mm').format(shift.closedAt!.toLocal())) : 'open'}';
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s4),
       child: AppCard(
@@ -225,15 +226,15 @@ class DaybookView extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Daybook',
+      title: 'Daybook'.tr,
       maxWidth: 760,
       body: Obx(() {
-        final dayText = DateFormat('EEE d MMM yyyy').format(c.day.value);
+        final dayText = localDigits(DateFormat('EEE d MMM yyyy').format(c.day.value));
         final header = Padding(
           padding: const EdgeInsets.fromLTRB(Space.s2, 0, Space.s2, Space.s1),
           child: Row(
             children: [
-              IconButton(key: const Key('daybookPrev'), tooltip: 'Previous day', icon: const Icon(Icons.chevron_left_rounded), onPressed: c.previousDay),
+              IconButton(key: const Key('daybookPrev'), tooltip: 'Previous day'.tr, icon: const Icon(Icons.chevron_left_rounded), onPressed: c.previousDay),
               Expanded(
                 child: TextButton(
                   key: const Key('daybookDay'),
@@ -241,7 +242,7 @@ class DaybookView extends StatelessWidget {
                   child: Text(c.isToday ? 'Today · $dayText' : dayText, style: t.subtitle.copyWith(color: p.textPrimary)),
                 ),
               ),
-              IconButton(key: const Key('daybookNext'), tooltip: 'Next day', icon: const Icon(Icons.chevron_right_rounded), onPressed: c.isToday ? null : c.nextDay),
+              IconButton(key: const Key('daybookNext'), tooltip: 'Next day'.tr, icon: const Icon(Icons.chevron_right_rounded), onPressed: c.isToday ? null : c.nextDay),
             ],
           ),
         );
@@ -265,7 +266,7 @@ class DaybookView extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: Space.s3),
                     child: Text(
-                      'Showing your own shifts only.',
+                      'Showing your own shifts only.'.tr,
                       key: const Key('daybookOwnOnly'),
                       style: t.caption.copyWith(color: p.textSecondary),
                     ),
@@ -290,7 +291,7 @@ class DaybookView extends StatelessWidget {
                     ),
                   ),
                 if (d.shifts.isEmpty)
-                  const EmptyState(icon: Icons.menu_book_outlined, title: 'No shifts', message: 'No shift was opened on this day.')
+                  EmptyState(icon: Icons.menu_book_outlined, title: 'No shifts'.tr, message: 'No shift was opened on this day.'.tr)
                 else ...[
                   for (final s in d.shifts) DaybookShiftSection(shift: s, cur: d.cur),
                   _totals(context, d),
@@ -298,11 +299,11 @@ class DaybookView extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: AppButton(key: const Key('daybookPrint'), label: 'Print', icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : c.printIt),
+                        child: AppButton(key: const Key('daybookPrint'), label: 'Print'.tr, icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : c.printIt),
                       ),
                       const SizedBox(width: Space.s2),
                       Expanded(
-                        child: AppButton(key: const Key('daybookShare'), label: 'Share PDF', icon: Icons.ios_share_rounded, onPressed: c.busy.value ? null : c.sharePdf),
+                        child: AppButton(key: const Key('daybookShare'), label: 'Share PDF'.tr, icon: Icons.ios_share_rounded, onPressed: c.busy.value ? null : c.sharePdf),
                       ),
                     ],
                   ),
@@ -363,7 +364,7 @@ class DaybookView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Totals', style: t.subtitle.copyWith(color: p.textPrimary)),
+          Text('Totals'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
           row('Cash sales', tot.cashSalesMinor),
           row('Refunds / voids', -tot.cashRefundsMinor),
           row('Cash in', tot.cashInMinor),

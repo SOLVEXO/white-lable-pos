@@ -21,7 +21,7 @@ class ExpenseFormSheet extends StatefulWidget {
   final void Function(ValueChanged<File> onPicked)? pickPhoto;
 
   static Future<CashOutcome?> open({ExpenseFormController? controller}) =>
-      AppBottomSheet.showGet<CashOutcome>(ExpenseFormSheet(controller: controller ?? ExpenseFormController()), title: 'Add expense');
+      AppBottomSheet.showGet<CashOutcome>(ExpenseFormSheet(controller: controller ?? ExpenseFormController()), title: 'Add expense'.tr);
 
   @override
   State<ExpenseFormSheet> createState() => _ExpenseFormSheetState();
@@ -56,7 +56,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
     if (pick != null) {
       pick(c.setPhoto);
     } else {
-      AppImagePicker.show(onPicked: c.setPhoto, title: 'Receipt photo', canRemove: c.photo.value != null, onRemove: () => c.setPhoto(null));
+      AppImagePicker.show(onPicked: c.setPhoto, title: 'Receipt photo'.tr, canRemove: c.photo.value != null, onRemove: () => c.setPhoto(null));
     }
   }
 
@@ -68,7 +68,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Category', style: t.caption.copyWith(color: p.textSecondary)),
+        Text('Category'.tr, style: t.caption.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s1),
         Obx(
           () => Wrap(
@@ -93,9 +93,9 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
           ),
         ),
         const SizedBox(height: Space.s3),
-        AppTextField(key: const Key('exPayee'), label: 'Paid to (optional)', controller: _payee, onChanged: (s) => c.payee.value = s),
+        AppTextField(key: const Key('exPayee'), label: 'Paid to (optional)'.tr, controller: _payee, onChanged: (s) => c.payee.value = s),
         const SizedBox(height: Space.s3),
-        Text('Paid by', style: t.caption.copyWith(color: p.textSecondary)),
+        Text('Paid by'.tr, style: t.caption.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s1),
         Obx(
           () => Wrap(
@@ -117,7 +117,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
               : Padding(
                   padding: const EdgeInsets.only(top: Space.s2),
                   child: Text(
-                    'Open a shift to pay from the drawer.',
+                    'Open a shift to pay from the drawer.'.tr,
                     key: const Key('exNoShift'),
                     style: t.caption.copyWith(color: p.warningFg),
                   ),
@@ -157,7 +157,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
                   onPressed: _choosePhoto,
                 ),
               ),
-              if (f != null) IconButton(key: const Key('exPhotoRemove'), tooltip: 'Remove photo', icon: const Icon(Icons.close_rounded), onPressed: () => c.setPhoto(null)),
+              if (f != null) IconButton(key: const Key('exPhotoRemove'), tooltip: 'Remove photo'.tr, icon: const Icon(Icons.close_rounded), onPressed: () => c.setPhoto(null)),
             ],
           );
         }),
@@ -168,7 +168,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
               : Padding(
                   padding: const EdgeInsets.only(top: Space.s3),
                   child: Text(
-                    'Offline. An expense paid from the drawer is saved on this device and sent when the till is online. Bank and other need internet.',
+                    'Offline. An expense paid from the drawer is saved on this device and sent when the till is online. Bank and other need internet.'.tr,
                     key: const Key('exOffline'),
                     style: t.caption.copyWith(color: p.textSecondary),
                   ),

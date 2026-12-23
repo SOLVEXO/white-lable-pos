@@ -29,8 +29,8 @@ class _ModifierGroupsViewState extends State<ModifierGroupsView> with CatOwnedCo
 
   @override
   Widget build(BuildContext context) => InvScaffold(
-    title: 'Modifier groups',
-    actions: [Obx(() => c.hasData ? TextButton(key: const Key('modNew'), onPressed: () => _edit(null), child: const Text('New group')) : const SizedBox.shrink())],
+    title: 'Modifier groups'.tr,
+    actions: [Obx(() => c.hasData ? TextButton(key: const Key('modNew'), onPressed: () => _edit(null), child: Text('New group'.tr)) : const SizedBox.shrink())],
     body: CatStateBody(
       c: c,
       subject: 'Modifier groups',
@@ -40,7 +40,7 @@ class _ModifierGroupsViewState extends State<ModifierGroupsView> with CatOwnedCo
         final t = context.type;
         return [
           const CatHint('Options sold with a product (Size, Extras). The server prices them at the sale; a price change can be negative.'),
-          if (d.groups.isEmpty) const CatEmpty(icon: Icons.tune_rounded, title: 'No modifier groups yet', message: 'Add one with "New group".'),
+          if (d.groups.isEmpty) CatEmpty(icon: Icons.tune_rounded, title: 'No modifier groups yet'.tr, message: 'Add one with "New group".'.tr),
           for (final g in d.groups)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s2),
@@ -126,8 +126,8 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
 
   Future<void> _attach() async {
     final picked = await CatSearchSheet.open<PosProductModel>(
-      title: 'Attach to a product',
-      hint: 'Search products',
+      title: 'Attach to a product'.tr,
+      hint: 'Search products'.tr,
       search: c.searchProducts,
       tile: (context, p, pick) =>
           ListTile(key: Key('pickProduct_${p.productId}'), title: Text(p.name), subtitle: Text('${p.variants.length} variant${p.variants.length == 1 ? '' : 's'}'), onTap: pick),
@@ -172,7 +172,7 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
     final t = context.type;
     return InvScaffold(
       title: g == null ? 'New modifier group' : 'Edit modifier group',
-      actions: [Obx(() => TextButton(key: const Key('modSave'), onPressed: c.busy.value ? null : _save, child: const Text('Save')))],
+      actions: [Obx(() => TextButton(key: const Key('modSave'), onPressed: c.busy.value ? null : _save, child: Text('Save'.tr)))],
       body: ListView(
         key: const Key('modEditor'),
         padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),
@@ -181,7 +181,7 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
           TextField(
             key: const Key('modName'),
             controller: _name,
-            decoration: catField('Group name', hint: 'e.g. Size'),
+            decoration: catField('Group name', hint: 'e.g. Size'.tr),
           ),
           const SizedBox(height: Space.s3),
           Row(
@@ -204,8 +204,8 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
           SwitchListTile.adaptive(
             key: const Key('modActive'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Group is on'),
-            subtitle: const Text('Off hides it at the till'),
+            title: Text('Group is on'.tr),
+            subtitle: Text('Off hides it at the till'.tr),
             value: _active,
             onChanged: (v) => setState(() => _active = v),
           ),
@@ -227,7 +227,7 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
                           child: TextField(
                             key: Key('modOptName_$i'),
                             controller: _options[i].name,
-                            decoration: catField('Option', hint: 'e.g. Large'),
+                            decoration: catField('Option', hint: 'e.g. Large'.tr),
                           ),
                         ),
                         const SizedBox(width: Space.s2),
@@ -237,7 +237,7 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
                             key: Key('modOptPrice_$i'),
                             controller: _options[i].price,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                            decoration: catField('Price change', hint: '0, 1.50 or -0.50', error: _priceErrors[i]),
+                            decoration: catField('Price change', hint: '0, 1.50 or -0.50'.tr, error: _priceErrors[i]),
                           ),
                         ),
                       ],
@@ -249,7 +249,7 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
                             key: Key('modOptActive_$i'),
                             contentPadding: EdgeInsets.zero,
                             dense: true,
-                            title: Text('On', style: t.body.copyWith(color: p.textPrimary)),
+                            title: Text('On'.tr, style: t.body.copyWith(color: p.textPrimary)),
                             value: _options[i].active,
                             onChanged: (v) => setState(() => _options[i].active = v),
                           ),
@@ -258,7 +258,7 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
                         if (_options[i].id.isEmpty && _options.length > 1)
                           IconButton(
                             key: Key('modOptRemove_$i'),
-                            tooltip: 'Remove',
+                            tooltip: 'Remove'.tr,
                             icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () {
                               final gone = _options[i];
@@ -272,7 +272,7 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
                 ),
               ),
             ),
-          AppButton(key: const Key('modAddOption'), label: 'Add option', icon: Icons.add_rounded, variant: AppButtonVariant.secondary, onPressed: () => setState(() => _options.add(_OptionDraft()))),
+          AppButton(key: const Key('modAddOption'), label: 'Add option'.tr, icon: Icons.add_rounded, variant: AppButtonVariant.secondary, onPressed: () => setState(() => _options.add(_OptionDraft()))),
           const InvSectionTitle('Sold with'),
           if (_products.isEmpty) const CatHint('Not on any product yet.'),
           Obx(
@@ -286,9 +286,9 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
                   ),
           ),
           const SizedBox(height: Space.s2),
-          AppButton(key: const Key('modAttach'), label: 'Attach to a product', icon: Icons.link_rounded, variant: AppButtonVariant.secondary, onPressed: _attach),
+          AppButton(key: const Key('modAttach'), label: 'Attach to a product'.tr, icon: Icons.link_rounded, variant: AppButtonVariant.secondary, onPressed: _attach),
           const SizedBox(height: Space.s5),
-          Obx(() => AppButton(key: const Key('modSaveBottom'), label: 'Save group', loading: c.busy.value, onPressed: c.busy.value ? null : _save)),
+          Obx(() => AppButton(key: const Key('modSaveBottom'), label: 'Save group'.tr, loading: c.busy.value, onPressed: c.busy.value ? null : _save)),
         ],
       ),
     );

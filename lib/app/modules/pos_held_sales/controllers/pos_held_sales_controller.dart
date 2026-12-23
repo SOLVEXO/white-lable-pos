@@ -45,7 +45,7 @@ class PosHeldSalesController extends GetxController {
       );
       heldSales.assignAll(results);
     } catch (e) {
-      CustomAppSnackbar.error('Failed to load held sales.');
+      CustomAppSnackbar.error('Failed to load held sales.'.tr);
     } finally {
       isLoading.value = false;
     }
@@ -92,12 +92,12 @@ class PosHeldSalesController extends GetxController {
       final ok = await _posRepo.discardSale(sale.id, reasonCode: why.code, reason: why.note);
       if (ok) {
         heldSales.remove(sale);
-        CustomAppSnackbar.success('Sale discarded.');
+        CustomAppSnackbar.success('Sale discarded.'.tr);
       } else {
-        CustomAppSnackbar.error('Could not discard sale.');
+        CustomAppSnackbar.error('Could not discard sale.'.tr);
       }
     } catch (e) {
-      CustomAppSnackbar.error('Could not discard sale.');
+      CustomAppSnackbar.error('Could not discard sale.'.tr);
     } finally {
       processingId.value = '';
     }

@@ -267,7 +267,7 @@ class PosRepository {
       return (success: false, connectivityError: _isConnectivityError(e), retryable: !_isFinalFailure(e), code: lastErrorCode, message: _dioMessage(e), data: null);
     } catch (e) {
       debugPrint('❌ $tag: $e');
-      return (success: false, connectivityError: true, retryable: true, code: null, message: 'Could not reach the server.', data: null);
+      return (success: false, connectivityError: true, retryable: true, code: null, message: 'Could not reach the server.'.tr, data: null);
     }
   }
 
@@ -1300,7 +1300,7 @@ class PosRepository {
       final data = _data(res);
       final list = (data is Map ? data['results'] : null) as List?;
       if (list == null || list.length != sales.length) {
-        return (unsupported: false, connectivityError: false, retryable: true, message: 'Unexpected answer to the batch.', results: const <RawSaleOutcome>[]);
+        return (unsupported: false, connectivityError: false, retryable: true, message: 'Unexpected answer to the batch.'.tr, results: const <RawSaleOutcome>[]);
       }
       final out = <RawSaleOutcome>[];
       for (var i = 0; i < list.length; i++) {
@@ -2053,7 +2053,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e) ?? 'Could not save the change.', code: _dioCode(e), data: null);
     } catch (e) {
       debugPrint('❌ updateCatalogVariant: $e');
-      return (success: false, message: 'Could not save the change.', code: null, data: null);
+      return (success: false, message: 'Could not save the change.'.tr, code: null, data: null);
     }
   }
 
@@ -2072,7 +2072,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e) ?? 'Could not change the stock.', code: _dioCode(e), data: null);
     } catch (e) {
       debugPrint('❌ adjustCatalogStock: $e');
-      return (success: false, message: 'Could not change the stock.', code: null, data: null);
+      return (success: false, message: 'Could not change the stock.'.tr, code: null, data: null);
     } finally {
       if (settled) await _intents.release(fp);
     }
@@ -2503,7 +2503,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e), code: lastErrorCode, data: null);
     } catch (e) {
       debugPrint('❌ adjustInventory: $e');
-      return (success: false, message: 'Could not change the stock.', code: null, data: null);
+      return (success: false, message: 'Could not change the stock.'.tr, code: null, data: null);
     } finally {
       if (settled) await _intents.release(fp);
     }
@@ -2528,7 +2528,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e), code: lastErrorCode, data: null);
     } catch (e) {
       debugPrint('❌ $tag: $e');
-      return (success: false, message: 'Could not reach the server.', code: null, data: null);
+      return (success: false, message: 'Could not reach the server.'.tr, code: null, data: null);
     } finally {
       if (settled) await _intents.release(fp);
     }
@@ -2646,7 +2646,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e), code: lastErrorCode, data: null);
     } catch (e) {
       debugPrint('❌ $tag: $e');
-      return (success: false, message: 'Could not reach the server.', code: null, data: null);
+      return (success: false, message: 'Could not reach the server.'.tr, code: null, data: null);
     } finally {
       if (settled) await _intents.release(fp);
     }
@@ -2737,7 +2737,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e), code: lastErrorCode, data: null);
     } catch (e) {
       debugPrint('❌ $tag: $e');
-      return (success: false, message: 'Could not reach the server.', code: null, data: null);
+      return (success: false, message: 'Could not reach the server.'.tr, code: null, data: null);
     } finally {
       if (settled) await _intents.release(fp);
     }
@@ -2864,7 +2864,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e), code: lastErrorCode, retryable: !_isFinalFailure(e), data: null);
     } catch (e) {
       debugPrint('❌ $tag: $e');
-      return (success: false, message: 'Could not reach the server.', code: null, retryable: true, data: null);
+      return (success: false, message: 'Could not reach the server.'.tr, code: null, retryable: true, data: null);
     }
   }
 
@@ -2949,7 +2949,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e), code: lastErrorCode, retryable: !_isFinalFailure(e));
     } catch (e) {
       debugPrint('❌ cashMovementReceiptUpload: $e');
-      return (success: false, message: 'Could not upload the photo.', code: null, retryable: true);
+      return (success: false, message: 'Could not upload the photo.'.tr, code: null, retryable: true);
     }
   }
 
@@ -2971,7 +2971,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e), code: lastErrorCode, retryable: !_isFinalFailure(e));
     } catch (e) {
       debugPrint('❌ cashReceiptUpload: $e');
-      return (success: false, message: 'Could not upload the photo.', code: null, retryable: true);
+      return (success: false, message: 'Could not upload the photo.'.tr, code: null, retryable: true);
     }
   }
 
@@ -3005,7 +3005,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e), code: lastErrorCode, retryable: !_isFinalFailure(e), data: null, extra: body is Map ? body.cast<String, dynamic>() : null);
     } catch (e) {
       debugPrint('❌ $tag: $e');
-      return (success: false, message: 'Could not reach the server.', code: null, retryable: true, data: null, extra: null);
+      return (success: false, message: 'Could not reach the server.'.tr, code: null, retryable: true, data: null, extra: null);
     }
   }
 
@@ -3250,7 +3250,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e), code: lastErrorCode, data: null, extra: body is Map ? body.cast<String, dynamic>() : null);
     } catch (e) {
       debugPrint('❌ $tag: $e');
-      return (success: false, message: 'Could not reach the server.', code: null, data: null, extra: null);
+      return (success: false, message: 'Could not reach the server.'.tr, code: null, data: null, extra: null);
     }
   }
 
@@ -3486,7 +3486,7 @@ class PosRepository {
       return (success: false, code: lastErrorCode, message: _dioMessage(e), data: null);
     } catch (e) {
       debugPrint('❌ productImageUpload: $e');
-      return (success: false, code: null, message: 'Could not upload the photo.', data: null);
+      return (success: false, code: null, message: 'Could not upload the photo.'.tr, data: null);
     }
   }
 
@@ -3652,7 +3652,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e) ?? 'Could not generate a barcode.', code: _dioCode(e), barcode: null);
     } catch (e) {
       debugPrint('❌ generateVariantBarcode: $e');
-      return (success: false, message: 'Could not generate a barcode.', code: null, barcode: null);
+      return (success: false, message: 'Could not generate a barcode.'.tr, code: null, barcode: null);
     }
   }
 
@@ -3674,7 +3674,7 @@ class PosRepository {
       return (success: false, message: _dioMessage(e) ?? 'Could not generate barcodes.', code: _dioCode(e), data: body is Map && body['count'] is num ? {'count': body['count']} : null);
     } catch (e) {
       debugPrint('❌ bulkGenerateBarcodes: $e');
-      return (success: false, message: 'Could not generate barcodes.', code: null, data: null);
+      return (success: false, message: 'Could not generate barcodes.'.tr, code: null, data: null);
     }
   }
 

@@ -59,7 +59,7 @@ abstract class CatalogAdminController extends GetxController {
     if (!ok) {
       final code = repo.lastErrorCode;
       if (code == 'POS_ACTION_FORBIDDEN') forbidden.value = true;
-      error.value = code == null ? '$loadFailure Try again.' : catalogErrorMessage(code, message: '$loadFailure Try again.');
+      error.value = code == null ? '$loadFailure Try again.' : catalogErrorMessage(code, message: '@a0 Try again.'.trParams({'a0': loadFailure}));
     }
     loading.value = false;
   }

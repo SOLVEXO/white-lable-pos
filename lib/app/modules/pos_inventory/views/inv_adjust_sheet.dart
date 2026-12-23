@@ -60,7 +60,7 @@ class _InvAdjustSheetState extends State<InvAdjustSheet> {
             overflow: TextOverflow.ellipsis,
             style: t.subtitle.copyWith(color: p.textPrimary),
           ),
-        Text('${widget.currentStock} on hand', style: t.bodySmall.copyWith(color: p.textMuted)),
+        Text('@a0 on hand'.trParams({'a0': '${widget.currentStock}'}), style: t.bodySmall.copyWith(color: p.textMuted)),
         const SizedBox(height: Space.s4),
         Row(
           children: [
@@ -69,7 +69,7 @@ class _InvAdjustSheetState extends State<InvAdjustSheet> {
             Expanded(
               child: AppTextField(
                 key: const Key('invAdjustDelta'),
-                label: 'Change (+ adds, − removes)',
+                label: 'Change (+ adds, − removes)'.tr,
                 controller: _delta,
                 mono: true,
                 keyboardType: const TextInputType.numberWithOptions(signed: true),
@@ -90,7 +90,7 @@ class _InvAdjustSheetState extends State<InvAdjustSheet> {
                 ),
         ),
         const SizedBox(height: Space.s3),
-        Text('Reason', style: t.caption.copyWith(color: p.textSecondary)),
+        Text('Reason'.tr, style: t.caption.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s1),
         Obx(
           () => Wrap(
@@ -117,7 +117,7 @@ class _InvAdjustSheetState extends State<InvAdjustSheet> {
                 ),
         ),
         const SizedBox(height: Space.s4),
-        Obx(() => AppButton(key: const Key('invAdjustConfirm'), label: 'Confirm', loading: c.busy.value, onPressed: c.canSubmit ? _confirm : null)),
+        Obx(() => AppButton(key: const Key('invAdjustConfirm'), label: 'Confirm'.tr, loading: c.busy.value, onPressed: c.canSubmit ? _confirm : null)),
         const SizedBox(height: Space.s2),
       ],
     );

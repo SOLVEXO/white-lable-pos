@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -32,24 +33,24 @@ class LabelPositionControls extends StatelessWidget {
     final t = context.type;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Expanded(child: Text('Print position', style: t.label.copyWith(color: p.textPrimary))),
+        Expanded(child: Text('Print position'.tr, style: t.label.copyWith(color: p.textPrimary))),
         TextButton(key: const Key('positionReset'), onPressed: offsetX == 0 && offsetY == 0 ? null : () {
           onX(0);
           onY(0);
-        }, child: const Text('Reset')),
+        }, child: Text('Reset'.tr)),
       ]),
       _row(context, 'Left / right (X)', 'offsetX', offsetX, offsetLimitXmm, onX),
       _row(context, 'Up / down (Y)', 'offsetY', offsetY, offsetLimitYmm, onY),
-      Text('Moves the whole print on the label: + is right / down. Use it when the border of the test label is cut off on one side.', style: t.caption.copyWith(color: p.textSecondary)),
+      Text('Moves the whole print on the label: + is right / down. Use it when the border of the test label is cut off on one side.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
       if (language == PrinterLanguage.tspl) ...[
         const SizedBox(height: Space.s2),
-        Text('Direction', style: t.label.copyWith(color: p.textPrimary)),
+        Text('Direction'.tr, style: t.label.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s1),
         Wrap(spacing: Space.s2, children: [
-          ChoiceChip(key: const Key('direction_1'), label: const Text('1 (default)'), selected: direction != 0, onSelected: (_) => onDirection(1)),
-          ChoiceChip(key: const Key('direction_0'), label: const Text('0 (turned 180°)'), selected: direction == 0, onSelected: (_) => onDirection(0)),
+          ChoiceChip(key: const Key('direction_1'), label: Text('1 (default)'.tr), selected: direction != 0, onSelected: (_) => onDirection(1)),
+          ChoiceChip(key: const Key('direction_0'), label: Text('0 (turned 180°)'.tr), selected: direction == 0, onSelected: (_) => onDirection(0)),
         ]),
-        Text('Pick 0 if the whole label comes out upside down.', style: t.caption.copyWith(color: p.textSecondary)),
+        Text('Pick 0 if the whole label comes out upside down.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
       ],
     ]);
   }

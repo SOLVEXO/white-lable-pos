@@ -24,7 +24,7 @@ class InvDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Item',
+      title: 'Item'.tr,
       maxWidth: 760,
       body: Obx(() {
         final d = c.detail.value;
@@ -38,7 +38,7 @@ class InvDetailView extends StatelessWidget {
   Future<void> _adjust(InvDetail d) async {
     final ok = await AppBottomSheet.showGet<bool>(
       InvAdjustSheet(variantId: d.row.variantId, currentStock: d.row.stock, productName: d.row.productName),
-      title: 'Adjust stock',
+      title: 'Adjust stock'.tr,
     );
     if (ok == true) await c.load();
   }
@@ -89,9 +89,9 @@ class InvDetailView extends StatelessWidget {
               if (r.valueMinor != null && d.cur != null) _kv(context, 'Stock value', invMoney(r.valueMinor!, d.cur!), key: const Key('invDetailValue')),
               const SizedBox(height: Space.s3),
               if (r.unlimited)
-                Text('This item has unlimited stock, so there is nothing to adjust.', style: t.bodySmall.copyWith(color: p.textSecondary))
+                Text('This item has unlimited stock, so there is nothing to adjust.'.tr, style: t.bodySmall.copyWith(color: p.textSecondary))
               else
-                AppButton(key: const Key('invAdjustButton'), label: 'Adjust stock', icon: Icons.tune_rounded, onPressed: () => _adjust(d)),
+                AppButton(key: const Key('invAdjustButton'), label: 'Adjust stock'.tr, icon: Icons.tune_rounded, onPressed: () => _adjust(d)),
             ],
           ),
         ),
@@ -119,7 +119,7 @@ class InvDetailView extends StatelessWidget {
           const InvSectionTitle('Recent movements'),
           if (d.recentMovements.isEmpty && d.ledgerStartsAt == null)
             Text(
-              'No movements recorded yet',
+              'No movements recorded yet'.tr,
               key: const Key('invNoMovements'),
               style: t.body.copyWith(color: p.textSecondary),
             ),
@@ -128,7 +128,7 @@ class InvDetailView extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: Space.s1),
               child: Text(
-                'History starts ${invDate(d.ledgerStartsAt)}',
+                'History starts @a0'.trParams({'a0': invDate(d.ledgerStartsAt)}),
                 key: const Key('invLedgerNote'),
                 style: t.caption.copyWith(color: p.textMuted),
               ),
@@ -138,7 +138,7 @@ class InvDetailView extends StatelessWidget {
               padding: const EdgeInsets.only(top: Space.s2),
               child: AppButton(
                 key: const Key('invAllHistory'),
-                label: 'All history for this item',
+                label: 'All history for this item'.tr,
                 variant: AppButtonVariant.secondary,
                 onPressed: () => Get.toNamed(Routes.posStockMovements, arguments: {'variantId': r.variantId}),
               ),
@@ -197,7 +197,7 @@ class _LotTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Lot ${lot.lotNumber}', style: t.subtitle.copyWith(color: p.textPrimary)),
+                  Text('Lot @a0'.trParams({'a0': lot.lotNumber}), style: t.subtitle.copyWith(color: p.textPrimary)),
                   Text(
                     [if (lot.expiryDate != null) 'Expires ${invDate(lot.expiryDate)}' else 'No expiry date', if (lot.costMinor != null && cur != null) 'Cost ${invMoney(lot.costMinor!, cur!)}'].join(' · '),
                     style: t.caption.copyWith(color: p.textMuted),

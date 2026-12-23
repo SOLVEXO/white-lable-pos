@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_report_model.dart';
 import 'package:solvexo_pos/app/modules/pos_range_report/controllers/pos_range_report_controller.dart';
@@ -20,7 +21,7 @@ class PosRangeReportView extends StatelessWidget {
     // exporting a single date, so there's no honest "export this range"
     // action to offer here.
     return AppPage(
-      title: 'Reports',
+      title: 'Reports'.tr,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -32,7 +33,7 @@ class PosRangeReportView extends StatelessWidget {
               }
               final report = c.report.value;
               if (report == null) {
-                return const EmptyState(icon: Icons.bar_chart_rounded, title: 'No data for this range.');
+                return EmptyState(icon: Icons.bar_chart_rounded, title: 'No data for this range.'.tr);
               }
               return RefreshIndicator(
                 onRefresh: c.loadReport,
@@ -70,7 +71,7 @@ class _DateRangeBar extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Obx(
           () => AppPill(
-            label: '${DateFormat('MMM d').format(c.from.value)} — ${DateFormat('MMM d, y').format(c.to.value)}',
+            label: '${localDigits(DateFormat('MMM d').format(c.from.value))} — ${localDigits(DateFormat('MMM d, y').format(c.to.value))}',
             icon: Icons.calendar_today_outlined,
             trailingIcon: Icons.keyboard_arrow_down_rounded,
             selected: true,
@@ -98,9 +99,9 @@ class _SummaryGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final tiles = [
-      _Metric(label: 'Revenue', value: Money.format(report.totalRevenue), color: p.accentFg),
-      _Metric(label: 'Net', value: Money.format(report.netRevenue), color: p.successFg),
-      _Metric(label: 'Transactions', value: '${report.totalTransactions}', color: p.textPrimary),
+      _Metric(label: 'Revenue'.tr, value: Money.format(report.totalRevenue), color: p.accentFg),
+      _Metric(label: 'Net'.tr, value: Money.format(report.netRevenue), color: p.successFg),
+      _Metric(label: 'Transactions'.tr, value: '${report.totalTransactions}', color: p.textPrimary),
     ];
     if (_largeText(context)) {
       return Column(
@@ -163,7 +164,7 @@ class _DailyBreakdown extends StatelessWidget {
               for (final d in report.dailyBreakdown) ...[
                 Builder(
                   builder: (context) {
-                    final date = Text(DateFormat('MMM d').format(DateTime.parse(d.date)), maxLines: 1, style: t.caption.copyWith(color: p.textSecondary));
+                    final date = Text(localDigits(DateFormat('MMM d').format(DateTime.parse(d.date))), maxLines: 1, style: t.caption.copyWith(color: p.textSecondary));
                     final amount = AmountText(Money.format(d.total), style: t.amountSm, color: p.textPrimary, animate: false, alignment: MainAxisAlignment.end);
                     final bar = ClipRRect(
                       borderRadius: Radii.rFull,
@@ -250,7 +251,7 @@ class _TopProducts extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: t.subtitle.copyWith(color: p.textPrimary),
                             ),
-                            Text('${report.topProducts[i].qty} sold', style: t.caption.copyWith(color: p.textSecondary)),
+                            Text('@a0 sold'.trParams({'a0': '${report.topProducts[i].qty}'}), style: t.caption.copyWith(color: p.textSecondary)),
                           ],
                         ),
                       ),

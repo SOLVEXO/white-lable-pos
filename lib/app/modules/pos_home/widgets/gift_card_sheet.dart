@@ -11,7 +11,7 @@ class GiftCardSheet extends StatefulWidget {
   const GiftCardSheet({super.key, required this.c});
   final PosHomeController c;
 
-  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(GiftCardSheet(c: c), title: 'Gift cards');
+  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(GiftCardSheet(c: c), title: 'Gift cards'.tr);
 
   @override
   State<GiftCardSheet> createState() => _GiftCardSheetState();
@@ -92,16 +92,16 @@ class _GiftCardSheetState extends State<GiftCardSheet> {
         Wrap(
           spacing: Space.s2,
           children: [
-            ChoiceChip(key: const Key('giftModeBalance'), label: const Text('Balance / pay'), selected: _mode == _Mode.balance, onSelected: (_) => _set(_Mode.balance)),
-            ChoiceChip(key: const Key('giftModeSell'), label: const Text('Sell / activate'), selected: _mode == _Mode.sell, onSelected: (_) => _set(_Mode.sell)),
-            ChoiceChip(key: const Key('giftModeTopUp'), label: const Text('Top up'), selected: _mode == _Mode.topUp, onSelected: (_) => _set(_Mode.topUp)),
+            ChoiceChip(key: const Key('giftModeBalance'), label: Text('Balance / pay'.tr), selected: _mode == _Mode.balance, onSelected: (_) => _set(_Mode.balance)),
+            ChoiceChip(key: const Key('giftModeSell'), label: Text('Sell / activate'.tr), selected: _mode == _Mode.sell, onSelected: (_) => _set(_Mode.sell)),
+            ChoiceChip(key: const Key('giftModeTopUp'), label: Text('Top up'.tr), selected: _mode == _Mode.topUp, onSelected: (_) => _set(_Mode.topUp)),
           ],
         ),
         const SizedBox(height: Space.s3),
         AppTextField(key: const Key('giftCode'), label: _mode == _Mode.sell ? 'Card code (leave empty for a new card)' : 'Card code', controller: _code, enabled: !_busy, textInputAction: TextInputAction.next),
         if (_mode != _Mode.balance) ...[
           const SizedBox(height: Space.s2),
-          AppTextField(key: const Key('giftAmount'), label: 'Amount', controller: _amount, enabled: !_busy, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+          AppTextField(key: const Key('giftAmount'), label: 'Amount'.tr, controller: _amount, enabled: !_busy, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
         ],
         if (_error != null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(_error!, key: const Key('giftError'), style: t.caption.copyWith(color: p.dangerFg))),
         if (_result != null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(_result!, key: const Key('giftResult'), style: t.subtitle.copyWith(color: p.successFg))),
@@ -111,13 +111,13 @@ class _GiftCardSheetState extends State<GiftCardSheet> {
             child: Text('${_card!['code']} · ${_card!['status']} · balance ${Money.format((_card!['balance'] as num?)?.toDouble() ?? 0)}', key: const Key('giftBalance'), style: t.subtitle.copyWith(color: p.textPrimary)),
           ),
         const SizedBox(height: Space.s2),
-        Text('Needs a connection — the balance is kept on the server.', style: t.caption.copyWith(color: p.textSecondary)),
+        Text('Needs a connection — the balance is kept on the server.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s4),
         if (_mode == _Mode.balance) ...[
-          AppButton(key: const Key('giftCheck'), label: 'Check balance', icon: Icons.search_rounded, loading: _busy, onPressed: _busy ? null : _check),
+          AppButton(key: const Key('giftCheck'), label: 'Check balance'.tr, icon: Icons.search_rounded, loading: _busy, onPressed: _busy ? null : _check),
           if (widget.c.hasItems) ...[
             const SizedBox(height: Space.s2),
-            AppButton(key: const Key('giftPay'), label: 'Pay with this card', icon: Icons.card_giftcard_rounded, loading: _busy, onPressed: (_busy || (_card != null && !active)) ? null : _pay),
+            AppButton(key: const Key('giftPay'), label: 'Pay with this card'.tr, icon: Icons.card_giftcard_rounded, loading: _busy, onPressed: (_busy || (_card != null && !active)) ? null : _pay),
           ],
         ] else
           AppButton(key: const Key('giftSave'), label: _mode == _Mode.sell ? 'Sell / activate card' : 'Top up card', icon: Icons.check_rounded, loading: _busy, onPressed: _busy ? null : _write),

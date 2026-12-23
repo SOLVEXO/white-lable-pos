@@ -35,16 +35,16 @@ class _PulseViewState extends State<PulseView> {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Business pulse',
+      title: 'Business pulse'.tr,
       maxWidth: 1100,
-      actions: [IconButton(key: const Key('pulseRefresh'), tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded), onPressed: c.load)],
+      actions: [IconButton(key: const Key('pulseRefresh'), tooltip: 'Refresh'.tr, icon: const Icon(Icons.refresh_rounded), onPressed: c.load)],
       body: Obx(() {
         final p = c.pulse.value;
         if (!reportsOnlineRx().value && p == null) return const ReportsNeedsInternet(subject: 'The business pulse');
         if (p == null && (c.loading.value || !_asked)) return const Center(child: CircularProgressIndicator(key: Key('pulseLoading')));
         if (p == null && c.error.value != null) return InvErrorState(message: c.error.value!, onRetry: c.load);
         if (p == null) {
-          return const EmptyState(key: Key('pulseManagersOnly'), icon: Icons.lock_outline_rounded, title: 'Managers only', message: 'Only managers and the owner see the business pulse.');
+          return EmptyState(key: Key('pulseManagersOnly'), icon: Icons.lock_outline_rounded, title: 'Managers only'.tr, message: 'Only managers and the owner see the business pulse.'.tr);
         }
         return RefreshIndicator(
           onRefresh: c.load,
@@ -107,7 +107,7 @@ class _PulseBody extends StatelessWidget {
                 key: const Key('pulseClockedIn'),
                 radius: Radii.rMd,
                 onTap: () => Get.toNamed(Routes.posTeamAttendance),
-                child: _Count(icon: Icons.badge_outlined, count: p.clockedInNow, label: 'clocked in now'),
+                child: _Count(icon: Icons.badge_outlined, count: p.clockedInNow, label: 'clocked in now'.tr),
               ),
             ),
           ],
@@ -115,7 +115,7 @@ class _PulseBody extends StatelessWidget {
         const InvSectionTitle('Top products today'),
         if (p.topProducts.isEmpty)
           Text(
-            'Nothing sold yet today.',
+            'Nothing sold yet today.'.tr,
             key: const Key('pulseNoTop'),
             style: t.body.copyWith(color: pal.textMuted),
           )
@@ -124,12 +124,12 @@ class _PulseBody extends StatelessWidget {
             ReportRow(
               key: Key('pulseTop_$i'),
               title: '${i + 1}. ${p.topProducts[i].name}',
-              subtitle: '${_n(p.topProducts[i].qty)} sold',
+              subtitle: '@a0 sold'.trParams({'a0': _n(p.topProducts[i].qty)}),
               value: m(p.topProducts[i].netSalesMinor),
               onTap: p.topProducts[i].variantId == null ? null : () => Get.toNamed(Routes.posStockDetail, arguments: {'variantId': p.topProducts[i].variantId, 'role': 'manager'}),
             ),
         const SizedBox(height: Space.s4),
-        AppButton(key: const Key('pulseAllReports'), label: 'All reports', icon: Icons.insights_outlined, variant: AppButtonVariant.secondary, onPressed: () => Get.toNamed(Routes.posReports)),
+        AppButton(key: const Key('pulseAllReports'), label: 'All reports'.tr, icon: Icons.insights_outlined, variant: AppButtonVariant.secondary, onPressed: () => Get.toNamed(Routes.posReports)),
       ],
     );
   }

@@ -50,12 +50,12 @@ class PrintersSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppSheetFrame(
-      title: 'Printers',
+      title: 'Printers'.tr,
       child: Obx(() => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (service.profiles.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s3),
-                child: Text('No printer is set up on this device yet.', key: const Key('noPrinters'), style: context.type.body.copyWith(color: p.textPrimary)),
+                child: Text('No printer is set up on this device yet.'.tr, key: const Key('noPrinters'), style: context.type.body.copyWith(color: p.textPrimary)),
               ),
             for (final pr in service.profiles)
               Padding(
@@ -70,10 +70,10 @@ class PrintersSheet extends StatelessWidget {
                   trailing: canEdit
                       ? Row(mainAxisSize: MainAxisSize.min, children: [
                           if (pr.isLabel && LabelDensity.of(pr.language) != null)
-                            IconButton(key: Key('settings-${pr.id}'), tooltip: 'Darkness, speed and test label', icon: const Icon(Icons.tune_rounded), onPressed: () => _settings(context, pr)),
+                            IconButton(key: Key('settings-${pr.id}'), tooltip: 'Darkness, speed and test label'.tr, icon: const Icon(Icons.tune_rounded), onPressed: () => _settings(context, pr)),
                           IconButton(
                             key: Key('remove-${pr.id}'),
-                            tooltip: 'Remove printer',
+                            tooltip: 'Remove printer'.tr,
                             icon: Icon(Icons.delete_outline_rounded, color: p.dangerFg),
                             onPressed: () => service.removeProfile(pr.id),
                           ),
@@ -82,11 +82,11 @@ class PrintersSheet extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: Space.s2),
-            AppButton(key: const Key('addPrinter'), label: 'Add printer', icon: Icons.add_rounded, expand: true, onPressed: canEdit ? () => _add(context) : null),
+            AppButton(key: const Key('addPrinter'), label: 'Add printer'.tr, icon: Icons.add_rounded, expand: true, onPressed: canEdit ? () => _add(context) : null),
             if (!canEdit)
               Padding(
                 padding: const EdgeInsets.only(top: Space.s2),
-                child: Text('Only a manager can change printers.', style: context.type.caption.copyWith(color: p.textSecondary)),
+                child: Text('Only a manager can change printers.'.tr, style: context.type.caption.copyWith(color: p.textSecondary)),
               ),
           ])),
     );
@@ -171,16 +171,16 @@ class _PrinterSettingsSheetState extends State<PrinterSettingsSheet> {
           SwitchListTile(
             key: const Key('settingsInvert'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Invert image'),
-            subtitle: Text('Turn on if the test label prints white-on-black (or the barcode is inverted).', style: context.type.caption.copyWith(color: p.textSecondary)),
+            title: Text('Invert image'.tr),
+            subtitle: Text('Turn on if the test label prints white-on-black (or the barcode is inverted).'.tr, style: context.type.caption.copyWith(color: p.textSecondary)),
             value: _invert,
             onChanged: (v) => setState(() => _invert = v),
           ),
-          AppButton(key: const Key('settingsTest'), label: 'Print test label', icon: Icons.print_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _test),
+          AppButton(key: const Key('settingsTest'), label: 'Print test label'.tr, icon: Icons.print_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _test),
           if (_message != null)
             Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(_message!, key: const Key('settingsMessage'), style: context.type.body.copyWith(color: _ok ? p.successFg : p.dangerFg))),
           const SizedBox(height: Space.s3),
-          AppButton(key: const Key('settingsSave'), label: 'Save', expand: true, onPressed: _busy ? null : _save),
+          AppButton(key: const Key('settingsSave'), label: 'Save'.tr, expand: true, onPressed: _busy ? null : _save),
         ]),
       ),
     );

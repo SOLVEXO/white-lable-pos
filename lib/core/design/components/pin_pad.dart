@@ -1,3 +1,4 @@
+import 'package:get/get.dart' show Trans;
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -49,7 +50,7 @@ class _PinDotsState extends State<PinDots> with SingleTickerProviderStateMixin {
     final p = context.palette;
     final on = widget.hasError ? p.danger : p.accent;
     return Semantics(
-      label: 'PIN',
+      label: 'PIN'.tr,
       value: '${widget.filled} of ${widget.length} digits entered',
       excludeSemantics: true,
       child: AnimatedBuilder(

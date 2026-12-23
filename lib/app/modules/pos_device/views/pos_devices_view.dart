@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
@@ -45,7 +46,7 @@ class _PosDevicesViewState extends State<PosDevicesView> {
     final isThis = d.id == _thisDeviceId;
     final ok = await AppDialog.confirm(
       context,
-      title: 'Revoke "${d.name}"?',
+      title: 'Revoke "@a0"?'.trParams({'a0': d.name}),
       message: isThis
           ? 'This is the device you are holding. It will be signed out immediately. Unsynced sales stay on it until it is set up again for this store.'
           : 'It stops working immediately and has to be set up again by the owner. Sales it has not synced yet stay on it and upload after it is set up again for this store.',
@@ -56,7 +57,7 @@ class _PosDevicesViewState extends State<PosDevicesView> {
     if (await _repo.revoke(_storeId, d.id)) {
       await _load(); // the list itself shows it as revoked
     } else {
-      CustomAppSnackbar.error('Could not revoke the device.');
+      CustomAppSnackbar.error('Could not revoke the device.'.tr);
     }
   }
 
@@ -65,7 +66,7 @@ class _PosDevicesViewState extends State<PosDevicesView> {
     final fmt = DateFormat('MMM d, h:mm a');
     final p = context.palette;
     return AppPage(
-      title: 'Devices',
+      title: 'Devices'.tr,
       body: _loading
           ? Center(child: CircularProgressIndicator(color: p.accent))
           : _devices == null
@@ -104,7 +105,7 @@ class _PosDevicesViewState extends State<PosDevicesView> {
                             const SizedBox(width: Space.s2),
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 160),
-                              child: AppButton(key: Key('revoke-${d.id}'), label: 'Revoke', variant: AppButtonVariant.secondary, onPressed: () => _revoke(d)),
+                              child: AppButton(key: Key('revoke-${d.id}'), label: 'Revoke'.tr, variant: AppButtonVariant.secondary, onPressed: () => _revoke(d)),
                             ),
                           ],
                         ]),

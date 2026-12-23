@@ -59,7 +59,7 @@ class StoresProfileSection extends StatelessWidget {
               border: Border.all(color: fg.withValues(alpha: 0.35)),
             ),
             child: Text(
-              '✨ Starter Plan — Free',
+              '✨ Starter Plan — Free'.tr,
               style: t.caption.copyWith(
                 color: fg,
                 fontWeight: FontWeight.w600,

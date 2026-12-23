@@ -95,7 +95,7 @@ class PosSaleDetailController extends GetxController {
       if (why == null) return;
       final ok = await _posRepo.discardSale(s.id, reasonCode: why.code, reason: why.note);
       if (ok) {
-        CustomAppSnackbar.success('Held sale discarded.');
+        CustomAppSnackbar.success('Held sale discarded.'.tr);
         Get.back();
       }
     } finally {
@@ -120,7 +120,7 @@ class PosSaleDetailController extends GetxController {
   Future<void> shareReceiptLink({Future<void> Function(ShareParams)? share}) async {
     final link = await receiptLink();
     if (link == null) {
-      CustomAppSnackbar.warning('No receipt link yet — connect to the internet once so the till can get it.');
+      CustomAppSnackbar.warning('No receipt link yet — connect to the internet once so the till can get it.'.tr);
       return;
     }
     await (share ?? (p) async => SharePlus.instance.share(p))(ShareParams(text: link, subject: 'Receipt ${sale.value?.saleNumber ?? ''}'));
@@ -132,7 +132,7 @@ class PosSaleDetailController extends GetxController {
     if (s == null) return;
     final link = await receiptLink();
     if (link == null) {
-      CustomAppSnackbar.warning('No receipt link yet — connect to the internet once so the till can get it.');
+      CustomAppSnackbar.warning('No receipt link yet — connect to the internet once so the till can get it.'.tr);
       return;
     }
     String? phone, email;
@@ -164,7 +164,7 @@ class PosSaleDetailController extends GetxController {
     if (s == null) return;
     final data = _receipt(s);
     await (open ?? openPdfViewer)(PdfDoc(
-      title: 'Receipt ${s.saleNumber}',
+      title: 'Receipt @a0'.trParams({'a0': s.saleNumber}),
       fileName: 'receipt-${s.saleNumber.isNotEmpty ? s.saleNumber : s.id}.pdf',
       bytes: () async => Uint8List.fromList(await ReceiptPdfBuilder.build(data: data)),
     ));
@@ -186,7 +186,7 @@ class PosSaleDetailController extends GetxController {
       );
       await SharePlus.instance.share(ShareParams(files: [file], subject: 'Receipt ${s.saleNumber}'));
     } catch (e) {
-      CustomAppSnackbar.error('Failed to generate receipt PDF.');
+      CustomAppSnackbar.error('Failed to generate receipt PDF.'.tr);
     } finally {
       isExportingPdf.value = false;
     }
@@ -199,7 +199,7 @@ class PosSaleDetailController extends GetxController {
     final s = sale.value;
     if (s == null) return;
     if (!hasSavedPrinter) {
-      CustomAppSnackbar.warning('No printer set up. Go to Settings → Receipt Printer.');
+      CustomAppSnackbar.warning('No printer set up. Go to Settings → Receipt Printer.'.tr);
       return;
     }
     isPrinting.value = true;
@@ -214,11 +214,11 @@ class PosSaleDetailController extends GetxController {
       final error = await _printerService.printReceipt(receipt: _receipt(s, asciiSafeMoney: true).copyWith(reprintNumber: go.number));
       if (error != null) {
         // The receipt is never lost: offer the PDF/share route right away.
-        CustomAppSnackbar.error('$error You can also share it as PDF.');
+        CustomAppSnackbar.error('@a0 You can also share it as PDF.'.trParams({'a0': error}));
         final data = _receipt(s);
-        await PrintFallbackSheet.offer(message: error, title: 'Receipt ${s.saleNumber}', pdf: () async => Uint8List.fromList(await ReceiptPdfBuilder.build(data: data)));
+        await PrintFallbackSheet.offer(message: error, title: 'Receipt @a0'.trParams({'a0': s.saleNumber}), pdf: () async => Uint8List.fromList(await ReceiptPdfBuilder.build(data: data)));
       } else {
-        CustomAppSnackbar.success('Receipt printed.');
+        CustomAppSnackbar.success('Receipt printed.'.tr);
       }
     } finally {
       isPrinting.value = false;

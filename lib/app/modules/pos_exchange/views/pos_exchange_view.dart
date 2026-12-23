@@ -16,7 +16,7 @@ class PosExchangeView extends StatelessWidget {
     final t = context.type;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Exchange'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
+      appBar: AppBar(title: Text('Exchange'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -26,7 +26,7 @@ class PosExchangeView extends StatelessWidget {
               final s = c.sale.value;
               if (s == null) return _FindSale(c: c);
               if (!s.canRefund) {
-                return Center(child: Padding(padding: const EdgeInsets.all(Space.s5), child: Text('This sale cannot be exchanged (${s.status}).', key: const Key('exchangeNotAllowed'), style: t.body.copyWith(color: p.textSecondary))));
+                return Center(child: Padding(padding: const EdgeInsets.all(Space.s5), child: Text('This sale cannot be exchanged (@a0).'.trParams({'a0': s.status}), key: const Key('exchangeNotAllowed'), style: t.body.copyWith(color: p.textSecondary))));
               }
               return Column(
                 children: [
@@ -36,23 +36,23 @@ class PosExchangeView extends StatelessWidget {
                       children: [
                         Row(children: [
                           Expanded(child: Text('${s.invoice?.number ?? s.saleNumber}  ·  ${Money.format(s.total, currency: s.currency, exponent: s.currencyExponent)}', key: const Key('exchangeSaleRef'), style: t.subtitle.copyWith(color: p.textSecondary))),
-                          TextButton(key: const Key('exchangeChangeSale'), onPressed: c.processing.value ? null : c.changeSale, child: const Text('Change sale')),
+                          TextButton(key: const Key('exchangeChangeSale'), onPressed: c.processing.value ? null : c.changeSale, child: Text('Change sale'.tr)),
                         ]),
                         const SizedBox(height: Space.s3),
-                        Text('1 · Coming back', style: t.title.copyWith(color: p.textPrimary)),
+                        Text('1 · Coming back'.tr, style: t.title.copyWith(color: p.textPrimary)),
                         const SizedBox(height: Space.s2),
                         for (final i in s.items) _BackLine(c: c, item: i),
                         AppCard(
                           radius: Radii.rMd,
                           child: Row(children: [
-                            Expanded(child: Text('The customer has the original receipt', style: t.body.copyWith(color: p.textPrimary))),
+                            Expanded(child: Text('The customer has the original receipt'.tr, style: t.body.copyWith(color: p.textPrimary))),
                             Switch(key: const Key('exchangeReceiptSwitch'), value: c.receiptPresented.value, onChanged: (v) => c.receiptPresented.value = v),
                           ]),
                         ),
                         const SizedBox(height: Space.s4),
-                        Text('2 · New items', style: t.title.copyWith(color: p.textPrimary)),
+                        Text('2 · New items'.tr, style: t.title.copyWith(color: p.textPrimary)),
                         const SizedBox(height: Space.s2),
-                        AppTextField(key: const Key('exchangeSearch'), label: 'Search product or scan', onChanged: c.search),
+                        AppTextField(key: const Key('exchangeSearch'), label: 'Search product or scan'.tr, onChanged: c.search),
                         const SizedBox(height: Space.s2),
                         for (final prod in c.found)
                           for (final v in prod.variants)
@@ -76,7 +76,7 @@ class PosExchangeView extends StatelessWidget {
                             ),
                           ),
                         const SizedBox(height: Space.s4),
-                        Text('3 · Difference', style: t.title.copyWith(color: p.textPrimary)),
+                        Text('3 · Difference'.tr, style: t.title.copyWith(color: p.textPrimary)),
                         const SizedBox(height: Space.s2),
                         _Summary(c: c),
                         if (c.quoteProblem.value != null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(c.quoteProblem.value!, key: const Key('exchangeQuoteProblem'), style: t.body.copyWith(color: p.danger))),
@@ -88,7 +88,7 @@ class PosExchangeView extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4),
                     child: AppButton(
                       key: const Key('confirmExchange'),
-                      label: 'Confirm exchange',
+                      label: 'Confirm exchange'.tr,
                       icon: Icons.swap_horiz_rounded,
                       loading: c.processing.value,
                       onPressed: c.canConfirm ? () => _go(context) : null,
@@ -149,7 +149,7 @@ class _BackLine extends StatelessWidget {
                 Expanded(child: Text(restock ? 'Back on the shelf' : 'Not going back on the shelf', style: t.caption.copyWith(color: restock ? p.textSecondary : p.warningFg))),
                 Switch(key: Key('exchangeRestock_$id'), value: restock, onChanged: (v) => c.setRestock(id, v)),
               ]),
-              if (!restock) AppTextField(key: Key('exchangeRestockReason_$id'), label: 'Why? (damaged, opened…)', onChanged: (v) => c.restockReason[id] = v),
+              if (!restock) AppTextField(key: Key('exchangeRestockReason_$id'), label: 'Why? (damaged, opened…)'.tr, onChanged: (v) => c.restockReason[id] = v),
             ],
           ]);
         }),
@@ -179,19 +179,19 @@ class _Summary extends StatelessWidget {
         radius: Radii.rMd,
         color: p.fill,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [Expanded(child: Text('Coming back', style: t.body.copyWith(color: p.textSecondary))), Text(c.fmtAbs(back), key: const Key('exchangeBackTotal'), style: t.body.copyWith(color: p.textPrimary))]),
-          Row(children: [Expanded(child: Text('New items', style: t.body.copyWith(color: p.textSecondary))), Text(c.fmtAbs(nw), key: const Key('exchangeNewTotal'), style: t.body.copyWith(color: p.textPrimary))]),
+          Row(children: [Expanded(child: Text('Coming back'.tr, style: t.body.copyWith(color: p.textSecondary))), Text(c.fmtAbs(back), key: const Key('exchangeBackTotal'), style: t.body.copyWith(color: p.textPrimary))]),
+          Row(children: [Expanded(child: Text('New items'.tr, style: t.body.copyWith(color: p.textSecondary))), Text(c.fmtAbs(nw), key: const Key('exchangeNewTotal'), style: t.body.copyWith(color: p.textPrimary))]),
           const Divider(),
           Text(headline, key: const Key('exchangeHeadline'), style: t.headline.copyWith(color: p.textPrimary)),
           const SizedBox(height: Space.s2),
           const SizedBox(height: Space.s2),
           if (net > 0) _PayDifference(c: c),
           if (net < 0) ...[
-            Text('The store gives back ${c.fmtAbs(net)} — the returned items cover the new ones first (exchange credit), the rest is paid back:', style: t.caption.copyWith(color: p.textMuted)),
+            Text('The store gives back @a0 — the returned items cover the new ones first (exchange credit), the rest is paid back:'.trParams({'a0': c.fmtAbs(net)}), style: t.caption.copyWith(color: p.textMuted)),
             Wrap(spacing: Space.s2, children: [
-              ChoiceChip(key: const Key('exchangeRefundOriginal'), label: const Text('Original method'), selected: c.refundChoice.value == 'original', onSelected: (_) => c.setRefundChoice('original')),
-              ChoiceChip(key: const Key('exchangeRefundCash'), label: const Text('Cash'), selected: c.refundChoice.value == 'cash', onSelected: (_) => c.setRefundChoice('cash')),
-              if (c.canChooseRefundTo) ChoiceChip(key: const Key('exchangeRefundCredit'), label: const Text('Store credit'), selected: c.refundChoice.value == 'store_credit', onSelected: (_) => c.setRefundChoice('store_credit')),
+              ChoiceChip(key: const Key('exchangeRefundOriginal'), label: Text('Original method'.tr), selected: c.refundChoice.value == 'original', onSelected: (_) => c.setRefundChoice('original')),
+              ChoiceChip(key: const Key('exchangeRefundCash'), label: Text('Cash'.tr), selected: c.refundChoice.value == 'cash', onSelected: (_) => c.setRefundChoice('cash')),
+              if (c.canChooseRefundTo) ChoiceChip(key: const Key('exchangeRefundCredit'), label: Text('Store credit'.tr), selected: c.refundChoice.value == 'store_credit', onSelected: (_) => c.setRefundChoice('store_credit')),
             ]),
           ],
         ]),
@@ -226,7 +226,7 @@ class PosExchangeDoneView extends StatelessWidget {
               child: Column(children: [
                 Container(width: 72, height: 72, decoration: BoxDecoration(color: p.successSoft, shape: BoxShape.circle), child: Icon(Icons.check_rounded, size: 38, color: p.success)),
                 const SizedBox(height: Space.s4),
-                Text('Exchange recorded', key: const Key('exchangeDoneTitle'), style: t.headline.copyWith(color: p.textPrimary)),
+                Text('Exchange recorded'.tr, key: const Key('exchangeDoneTitle'), style: t.headline.copyWith(color: p.textPrimary)),
                 const SizedBox(height: Space.s2),
                 Text(headline, key: const Key('exchangeDoneNet'), style: t.title.copyWith(color: p.textPrimary)),
                 const SizedBox(height: Space.s4),
@@ -247,10 +247,10 @@ class PosExchangeDoneView extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(height: Space.s3),
-                AppButton(key: const Key('exchangePrint'), label: 'Print exchange receipt', icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: c.printReceipt),
+                AppButton(key: const Key('exchangePrint'), label: 'Print exchange receipt'.tr, icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: c.printReceipt),
                 Obx(() => c.printNote.value == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(c.printNote.value!, key: const Key('exchangePrintNote'), style: t.caption.copyWith(color: p.textMuted)))),
                 const Spacer(),
-                AppButton(key: const Key('exchangeDone'), label: 'Done', onPressed: () => Get.back<void>()),
+                AppButton(key: const Key('exchangeDone'), label: 'Done'.tr, onPressed: () => Get.back<void>()),
               ]),
             ),
           ),
@@ -271,9 +271,9 @@ class _FindSale extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(Space.s4),
       children: [
-        Text('Find the sale', style: t.title.copyWith(color: p.textPrimary)),
+        Text('Find the sale'.tr, style: t.title.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s2),
-        AppTextField(key: const Key('exchangeFind'), label: 'Receipt no. (R1-000123, OFF-…, INV-…, CN-…)', textInputAction: TextInputAction.search, onSubmitted: c.findSale),
+        AppTextField(key: const Key('exchangeFind'), label: 'Receipt no. (R1-000123, OFF-…, INV-…, CN-…)'.tr, textInputAction: TextInputAction.search, onSubmitted: c.findSale),
         const SizedBox(height: Space.s2),
         Obx(() {
           if (c.finding.value) return const Center(child: Padding(padding: EdgeInsets.all(Space.s3), child: CircularProgressIndicator(key: Key('exchangeFinding'))));
@@ -305,28 +305,28 @@ class _PayDifference extends StatelessWidget {
       final split = c.split.value;
       final method = split ? c.splitMethod.value : c.payMethod.value;
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('The customer pays the difference with', style: t.caption.copyWith(color: p.textMuted)),
+        Text('The customer pays the difference with'.tr, style: t.caption.copyWith(color: p.textMuted)),
         Wrap(spacing: Space.s2, children: [
-          ChoiceChip(key: const Key('exchangeTenderCash'), label: const Text('Cash'), selected: !split && c.payMethod.value == 'cash', onSelected: (_) { c.split.value = false; c.payMethod.value = 'cash'; }),
-          ChoiceChip(key: const Key('exchangeTenderCard'), label: const Text('Card'), selected: !split && c.payMethod.value == 'card', onSelected: (_) { c.split.value = false; c.payMethod.value = 'card'; }),
-          ChoiceChip(key: const Key('exchangeTenderOther'), label: const Text('Bank / other'), selected: !split && c.payMethod.value == 'other', onSelected: (_) { c.split.value = false; c.payMethod.value = 'other'; }),
-          ChoiceChip(key: const Key('exchangeTenderSplit'), label: const Text('Split'), selected: split, onSelected: (_) => c.split.value = true),
+          ChoiceChip(key: const Key('exchangeTenderCash'), label: Text('Cash'.tr), selected: !split && c.payMethod.value == 'cash', onSelected: (_) { c.split.value = false; c.payMethod.value = 'cash'; }),
+          ChoiceChip(key: const Key('exchangeTenderCard'), label: Text('Card'.tr), selected: !split && c.payMethod.value == 'card', onSelected: (_) { c.split.value = false; c.payMethod.value = 'card'; }),
+          ChoiceChip(key: const Key('exchangeTenderOther'), label: Text('Bank / other'.tr), selected: !split && c.payMethod.value == 'other', onSelected: (_) { c.split.value = false; c.payMethod.value = 'other'; }),
+          ChoiceChip(key: const Key('exchangeTenderSplit'), label: Text('Split'.tr), selected: split, onSelected: (_) => c.split.value = true),
         ]),
         if (split) ...[
           const SizedBox(height: Space.s1),
           Wrap(spacing: Space.s2, children: [
-            ChoiceChip(key: const Key('exchangeSplitCard'), label: const Text('Cash + card'), selected: c.splitMethod.value == 'card', onSelected: (_) => c.splitMethod.value = 'card'),
-            ChoiceChip(key: const Key('exchangeSplitOther'), label: const Text('Cash + bank / other'), selected: c.splitMethod.value == 'other', onSelected: (_) => c.splitMethod.value = 'other'),
+            ChoiceChip(key: const Key('exchangeSplitCard'), label: Text('Cash + card'.tr), selected: c.splitMethod.value == 'card', onSelected: (_) => c.splitMethod.value = 'card'),
+            ChoiceChip(key: const Key('exchangeSplitOther'), label: Text('Cash + bank / other'.tr), selected: c.splitMethod.value == 'other', onSelected: (_) => c.splitMethod.value = 'other'),
           ]),
           AppTextField(key: const Key('exchangeSplitAmount'), label: '${c.splitMethod.value == 'card' ? 'Card' : 'Bank / other'} part', keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (v) => c.splitAmount.value = double.tryParse(v)),
         ],
         if (method == 'card') ...[
-          AppTextField(key: const Key('exchangeApproval'), label: 'Approval code (from the card slip)', onChanged: (v) => c.approvalCode.value = v),
-          AppTextField(key: const Key('exchangeLast4'), label: 'Last 4 digits', keyboardType: TextInputType.number, onChanged: (v) => c.last4.value = v),
+          AppTextField(key: const Key('exchangeApproval'), label: 'Approval code (from the card slip)'.tr, onChanged: (v) => c.approvalCode.value = v),
+          AppTextField(key: const Key('exchangeLast4'), label: 'Last 4 digits'.tr, keyboardType: TextInputType.number, onChanged: (v) => c.last4.value = v),
         ],
-        if (method == 'other') AppTextField(key: const Key('exchangeReference'), label: 'Transfer reference', onChanged: (v) => c.reference.value = v),
+        if (method == 'other') AppTextField(key: const Key('exchangeReference'), label: 'Transfer reference'.tr, onChanged: (v) => c.reference.value = v),
         if (!split ? c.payMethod.value == 'cash' : true)
-          AppTextField(key: const Key('exchangeHanded'), label: 'Cash handed over (optional)', keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (v) => c.handed.value = double.tryParse(v)),
+          AppTextField(key: const Key('exchangeHanded'), label: 'Cash handed over (optional)'.tr, keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (v) => c.handed.value = double.tryParse(v)),
       ]);
     });
   }

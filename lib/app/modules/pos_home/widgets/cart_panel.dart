@@ -41,7 +41,7 @@ class CartPanel extends StatelessWidget {
       header: _CartHeader(c: c, iconKey: cartIconKey),
       body: Obx(() {
         if (c.cartItems.isEmpty) {
-          return const EmptyState(icon: Icons.shopping_bag_outlined, title: 'Cart is empty', message: 'Tap a product to add it to the sale.');
+          return EmptyState(icon: Icons.shopping_bag_outlined, title: 'Cart is empty'.tr, message: 'Tap a product to add it to the sale.'.tr);
         }
         final n = c.cartItems.length;
         return ListView.separated(
@@ -79,7 +79,7 @@ class _CartHeader extends StatelessWidget {
             child: Icon(Icons.shopping_bag_outlined, size: 20, color: p.accentFg),
           ),
           const SizedBox(width: Space.s3),
-          Expanded(child: Text('Current sale', style: context.type.title.copyWith(color: p.textPrimary))),
+          Expanded(child: Text('Current sale'.tr, style: context.type.title.copyWith(color: p.textPrimary))),
           Obx(
             () => c.itemCount == 0
                 ? const SizedBox.shrink()
@@ -91,7 +91,7 @@ class _CartHeader extends StatelessWidget {
           Obx(() => OnlineOrderSyncService.supported && c.hasItems
               ? IconButton(
                   key: const Key('deliverCartButton'),
-                  tooltip: 'Deliver to customer',
+                  tooltip: 'Deliver to customer'.tr,
                   constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
                   icon: Icon(Icons.local_shipping_outlined, color: p.textSecondary),
                   onPressed: () => DeliverOrderSheet.open(context, c),
@@ -100,7 +100,7 @@ class _CartHeader extends StatelessWidget {
           Obx(
             () => IconButton(
               key: const Key('clearCartButton'),
-              tooltip: 'Clear cart',
+              tooltip: 'Clear cart'.tr,
               constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
               icon: Icon(Icons.delete_outline_rounded, color: c.hasItems ? p.textSecondary : p.textMuted.withValues(alpha: 0.4)),
               onPressed: c.hasItems ? () => _confirmClear(context) : null,
@@ -112,7 +112,7 @@ class _CartHeader extends StatelessWidget {
   }
 
   Future<void> _confirmClear(BuildContext context) async {
-    final ok = await AppDialog.confirm(context, title: 'Clear the cart?', message: 'All items in this sale will be removed.', confirmLabel: 'Clear cart', destructive: true);
+    final ok = await AppDialog.confirm(context, title: 'Clear the cart?'.tr, message: 'All items in this sale will be removed.'.tr, confirmLabel: 'Clear cart', destructive: true);
     if (ok) {
       CartRemovalUndo.of(c).invalidate();
       c.clearSale();
@@ -160,14 +160,14 @@ class CartLine extends StatelessWidget {
                         if (item.modifiers.isNotEmpty)
                           Text(item.modifiers.map((m) => m.name).join(', '), key: Key('lineMods_${item.cartKey}'), style: context.type.caption.copyWith(color: p.textSecondary)),
                         if (item.bookUnitPrice != null && item.modifiers.isEmpty && item.serverUnitPrice == null)
-                          Text('Price book · list ${Money.format(item.listPrice)}', key: Key('lineBook_${item.cartKey}'), style: context.type.caption.copyWith(color: p.accentFg)),
+                          Text('Price book · list @a0'.trParams({'a0': Money.format(item.listPrice)}), key: Key('lineBook_${item.cartKey}'), style: context.type.caption.copyWith(color: p.accentFg)),
                         if (item.isCustom)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
                             child: Text('Custom item${item.taxCategory == 'exempt' ? ' · tax exempt' : ''}', key: const Key('customLineTag'), style: context.type.caption.copyWith(color: p.accentFg)),
                           ),
                         const SizedBox(height: 2),
-                        Text('${Money.format(item.unitPrice)} each', style: context.type.amountSm.copyWith(color: p.textMuted)),
+                        Text('@a0 each'.trParams({'a0': Money.format(item.unitPrice)}), style: context.type.amountSm.copyWith(color: p.textMuted)),
                       ],
                     ),
                   ),
@@ -244,17 +244,17 @@ class CartFooter extends StatelessWidget {
                     Icon(Icons.sell_outlined, size: 18, color: p.warningFg),
                     const SizedBox(width: Space.s2),
                     Expanded(child: Text(c.heldCouponNotice.value!, style: t.caption.copyWith(color: p.warningFg))),
-                    IconButton(key: const Key('heldCouponNoticeDismiss'), tooltip: 'Dismiss', constraints: const BoxConstraints(minWidth: 36, minHeight: 36), icon: Icon(Icons.close_rounded, size: 18, color: p.warningFg), onPressed: () => c.heldCouponNotice.value = null),
+                    IconButton(key: const Key('heldCouponNoticeDismiss'), tooltip: 'Dismiss'.tr, constraints: const BoxConstraints(minWidth: 36, minHeight: 36), icon: Icon(Icons.close_rounded, size: 18, color: p.warningFg), onPressed: () => c.heldCouponNotice.value = null),
                   ],
                 ),
               ),
             Row(
               children: [
-                Expanded(child: _ActionChip(key: const Key('customItemButton'), icon: Icons.edit_note_rounded, label: 'Custom item', onPressed: c.isChargingOrHolding.value ? null : () => CustomItemSheet.open(c))),
+                Expanded(child: _ActionChip(key: const Key('customItemButton'), icon: Icons.edit_note_rounded, label: 'Custom item'.tr, onPressed: c.isChargingOrHolding.value ? null : () => CustomItemSheet.open(c))),
                 const SizedBox(width: Space.s2),
                 Expanded(child: _ActionChip(key: const Key('couponButton'), icon: Icons.sell_rounded, label: c.appliedCoupon.value == null ? 'Coupon' : c.appliedCoupon.value!.code, active: c.appliedCoupon.value != null, onPressed: (!c.hasItems || c.isChargingOrHolding.value) ? null : () => CouponSheet.open(c))),
                 const SizedBox(width: Space.s2),
-                Expanded(child: _ActionChip(key: const Key('discountSheetButton'), icon: Icons.percent_rounded, label: 'Discount', onPressed: (!c.hasItems || c.isChargingOrHolding.value) ? null : () => DiscountSheet.open(c))),
+                Expanded(child: _ActionChip(key: const Key('discountSheetButton'), icon: Icons.percent_rounded, label: 'Discount'.tr, onPressed: (!c.hasItems || c.isChargingOrHolding.value) ? null : () => DiscountSheet.open(c))),
               ],
             ),
             const SizedBox(height: Space.s2),
@@ -273,14 +273,14 @@ class CartFooter extends StatelessWidget {
             const SizedBox(height: Space.s2),
             AppTextField(
               key: const Key('customerField'),
-              label: 'Customer (optional)',
-              hint: 'Walk-in',
+              label: 'Customer (optional)'.tr,
+              hint: 'Walk-in'.tr,
               controller: c.customerController,
               prefixIcon: Icons.person_outline_rounded,
               onChanged: c.onCustomerTextChanged,
               suffix: IconButton(
                 key: const Key('customerPickerButton'),
-                tooltip: 'Choose a customer',
+                tooltip: 'Choose a customer'.tr,
                 constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
                 icon: Icon(Icons.person_search_rounded, color: p.accentFg),
                 onPressed: c.openCustomerPicker,
@@ -340,7 +340,7 @@ class CartFooter extends StatelessWidget {
             const ReceiptDivider(padding: EdgeInsets.symmetric(vertical: Space.s2)),
             Row(
               children: [
-                Expanded(child: Text('Total', style: t.subtitle.copyWith(color: p.textPrimary))),
+                Expanded(child: Text('Total'.tr, style: t.subtitle.copyWith(color: p.textPrimary))),
                 AmountText(Money.format(totals.total), style: t.amountLg),
               ],
             ),
@@ -351,7 +351,7 @@ class CartFooter extends StatelessWidget {
                   flex: 2,
                   child: AppButton(
                     key: const Key('holdButton'),
-                    label: 'Hold',
+                    label: 'Hold'.tr,
                     icon: Icons.pause_rounded,
                     variant: AppButtonVariant.secondary,
                     onPressed: (!c.hasItems || c.isChargingOrHolding.value || blockedDiscount) ? null : () => HoldConfirmSheet.open(c),
@@ -375,7 +375,7 @@ class CartFooter extends StatelessWidget {
               child: TextButton.icon(
                 key: const Key('cartExchangeButton'),
                 icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                label: const Text('These are for an exchange'),
+                label: Text('These are for an exchange'.tr),
                 onPressed: (!c.hasItems || c.isChargingOrHolding.value) ? null : c.startExchangeFromCart,
               ),
             ),

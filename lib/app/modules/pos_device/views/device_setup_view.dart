@@ -81,7 +81,7 @@ class _DeviceSetupViewState extends State<DeviceSetupView> {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Set up this device')),
+      appBar: AppBar(title: Text('Set up this device'.tr)),
       body: SafeArea(
         child: _loading
             ? Center(
@@ -151,11 +151,11 @@ class _DeviceSetupViewState extends State<DeviceSetupView> {
                                       ),
                                     ),
                             ),
-                            const GateHeader(
+                            GateHeader(
                               icon: Icons.tablet_mac_rounded,
-                              title: 'Which register is this device?',
+                              title: 'Which register is this device?'.tr,
                               subtitle:
-                                  'After this, staff sign in with their PIN and your owner password is not kept on the device.',
+                                  'After this, staff sign in with their PIN and your owner password is not kept on the device.'.tr,
                             ),
                             const SizedBox(height: Space.s6),
                             DropdownButtonFormField<String>(
@@ -174,15 +174,15 @@ class _DeviceSetupViewState extends State<DeviceSetupView> {
                               ),
                               dropdownColor: p.surfaceRaised,
                               borderRadius: Radii.rMd,
-                              decoration: const InputDecoration(
-                                labelText: 'Register',
+                              decoration: InputDecoration(
+                                labelText: 'Register'.tr,
                                 prefixIcon: Icon(Icons.point_of_sale_outlined),
                               ),
                             ),
                             const SizedBox(height: Space.s4),
                             AppTextField(
                               key: const Key('setupName'),
-                              label: 'Device name',
+                              label: 'Device name'.tr,
                               controller: _name,
                               prefixIcon: Icons.badge_outlined,
                               textInputAction: TextInputAction.done,
@@ -204,7 +204,7 @@ class _DeviceSetupViewState extends State<DeviceSetupView> {
                             const SizedBox(height: Space.s6),
                             AppButton(
                               key: const Key('setupConfirm'),
-                              label: 'Register this device',
+                              label: 'Register this device'.tr,
                               size: AppButtonSize.lg,
                               loading: _busy,
                               onPressed: _registerId == null ? null : _go,

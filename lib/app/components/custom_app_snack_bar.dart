@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/config/resources/app_sounds.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -23,9 +24,9 @@ class CustomAppSnackbar {
     SoundUtil.play(soundPath);
   }
 
-  static void success(String message) => show(title: 'Success', message: message, type: ToastType.success, soundPath: AppSounds.iphoneSuccessSound);
+  static void success(String message) => show(title: 'Success'.tr, message: message, type: ToastType.success, soundPath: AppSounds.iphoneSuccessSound);
 
-  static void error(String message) => show(title: 'Error', message: message, type: ToastType.error, soundPath: AppSounds.errorSound);
+  static void error(String message) => show(title: 'Error'.tr, message: message, type: ToastType.error, soundPath: AppSounds.errorSound);
 
-  static void warning(String message) => show(title: 'Warning', message: message, type: ToastType.warning, soundPath: AppSounds.warningSound);
+  static void warning(String message) => show(title: 'Warning'.tr, message: message, type: ToastType.warning, soundPath: AppSounds.warningSound);
 }

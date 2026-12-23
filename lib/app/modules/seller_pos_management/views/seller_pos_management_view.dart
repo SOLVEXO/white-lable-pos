@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/app/components/store_brand_logo.dart';
 import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:flutter/material.dart';
@@ -119,8 +120,8 @@ class _AccountMenu extends StatelessWidget {
       case _AccountAction.logout:
         final ok = await AppDialog.confirm(
           context,
-          title: 'Logout',
-          message: 'Are you sure you want to logout?',
+          title: 'Logout'.tr,
+          message: 'Are you sure you want to logout?'.tr,
           confirmLabel: 'Logout',
           destructive: true,
         );
@@ -137,7 +138,7 @@ class _AccountMenu extends StatelessWidget {
     final p = context.palette;
     return PopupMenuButton<_AccountAction>(
       key: const Key('accountMenu'),
-      tooltip: 'Account',
+      tooltip: 'Account'.tr,
       icon: Icon(Icons.more_vert_rounded, color: p.textPrimary),
       onSelected: (a) => _onSelected(context, a),
       itemBuilder: (_) => [
@@ -151,7 +152,7 @@ class _AccountMenu extends StatelessWidget {
                 color: p.textSecondary,
               ),
               const SizedBox(width: Space.s3),
-              const Text('All stores'),
+              Text('All stores'.tr),
             ],
           ),
         ),
@@ -162,7 +163,7 @@ class _AccountMenu extends StatelessWidget {
               Icon(Icons.logout_rounded, size: IconSizes.md, color: p.danger),
               const SizedBox(width: Space.s3),
               Text(
-                'Log out',
+                'Log out'.tr,
                 style: context.type.body.copyWith(color: p.danger),
               ),
             ],
@@ -232,18 +233,18 @@ class _OpenPosHeroCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Open POS Terminal',
+            'Open POS Terminal'.tr,
             style: t.title.copyWith(color: p.textPrimary),
           ),
           const SizedBox(height: Space.s1),
           Text(
-            'Start a new sales session on this device',
+            'Start a new sales session on this device'.tr,
             style: t.bodySmall.copyWith(color: p.textSecondary),
           ),
         ],
       );
       final button = AppButton(
-        label: 'Launch',
+        label: 'Launch'.tr,
         icon: Icons.arrow_forward_rounded,
         loading: isChecking,
         expand: !horizontal,
@@ -291,13 +292,13 @@ class _StatsRow extends StatelessWidget {
     return Obx(() {
       final employees = StatTile(
         icon: Icons.people_alt_rounded,
-        label: 'Employees',
+        label: 'Employees'.tr,
         value: c.employees.length.toDouble(),
         formatter: _count,
       );
       final registers = StatTile(
         icon: Icons.point_of_sale_rounded,
-        label: 'Registers',
+        label: 'Registers'.tr,
         value: c.registers.length.toDouble(),
         formatter: _count,
       );
@@ -360,18 +361,18 @@ class _ReportsLinksRow extends StatelessWidget {
     final links = <_LinkChip>[
       _LinkChip(
         icon: Icons.bar_chart_rounded,
-        label: 'Reports',
+        label: 'Reports'.tr,
         onTap: () => Get.toNamed(Routes.posRangeReport),
       ),
       if (showAuditLog)
         _LinkChip(
           icon: Icons.history_rounded,
-          label: 'Activity Log',
+          label: 'Activity Log'.tr,
           onTap: () => Get.toNamed(Routes.posAuditLog),
         ),
       _LinkChip(
         icon: Icons.store_mall_directory_rounded,
-        label: 'Locations',
+        label: 'Locations'.tr,
         onTap: () => Get.toNamed(Routes.sellerPosLocations),
       ),
     ];
@@ -632,9 +633,9 @@ class _EmployeesSection extends StatelessWidget {
         ),
         Obx(() {
           if (c.employees.isEmpty) {
-            return const _EmptyCard(
+            return _EmptyCard(
               icon: Icons.person_add_outlined,
-              message: 'No employees yet. Add one to get started.',
+              message: 'No employees yet. Add one to get started.'.tr,
             );
           }
           return _RowList(
@@ -648,7 +649,7 @@ class _EmployeesSection extends StatelessWidget {
   }
 
   void _showAddEmployeeSheet(BuildContext context) {
-    AppBottomSheet.showGet(_AddEmployeeSheet(c: c), title: 'Add Employee');
+    AppBottomSheet.showGet(_AddEmployeeSheet(c: c), title: 'Add Employee'.tr);
   }
 }
 
@@ -702,7 +703,7 @@ class _EmployeeTile extends StatelessWidget {
   void _showEditEmployeeSheet(BuildContext context, PosEmployeeModel emp) {
     AppBottomSheet.showGet(
       _EditEmployeeSheet(c: c, emp: emp),
-      title: 'Edit Employee',
+      title: 'Edit Employee'.tr,
     );
   }
 
@@ -710,10 +711,10 @@ class _EmployeeTile extends StatelessWidget {
     final ctrl = TextEditingController();
     CustomConfirmDialog.show(
       context,
-      title: 'Reset PIN',
+      title: 'Reset PIN'.tr,
       confirmLabel: 'Reset',
       contentBuilder: (_) => AppTextField(
-        label: 'New 4-digit PIN',
+        label: 'New 4-digit PIN'.tr,
         controller: ctrl,
         keyboardType: TextInputType.number,
         inputFormatters: [LengthLimitingTextInputFormatter(4)],
@@ -722,7 +723,7 @@ class _EmployeeTile extends StatelessWidget {
       onConfirm: () {
         final pin = ctrl.text.trim();
         if (pin.length != 4 || int.tryParse(pin) == null) {
-          CustomAppSnackbar.warning('PIN must be exactly 4 digits.');
+          CustomAppSnackbar.warning('PIN must be exactly 4 digits.'.tr);
           return;
         }
         c.resetEmployeePin(emp, pin);
@@ -733,8 +734,8 @@ class _EmployeeTile extends StatelessWidget {
   void _confirmDelete(BuildContext context, PosEmployeeModel emp) {
     CustomConfirmDialog.show(
       context,
-      title: 'Remove Employee',
-      message: 'Remove ${emp.name}? They will no longer be able to log in.',
+      title: 'Remove Employee'.tr,
+      message: 'Remove @a0? They will no longer be able to log in.'.trParams({'a0': emp.name}),
       confirmLabel: 'Remove',
       destructive: true,
       onConfirm: () => c.deleteEmployee(emp),
@@ -758,14 +759,14 @@ class _AddEmployeeSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
-          label: 'Full Name',
+          label: 'Full Name'.tr,
           controller: c.empNameCtrl,
           prefixIcon: Icons.person_outline_rounded,
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: Space.s3),
         AppTextField(
-          label: 'Email Address',
+          label: 'Email Address'.tr,
           controller: c.empEmailCtrl,
           keyboardType: TextInputType.emailAddress,
           prefixIcon: Icons.email_outlined,
@@ -773,7 +774,7 @@ class _AddEmployeeSheet extends StatelessWidget {
         ),
         const SizedBox(height: Space.s3),
         AppTextField(
-          label: '4-Digit PIN',
+          label: '4-Digit PIN'.tr,
           controller: c.empPinCtrl,
           keyboardType: TextInputType.number,
           inputFormatters: [LengthLimitingTextInputFormatter(4)],
@@ -786,7 +787,7 @@ class _AddEmployeeSheet extends StatelessWidget {
           () => DropdownButtonFormField<String>(
             initialValue: c.empRole.value,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Role'),
+            decoration: InputDecoration(labelText: 'Role'.tr),
             icon: Icon(
               Icons.keyboard_arrow_down_rounded,
               color: p.textSecondary,
@@ -819,7 +820,7 @@ class _AddEmployeeSheet extends StatelessWidget {
                         ? c.empShiftId.value
                         : null,
                     hint: Text(
-                      'Assign Shift (optional)',
+                      'Assign Shift (optional)'.tr,
                       style: t.body.copyWith(color: p.textMuted),
                     ),
                     isExpanded: true,
@@ -848,7 +849,7 @@ class _AddEmployeeSheet extends StatelessWidget {
         const SizedBox(height: Space.s5),
         Obx(
           () => AppButton(
-            label: 'Add Employee',
+            label: 'Add Employee'.tr,
             loading: c.isSavingEmployee.value,
             onPressed: c.isSavingEmployee.value ? null : c.addEmployee,
           ),
@@ -896,7 +897,7 @@ class _EditEmployeeSheetState extends State<_EditEmployeeSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
-          label: 'Full Name',
+          label: 'Full Name'.tr,
           controller: _nameCtrl,
           prefixIcon: Icons.person_outline_rounded,
         ),
@@ -904,7 +905,7 @@ class _EditEmployeeSheetState extends State<_EditEmployeeSheet> {
         DropdownButtonFormField<String>(
           initialValue: _role,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Role'),
+          decoration: InputDecoration(labelText: 'Role'.tr),
           icon: Icon(Icons.keyboard_arrow_down_rounded, color: p.textSecondary),
           dropdownColor: p.surface,
           onChanged: (v) {
@@ -927,8 +928,8 @@ class _EditEmployeeSheetState extends State<_EditEmployeeSheet> {
           DropdownButtonFormField<String>(
             initialValue: _shiftId,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Shift'),
-            hint: Text('No shift', style: t.body.copyWith(color: p.textMuted)),
+            decoration: InputDecoration(labelText: 'Shift'.tr),
+            hint: Text('No shift'.tr, style: t.body.copyWith(color: p.textMuted)),
             icon: Icon(
               Icons.keyboard_arrow_down_rounded,
               color: p.textSecondary,
@@ -951,7 +952,7 @@ class _EditEmployeeSheetState extends State<_EditEmployeeSheet> {
         ],
         const SizedBox(height: Space.s5),
         AppButton(
-          label: 'Save Changes',
+          label: 'Save Changes'.tr,
           loading: _saving,
           onPressed: _saving
               ? null
@@ -990,9 +991,9 @@ class _RegistersSection extends StatelessWidget {
         ),
         Obx(() {
           if (c.registers.isEmpty) {
-            return const _EmptyCard(
+            return _EmptyCard(
               icon: Icons.point_of_sale_outlined,
-              message: 'No registers. Add one to start processing sales.',
+              message: 'No registers. Add one to start processing sales.'.tr,
             );
           }
           return _RowList(
@@ -1006,7 +1007,7 @@ class _RegistersSection extends StatelessWidget {
   }
 
   void _showAddRegisterSheet(BuildContext context) {
-    AppBottomSheet.showGet(_AddRegisterSheet(c: c), title: 'Add Register');
+    AppBottomSheet.showGet(_AddRegisterSheet(c: c), title: 'Add Register'.tr);
   }
 }
 
@@ -1062,10 +1063,10 @@ class _RegisterTile extends StatelessWidget {
     final ctrl = TextEditingController(text: reg.name);
     CustomConfirmDialog.show(
       context,
-      title: 'Rename Register',
+      title: 'Rename Register'.tr,
       confirmLabel: 'Save',
       contentBuilder: (_) =>
-          AppTextField(label: 'Register Name', controller: ctrl),
+          AppTextField(label: 'Register Name'.tr, controller: ctrl),
       onConfirm: () {
         final name = ctrl.text.trim();
         if (name.isNotEmpty) c.updateRegister(reg, name: name);
@@ -1076,8 +1077,8 @@ class _RegisterTile extends StatelessWidget {
   void _confirmDeleteRegister(BuildContext context, StoreRegister reg) {
     CustomConfirmDialog.show(
       context,
-      title: 'Delete Register',
-      message: 'Delete "${reg.name}"? This fails if it has an open session.',
+      title: 'Delete Register'.tr,
+      message: 'Delete "@a0"? This fails if it has an open session.'.trParams({'a0': reg.name}),
       confirmLabel: 'Delete',
       destructive: true,
       onConfirm: () => c.deleteRegister(reg),
@@ -1096,15 +1097,15 @@ class _AddRegisterSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
-          label: 'Register Name',
-          hint: 'e.g. Counter 1',
+          label: 'Register Name'.tr,
+          hint: 'e.g. Counter 1'.tr,
           controller: c.regNameCtrl,
           prefixIcon: Icons.point_of_sale_outlined,
         ),
         const SizedBox(height: Space.s5),
         Obx(
           () => AppButton(
-            label: 'Add Register',
+            label: 'Add Register'.tr,
             loading: c.isSavingRegister.value,
             onPressed: c.isSavingRegister.value ? null : c.addRegister,
           ),
@@ -1131,9 +1132,9 @@ class _ShiftsSection extends StatelessWidget {
         ),
         Obx(() {
           if (c.shifts.isEmpty) {
-            return const _EmptyCard(
+            return _EmptyCard(
               icon: Icons.schedule_outlined,
-              message: 'No shifts defined. Add shifts to assign to employees.',
+              message: 'No shifts defined. Add shifts to assign to employees.'.tr,
             );
           }
           return _RowList(
@@ -1147,7 +1148,7 @@ class _ShiftsSection extends StatelessWidget {
   }
 
   void _showAddShiftSheet(BuildContext context) {
-    AppBottomSheet.showGet(_AddShiftSheet(c: c), title: 'Add Shift');
+    AppBottomSheet.showGet(_AddShiftSheet(c: c), title: 'Add Shift'.tr);
   }
 }
 
@@ -1193,16 +1194,16 @@ class _ShiftTile extends StatelessWidget {
     final endCtrl = TextEditingController(text: shift.endTime);
     CustomConfirmDialog.show(
       context,
-      title: 'Edit Shift',
+      title: 'Edit Shift'.tr,
       confirmLabel: 'Save',
       contentBuilder: (ctx) {
-        final start = AppTextField(label: 'Start', controller: startCtrl);
-        final end = AppTextField(label: 'End', controller: endCtrl);
+        final start = AppTextField(label: 'Start'.tr, controller: startCtrl);
+        final end = AppTextField(label: 'End'.tr, controller: endCtrl);
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppTextField(label: 'Name', controller: nameCtrl),
+            AppTextField(label: 'Name'.tr, controller: nameCtrl),
             const SizedBox(height: Space.s3),
             if (_largeText(ctx)) ...[
               start,
@@ -1231,8 +1232,8 @@ class _ShiftTile extends StatelessWidget {
   void _confirmDeleteShift(BuildContext context, StoreShift shift) {
     CustomConfirmDialog.show(
       context,
-      title: 'Delete Shift',
-      message: 'Delete "${shift.name}"?',
+      title: 'Delete Shift'.tr,
+      message: 'Delete "@a0"?'.trParams({'a0': shift.name}),
       confirmLabel: 'Delete',
       destructive: true,
       onConfirm: () async {
@@ -1245,9 +1246,9 @@ class _ShiftTile extends StatelessWidget {
   void _confirmForceDeleteShift(BuildContext context, StoreShift shift) {
     CustomConfirmDialog.show(
       context,
-      title: 'Employees Assigned',
+      title: 'Employees Assigned'.tr,
       message:
-          'This shift still has employees assigned. Unassign them and delete anyway?',
+          'This shift still has employees assigned. Unassign them and delete anyway?'.tr,
       confirmLabel: 'Force Delete',
       destructive: true,
       onConfirm: () => c.deleteShift(shift, force: true),
@@ -1262,14 +1263,14 @@ class _AddShiftSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final start = AppTextField(
-      label: 'Start',
-      hint: 'e.g. 08:00',
+      label: 'Start'.tr,
+      hint: 'e.g. 08:00'.tr,
       controller: c.shiftStartCtrl,
       prefixIcon: Icons.login_rounded,
     );
     final end = AppTextField(
-      label: 'End',
-      hint: 'e.g. 16:00',
+      label: 'End'.tr,
+      hint: 'e.g. 16:00'.tr,
       controller: c.shiftEndCtrl,
       prefixIcon: Icons.logout_rounded,
     );
@@ -1278,8 +1279,8 @@ class _AddShiftSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
-          label: 'Shift Name',
-          hint: 'e.g. Morning',
+          label: 'Shift Name'.tr,
+          hint: 'e.g. Morning'.tr,
           controller: c.shiftNameCtrl,
           prefixIcon: Icons.label_outline_rounded,
         ),
@@ -1299,7 +1300,7 @@ class _AddShiftSheet extends StatelessWidget {
         const SizedBox(height: Space.s5),
         Obx(
           () => AppButton(
-            label: 'Add Shift',
+            label: 'Add Shift'.tr,
             loading: c.isSavingShift.value,
             onPressed: c.isSavingShift.value ? null : c.addShift,
           ),
@@ -1345,9 +1346,9 @@ class _SessionsSection extends StatelessWidget {
         ),
         Obx(() {
           if (c.recentSessions.isEmpty) {
-            return const _EmptyCard(
+            return _EmptyCard(
               icon: Icons.history_rounded,
-              message: 'No sessions yet.',
+              message: 'No sessions yet.'.tr,
             );
           }
           final sessions = c.recentSessions.take(5).toList();
@@ -1368,16 +1369,16 @@ class _SessionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final isOpen = session.isOpen;
-    final dateStr = DateFormat(
+    final dateStr = localDigits(DateFormat(
       'MMM d, h:mm a',
-    ).format(session.openedAt.toLocal());
+    ).format(session.openedAt.toLocal()));
 
     return _ManageRow(
       leading: _IconTile(
         isOpen ? Icons.lock_open_rounded : Icons.lock_rounded,
         muted: !isOpen,
       ),
-      title: 'Session',
+      title: 'Session'.tr,
       titleBadge: StatusBadge(
         isOpen ? 'Open' : 'Closed',
         tone: isOpen ? StatusTone.success : StatusTone.neutral,
@@ -1396,7 +1397,7 @@ class _SessionTile extends StatelessWidget {
               animate: false,
             ),
             Text(
-              '${session.totalTransactions} txns',
+              '@a0 txns'.trParams({'a0': '${session.totalTransactions}'}),
               style: context.type.caption.copyWith(color: p.textSecondary),
             ),
           ],

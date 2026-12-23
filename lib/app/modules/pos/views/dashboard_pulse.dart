@@ -1,3 +1,5 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_dashboard_model.dart';
@@ -33,17 +35,17 @@ class DashboardPulse extends StatelessWidget {
         SectionHeader(d.isShiftScope ? 'Your shift so far' : 'Today'),
         Row(
           children: [
-            Expanded(child: _Stat(label: 'Sales', value: _m(d.netRevenue), keyName: 'pulseSales')),
+            Expanded(child: _Stat(label: 'Sales'.tr, value: _m(d.netRevenue), keyName: 'pulseSales')),
             const SizedBox(width: Space.s2),
-            Expanded(child: _Stat(label: 'Orders', value: '${d.orders}', keyName: 'pulseOrders')),
+            Expanded(child: _Stat(label: 'Orders'.tr, value: '${d.orders}', keyName: 'pulseOrders')),
           ],
         ),
         const SizedBox(height: Space.s2),
         Row(
           children: [
-            Expanded(child: _Stat(label: 'Average sale', value: _m(d.average), keyName: 'pulseAverage')),
+            Expanded(child: _Stat(label: 'Average sale'.tr, value: _m(d.average), keyName: 'pulseAverage')),
             const SizedBox(width: Space.s2),
-            Expanded(child: _Stat(label: 'Refunds', value: _m(d.refunds), keyName: 'pulseRefunds', tone: d.refunds > 0 ? p.dangerFg : null)),
+            Expanded(child: _Stat(label: 'Refunds'.tr, value: _m(d.refunds), keyName: 'pulseRefunds', tone: d.refunds > 0 ? p.dangerFg : null)),
           ],
         ),
         ],
@@ -124,7 +126,7 @@ class DashboardPulse extends StatelessWidget {
         const SizedBox(height: Space.s4),
         SectionHeader(d.shifts.length > 1 ? 'Open shifts' : 'Shift'),
         if (d.shifts.isEmpty)
-          AppCard(key: const Key('pulseNoShift'), radius: Radii.rMd, child: Text('No shift is open.', style: t.body.copyWith(color: p.textSecondary)))
+          AppCard(key: const Key('pulseNoShift'), radius: Radii.rMd, child: Text('No shift is open.'.tr, style: t.body.copyWith(color: p.textSecondary)))
         else
           for (final s in d.shifts)
             Padding(
@@ -136,7 +138,7 @@ class DashboardPulse extends StatelessWidget {
                   children: [
                     Icon(Icons.schedule_rounded, color: p.textSecondary),
                     const SizedBox(width: Space.s3),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.employeeName ?? 'Till', style: t.subtitle.copyWith(color: p.textPrimary)), Text(s.openedAt == null ? 'Open' : 'Open since ${DateFormat('HH:mm').format(s.openedAt!.toLocal())} · ${s.transactions} sales', style: t.caption.copyWith(color: p.textMuted))])),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.employeeName ?? 'Till', style: t.subtitle.copyWith(color: p.textPrimary)), Text(s.openedAt == null ? 'Open' : 'Open since ${localDigits(DateFormat('HH:mm').format(s.openedAt!.toLocal()))} · ${s.transactions} sales', style: t.caption.copyWith(color: p.textMuted))])),
                     AmountText(_m(s.totalSales), style: t.amountMd, color: p.textPrimary, animate: false),
                   ],
                 ),

@@ -54,31 +54,31 @@ class _AboutViewState extends State<AboutView> {
     final p = context.palette;
     final host = Uri.tryParse(AppEnv.apiBaseUrl)?.host ?? AppEnv.apiBaseUrl;
     return HubScaffold(
-      title: 'About',
+      title: 'About'.tr,
       listKey: const Key('aboutList'),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Space.s4),
           child: Column(
             children: [
-              Text('Solvexo POS', style: context.type.headline.copyWith(color: p.textPrimary)),
+              Text('Solvexo POS'.tr, style: context.type.headline.copyWith(color: p.textPrimary)),
               const SizedBox(height: Space.s1),
-              Text('Version ${AppVersion.label}', key: const Key('aboutVersion'), style: context.type.body.copyWith(color: p.textSecondary)),
+              Text('Version @a0'.trParams({'a0': AppVersion.label}), key: const Key('aboutVersion'), style: context.type.body.copyWith(color: p.textSecondary)),
             ],
           ),
         ),
         HubSection('This till', [
-          ReportRow(key: const Key('aboutBuild'), title: 'Version', value: AppVersion.version, detail: 'Build ${AppVersion.build}'),
-          ReportRow(key: const Key('aboutStore'), title: 'Store id', value: (_storeId ?? '').isEmpty ? 'Not set up' : _storeId!, onTap: (_storeId ?? '').isEmpty ? null : () => Clipboard.setData(ClipboardData(text: _storeId!))),
-          ReportRow(key: const Key('aboutEnv'), title: 'Environment', value: envLabel(AppEnv.name), detail: host),
-          ReportRow(key: const Key('aboutReceiptBase'), title: 'Receipt links', value: _receiptBase == null ? 'Not received yet' : 'Ready', detail: _receiptBase == null ? 'Receipts print without a QR until this till has loaded the store settings online' : Uri.tryParse(_receiptBase!)?.host),
+          ReportRow(key: const Key('aboutBuild'), title: 'Version'.tr, value: AppVersion.version, detail: 'Build ${AppVersion.build}'),
+          ReportRow(key: const Key('aboutStore'), title: 'Store id'.tr, value: (_storeId ?? '').isEmpty ? 'Not set up' : _storeId!, onTap: (_storeId ?? '').isEmpty ? null : () => Clipboard.setData(ClipboardData(text: _storeId!))),
+          ReportRow(key: const Key('aboutEnv'), title: 'Environment'.tr, value: envLabel(AppEnv.name), detail: host),
+          ReportRow(key: const Key('aboutReceiptBase'), title: 'Receipt links'.tr, value: _receiptBase == null ? 'Not received yet' : 'Ready', detail: _receiptBase == null ? 'Receipts print without a QR until this till has loaded the store settings online' : Uri.tryParse(_receiptBase!)?.host),
         ]),
         HubSection('Legal', [
-          HubRow(key: const Key('aboutLicences'), icon: Icons.description_outlined, title: 'Open-source licences', subtitle: 'The software this app is built with', onTap: () => showLicensePage(context: context, applicationName: 'Solvexo POS', applicationVersion: AppVersion.label)),
+          HubRow(key: const Key('aboutLicences'), icon: Icons.description_outlined, title: 'Open-source licences'.tr, subtitle: 'The software this app is built with'.tr, onTap: () => showLicensePage(context: context, applicationName: 'Solvexo POS', applicationVersion: AppVersion.label)),
         ]),
         Padding(
           padding: const EdgeInsets.all(Space.s4),
-          child: Text('Tap the store id to copy it for support.', textAlign: TextAlign.center, style: context.type.caption.copyWith(color: p.textMuted)),
+          child: Text('Tap the store id to copy it for support.'.tr, textAlign: TextAlign.center, style: context.type.caption.copyWith(color: p.textMuted)),
         ),
       ],
     );
@@ -131,7 +131,7 @@ class HelpView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return HubScaffold(
-      title: 'Help',
+      title: 'Help'.tr,
       listKey: const Key('helpList'),
       children: [
         for (final (title, icon, items) in topics)
@@ -209,7 +209,7 @@ class _HardwareCheckViewState extends State<HardwareCheckView> {
     Widget result(String? text, bool ok, Key key) => text == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(text, key: key, style: t.body.copyWith(color: ok ? p.successFg : p.danger)));
     final pr = _printer;
     return HubScaffold(
-      title: 'Hardware check',
+      title: 'Hardware check'.tr,
       listKey: const Key('hardwareList'),
       children: [
         HubSection('Receipt printer', [
@@ -220,7 +220,7 @@ class _HardwareCheckViewState extends State<HardwareCheckView> {
               children: [
                 Text(pr?.hasSavedPrinter == true ? 'Printer: ${pr!.savedPrinterName.value} · ${pr.paperMm.value} mm' : 'No printer set up on this device.', key: const Key('hwPrinter'), style: t.body.copyWith(color: p.textSecondary)),
                 const SizedBox(height: Space.s2),
-                AppButton(key: const Key('hwTestPrint'), label: 'Print a test page', icon: Icons.print_outlined, variant: AppButtonVariant.secondary, loading: _busy, onPressed: _busy ? null : () => _run((x) => x.printTest(), (m, ok) { _printResult = m; _printOk = ok; }, 'Test page sent. Check that every column is visible and nothing is cut off.')),
+                AppButton(key: const Key('hwTestPrint'), label: 'Print a test page'.tr, icon: Icons.print_outlined, variant: AppButtonVariant.secondary, loading: _busy, onPressed: _busy ? null : () => _run((x) => x.printTest(), (m, ok) { _printResult = m; _printOk = ok; }, 'Test page sent. Check that every column is visible and nothing is cut off.')),
                 result(_printResult, _printOk, const Key('hwPrintResult')),
               ],
             ),
@@ -232,9 +232,9 @@ class _HardwareCheckViewState extends State<HardwareCheckView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('The drawer is opened by the printer it is plugged into.', style: t.body.copyWith(color: p.textSecondary)),
+                Text('The drawer is opened by the printer it is plugged into.'.tr, style: t.body.copyWith(color: p.textSecondary)),
                 const SizedBox(height: Space.s2),
-                AppButton(key: const Key('hwDrawer'), label: 'Open the cash drawer', icon: Icons.inbox_outlined, variant: AppButtonVariant.secondary, onPressed: _busy ? null : () => _run((x) => x.openDrawer(), (m, ok) { _drawerResult = m; _drawerOk = ok; }, 'Drawer signal sent.')),
+                AppButton(key: const Key('hwDrawer'), label: 'Open the cash drawer'.tr, icon: Icons.inbox_outlined, variant: AppButtonVariant.secondary, onPressed: _busy ? null : () => _run((x) => x.openDrawer(), (m, ok) { _drawerResult = m; _drawerOk = ok; }, 'Drawer signal sent.')),
                 result(_drawerResult, _drawerOk, const Key('hwDrawerResult')),
               ],
             ),
@@ -246,13 +246,13 @@ class _HardwareCheckViewState extends State<HardwareCheckView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Tap the box and scan a barcode with a USB / Bluetooth scanner — it types the code and presses Enter. Or use the camera.', style: t.body.copyWith(color: p.textSecondary)),
+                Text('Tap the box and scan a barcode with a USB / Bluetooth scanner — it types the code and presses Enter. Or use the camera.'.tr, style: t.body.copyWith(color: p.textSecondary)),
                 const SizedBox(height: Space.s2),
-                AppTextField(key: const Key('hwScanBox'), label: 'Scan here', controller: _scanBox, onSubmitted: (v) => setState(() { _scanned = v.trim(); _scanBox.clear(); })),
+                AppTextField(key: const Key('hwScanBox'), label: 'Scan here'.tr, controller: _scanBox, onSubmitted: (v) => setState(() { _scanned = v.trim(); _scanBox.clear(); })),
                 const SizedBox(height: Space.s2),
                 AppButton(
                   key: const Key('hwCamera'),
-                  label: 'Test the camera scanner',
+                  label: 'Test the camera scanner'.tr,
                   icon: Icons.qr_code_scanner_rounded,
                   variant: AppButtonVariant.ghost,
                   onPressed: () async {

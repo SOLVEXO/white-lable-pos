@@ -48,7 +48,7 @@ class PosPinLoginController extends GetxController {
     try {
       final sid = await AppPreferences.getStoreId();
       if (sid == null || sid.isEmpty) {
-        CustomAppSnackbar.error('No active store. Please select a store first.');
+        CustomAppSnackbar.error('No active store. Please select a store first.'.tr);
         return;
       }
       storeId.value = sid;
@@ -97,12 +97,12 @@ class PosPinLoginController extends GetxController {
   Future<void> _submit() async {
     final emailVal = emailController.text.trim();
     if (emailVal.isEmpty) {
-      CustomAppSnackbar.warning('Enter your employee email first.');
+      CustomAppSnackbar.warning('Enter your employee email first.'.tr);
       clearPin();
       return;
     }
     if (selectedRegister.value == null) {
-      CustomAppSnackbar.warning('Select a register to continue.');
+      CustomAppSnackbar.warning('Select a register to continue.'.tr);
       clearPin();
       return;
     }
@@ -155,8 +155,7 @@ class PosPinLoginController extends GetxController {
                   .firstWhereOrNull((r) => r['id'] == activeSession.registerId)?['name'] ??
               'another register';
           CustomAppSnackbar.warning(
-            'You already have an open session on "$openRegisterName". '
-            'Switch to that register to resume, or ask a manager to close it first.',
+            'You already have an open session on "@a0". Switch to that register to resume, or ask a manager to close it first.'.trParams({'a0': openRegisterName}),
           );
           clearPin();
           return;
@@ -190,7 +189,7 @@ class PosPinLoginController extends GetxController {
         );
       }
     } catch (e) {
-      CustomAppSnackbar.error('Login failed. Please try again.');
+      CustomAppSnackbar.error('Login failed. Please try again.'.tr);
       clearPin();
     } finally {
       isLoading.value = false;

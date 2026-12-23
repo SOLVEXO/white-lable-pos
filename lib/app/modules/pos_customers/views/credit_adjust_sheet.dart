@@ -16,7 +16,7 @@ class CreditAdjustSheet extends StatefulWidget {
       controller: controller ?? CreditAdjustController(customerId: customerId, exponent: exponent),
       currencyCode: currencyCode,
     ),
-    title: 'Adjust store credit',
+    title: 'Adjust store credit'.tr,
   );
 
   @override
@@ -53,7 +53,7 @@ class _CreditAdjustSheetState extends State<CreditAdjustSheet> {
               Expanded(
                 child: ChoiceChip(
                   key: const Key('caAdd'),
-                  label: const Center(child: Text('Add credit')),
+                  label: Center(child: Text('Add credit'.tr)),
                   selected: c.adding.value,
                   onSelected: (_) => c.adding.value = true,
                 ),
@@ -62,7 +62,7 @@ class _CreditAdjustSheetState extends State<CreditAdjustSheet> {
               Expanded(
                 child: ChoiceChip(
                   key: const Key('caRemove'),
-                  label: const Center(child: Text('Remove credit')),
+                  label: Center(child: Text('Remove credit'.tr)),
                   selected: !c.adding.value,
                   onSelected: (_) => c.adding.value = false,
                 ),
@@ -73,7 +73,7 @@ class _CreditAdjustSheetState extends State<CreditAdjustSheet> {
         const SizedBox(height: Space.s3),
         AppTextField(
           key: const Key('caAmount'),
-          label: 'Amount (${widget.currencyCode})',
+          label: 'Amount (@a0)'.trParams({'a0': widget.currencyCode}),
           controller: _amount,
           mono: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -81,7 +81,7 @@ class _CreditAdjustSheetState extends State<CreditAdjustSheet> {
           onChanged: (s) => c.amountText.value = s,
         ),
         const SizedBox(height: Space.s3),
-        AppTextField(key: const Key('caNote'), label: 'Note (required)', controller: _note, maxLines: 2, onChanged: (s) => c.note.value = s),
+        AppTextField(key: const Key('caNote'), label: 'Note (required)'.tr, controller: _note, maxLines: 2, onChanged: (s) => c.note.value = s),
         Obx(
           () => c.error.value == null
               ? const SizedBox.shrink()
@@ -95,7 +95,7 @@ class _CreditAdjustSheetState extends State<CreditAdjustSheet> {
                 ),
         ),
         const SizedBox(height: Space.s4),
-        Obx(() => AppButton(key: const Key('caConfirm'), label: 'Confirm', loading: c.busy.value, onPressed: c.canSubmit ? _save : null)),
+        Obx(() => AppButton(key: const Key('caConfirm'), label: 'Confirm'.tr, loading: c.busy.value, onPressed: c.canSubmit ? _save : null)),
         const SizedBox(height: Space.s2),
       ],
     );

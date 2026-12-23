@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_customer_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
@@ -22,7 +23,7 @@ class CustomerAsOfBanner extends StatelessWidget {
           Icon(Icons.cloud_off_rounded, size: 18, color: p.warningFg),
           const SizedBox(width: Space.s2),
           Expanded(
-            child: Text('Offline. Showing $subject as of ${invDateTime(asOf)}.', style: context.type.caption.copyWith(color: p.warningFg)),
+            child: Text('Offline. Showing @a0 as of @a1.'.trParams({'a0': subject, 'a1': invDateTime(asOf)}), style: context.type.caption.copyWith(color: p.warningFg)),
           ),
         ],
       ),

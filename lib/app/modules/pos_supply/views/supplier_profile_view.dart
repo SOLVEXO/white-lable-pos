@@ -33,7 +33,7 @@ class SupplierProfileView extends StatelessWidget {
   Future<void> _return(SupplyReceipt r) async {
     final ok = await SupplierReturnSheet.open(receipt: r);
     if (ok == true) {
-      CustomAppSnackbar.success('Return recorded.');
+      CustomAppSnackbar.success('Return recorded.'.tr);
       await c.load();
     }
   }
@@ -41,7 +41,7 @@ class SupplierProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Supplier',
+      title: 'Supplier'.tr,
       maxWidth: 760,
       body: Obx(() {
         if (!supplyOnlineRx().value && c.profile.value == null) return const SupplyNeedsInternet(subject: 'Supplier details');
@@ -107,7 +107,7 @@ class SupplierProfileView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('You owe', style: t.caption.copyWith(color: pal.textSecondary)),
+              Text('You owe'.tr, style: t.caption.copyWith(color: pal.textSecondary)),
               if (owed != null) AmountText(owed, key: const Key('supplierBalance'), style: t.amountLg, animate: false),
               const SizedBox(height: Space.s3),
               AgingBuckets(aging: p.aging, cur: p.cur),
@@ -119,18 +119,18 @@ class SupplierProfileView extends StatelessWidget {
           spacing: Space.s2,
           runSpacing: Space.s2,
           children: [
-            AppButton(key: const Key('supplierEdit'), label: 'Edit', variant: AppButtonVariant.secondary, expand: false, onPressed: () => _edit(p)),
+            AppButton(key: const Key('supplierEdit'), label: 'Edit'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => _edit(p)),
             AppButton(
               key: const Key('supplierNewPo'),
-              label: 'New order',
+              label: 'New order'.tr,
               variant: AppButtonVariant.secondary,
               expand: false,
               onPressed: () => Get.toNamed(Routes.posSupplyOrderForm, arguments: {'supplierId': s.id}),
             ),
-            AppButton(key: const Key('supplierPay'), label: 'Pay', expand: false, onPressed: p.cur == null || !supplyOnlineRx().value ? null : () => _pay(p)),
+            AppButton(key: const Key('supplierPay'), label: 'Pay'.tr, expand: false, onPressed: p.cur == null || !supplyOnlineRx().value ? null : () => _pay(p)),
             AppButton(
               key: const Key('supplierLedger'),
-              label: 'Ledger',
+              label: 'Ledger'.tr,
               variant: AppButtonVariant.secondary,
               expand: false,
               onPressed: () => Get.toNamed(Routes.posSupplyLedger, arguments: {'supplierId': s.id}),
@@ -140,7 +140,7 @@ class SupplierProfileView extends StatelessWidget {
         // G5.1: what this supplier supplies (from its purchase orders)
         const InvSectionTitle('Products supplied'),
         if (p.supplied.isEmpty)
-          Text('Nothing ordered from this supplier yet.', key: const Key('suppliedEmpty'), style: t.body.copyWith(color: pal.textMuted))
+          Text('Nothing ordered from this supplier yet.'.tr, key: const Key('suppliedEmpty'), style: t.body.copyWith(color: pal.textMuted))
         else
           for (final x in p.supplied)
             Padding(
@@ -173,7 +173,7 @@ class SupplierProfileView extends StatelessWidget {
             ),
         const InvSectionTitle('Recent purchase orders'),
         if (p.orders.isEmpty)
-          Text('No purchase orders yet.', style: t.body.copyWith(color: pal.textMuted))
+          Text('No purchase orders yet.'.tr, style: t.body.copyWith(color: pal.textMuted))
         else
           for (final o in p.orders)
             PoTile(
@@ -183,7 +183,7 @@ class SupplierProfileView extends StatelessWidget {
             ),
         const InvSectionTitle('Recent receipts'),
         if (p.receipts.isEmpty)
-          Text('Nothing received yet.', style: t.body.copyWith(color: pal.textMuted))
+          Text('Nothing received yet.'.tr, style: t.body.copyWith(color: pal.textMuted))
         else
           for (final r in p.receipts) _ReceiptTile(receipt: r, cur: p.cur, onReturn: () => _return(r)),
       ],
@@ -226,7 +226,7 @@ class _ReceiptTile extends StatelessWidget {
               ),
             ),
             if (money != null) Text(money, style: t.amountMd.copyWith(color: pal.textPrimary)),
-            IconButton(key: Key('receiptReturn_${receipt.id}'), tooltip: 'Return to supplier', icon: const Icon(Icons.assignment_return_outlined), onPressed: onReturn),
+            IconButton(key: Key('receiptReturn_${receipt.id}'), tooltip: 'Return to supplier'.tr, icon: const Icon(Icons.assignment_return_outlined), onPressed: onReturn),
           ],
         ),
       ),

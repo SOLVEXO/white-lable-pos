@@ -84,7 +84,7 @@ class _AttendanceRecordViewState extends State<AttendanceRecordView> {
         if (!didPop) Navigator.of(context).pop(record);
       },
       child: InvScaffold(
-        title: 'Attendance record',
+        title: 'Attendance record'.tr,
         maxWidth: 640,
         body: ListView(
           key: const Key('recordView'),
@@ -110,7 +110,7 @@ class _AttendanceRecordViewState extends State<AttendanceRecordView> {
             const InvSectionTitle('Breaks'),
             if (record.breaks.isEmpty)
               Text(
-                'No breaks.',
+                'No breaks.'.tr,
                 key: const Key('recNoBreaks'),
                 style: t.body.copyWith(color: p.textMuted),
               )
@@ -128,7 +128,7 @@ class _AttendanceRecordViewState extends State<AttendanceRecordView> {
             if (record.corrected) ...[
               const InvSectionTitle('Corrected'),
               Text(
-                'A manager corrected this record. The original punches are kept; the figures above are the corrected ones.',
+                'A manager corrected this record. The original punches are kept; the figures above are the corrected ones.'.tr,
                 key: const Key('recCorrectedNote'),
                 style: t.body.copyWith(color: p.textSecondary),
               ),
@@ -136,7 +136,7 @@ class _AttendanceRecordViewState extends State<AttendanceRecordView> {
             _History(c: detail),
             if (manager && !record.isVoided) ...[
               const SizedBox(height: Space.s4),
-              AppButton(key: const Key('recCorrect'), label: 'Correct', icon: Icons.edit_note_rounded, variant: AppButtonVariant.secondary, onPressed: _correct),
+              AppButton(key: const Key('recCorrect'), label: 'Correct'.tr, icon: Icons.edit_note_rounded, variant: AppButtonVariant.secondary, onPressed: _correct),
             ],
           ],
         ),
@@ -159,7 +159,7 @@ class _History extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(top: Space.s4),
           child: Text(
-            'The punches and corrections need an internet connection.',
+            'The punches and corrections need an internet connection.'.tr,
             key: const Key('recDetailOffline'),
             style: t.body.copyWith(color: p.textMuted),
           ),
@@ -184,7 +184,7 @@ class _History extends StatelessWidget {
                 style: t.body.copyWith(color: p.dangerFg),
               ),
               const SizedBox(height: Space.s2),
-              AppButton(key: const Key('recDetailRetry'), label: 'Try again', variant: AppButtonVariant.secondary, onPressed: c.load),
+              AppButton(key: const Key('recDetailRetry'), label: 'Try again'.tr, variant: AppButtonVariant.secondary, onPressed: c.load),
             ],
           ),
         );
@@ -195,7 +195,7 @@ class _History extends StatelessWidget {
           const InvSectionTitle('Punches'),
           if (d.punches.isEmpty)
             Text(
-              'No punches.',
+              'No punches.'.tr,
               key: const Key('recNoPunches'),
               style: t.body.copyWith(color: p.textMuted),
             )
@@ -225,7 +225,7 @@ class _PunchRow extends StatelessWidget {
           Text('${x.label} · ${teamTime(x.at)}', style: t.body.copyWith(color: p.textPrimary)),
           if (x.timesDiffer)
             Text(
-              'Device time ${teamTime(x.deviceAt)} · server time ${teamTime(x.serverAt)}',
+              'Device time @a0 · server time @a1'.trParams({'a0': teamTime(x.deviceAt), 'a1': teamTime(x.serverAt)}),
               key: Key('punchTimes_${x.id}'),
               style: t.caption.copyWith(color: p.textSecondary),
             ),
@@ -263,7 +263,7 @@ class _CorrectionRow extends StatelessWidget {
               for (final c in changes) Text(c, style: t.body.copyWith(color: p.textSecondary)),
               if (x.reason != null)
                 Text(
-                  'Reason: ${x.reason}',
+                  'Reason: @a0'.trParams({'a0': '${x.reason}'}),
                   key: Key('corrReason_${x.id}'),
                   style: t.caption.copyWith(color: p.textMuted),
                 ),

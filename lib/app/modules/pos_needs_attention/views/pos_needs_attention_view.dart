@@ -24,7 +24,7 @@ class PosNeedsAttentionView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppPage(
-      title: 'Needs attention',
+      title: 'Needs attention'.tr,
       body: Obx(() {
         final unsynced = c.items.where((r) => r.isUnresolved || r.isDiscarding).toList();
         final flagged = c.flaggedSales;
@@ -52,7 +52,7 @@ class PosNeedsAttentionView extends StatelessWidget {
                       Icon(Icons.cloud_done_outlined, size: IconSizes.xl, color: p.successFg),
                       const SizedBox(height: Space.s3),
                       Text(
-                        'Everything is synced. Nothing needs attention.',
+                        'Everything is synced. Nothing needs attention.'.tr,
                         textAlign: TextAlign.center,
                         style: context.type.body.copyWith(color: p.textSecondary),
                       ),
@@ -175,7 +175,7 @@ class _StatusHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${c.waitingCount} waiting · ${c.rejectedCount} rejected', // counts come from the queue (the list below only holds the oldest waiting rows)
+                    '@a0 waiting · @a1 rejected'.trParams({'a0': '${c.waitingCount}', 'a1': '${c.rejectedCount}'}), // counts come from the queue (the list below only holds the oldest waiting rows)
                     style: t.subtitle.copyWith(color: p.textPrimary),
                   ),
                   const SizedBox(height: 2),
@@ -193,7 +193,7 @@ class _StatusHeader extends StatelessWidget {
                     height: Space.minTouch,
                     child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
                   )
-                : AppButton(label: 'Sync now', icon: Icons.sync_rounded, variant: AppButtonVariant.ghost, expand: false, onPressed: c.syncNow),
+                : AppButton(label: 'Sync now'.tr, icon: Icons.sync_rounded, variant: AppButtonVariant.ghost, expand: false, onPressed: c.syncNow),
           ],
         ),
       );
@@ -229,7 +229,7 @@ class _UnsyncedTile extends StatelessWidget {
         if (r.isDiscarding && (r.discardReason ?? '').isNotEmpty) _detail(context, 'Reason: ${r.discardReason}', color: p.textMuted),
         if (!r.isDiscarding)
           _actions([
-            AppButton(label: 'Retry', variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.retry(r)),
+            AppButton(label: 'Retry'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.retry(r)),
             Obx(
               () => AppButton(
                 label: c.isManager.value ? 'Discard…' : 'Discard (manager)',
@@ -271,7 +271,7 @@ class _CashTile extends StatelessWidget {
         ],
         if (r.isFailed)
           _actions([
-            AppButton(key: Key('cashRetry_${r.id}'), label: 'Retry', variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.retryCash(r)),
+            AppButton(key: Key('cashRetry_${r.id}'), label: 'Retry'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.retryCash(r)),
             Obx(
               () => AppButton(
                 key: Key('cashDismiss_${r.id}'),
@@ -297,7 +297,7 @@ class _AnomalyTile extends StatelessWidget {
   Future<void> _fix() async {
     final rec = await c.findRecord(anomaly);
     if (rec == null) {
-      CustomAppSnackbar.warning('That record could not be found. Open the attendance list to fix it.');
+      CustomAppSnackbar.warning('That record could not be found. Open the attendance list to fix it.'.tr);
       return;
     }
     final fixed = await CorrectionSheet.open(rec);
@@ -316,9 +316,9 @@ class _AnomalyTile extends StatelessWidget {
         const SizedBox(height: Space.s1),
         _detail(context, a.detail),
         _actions([
-          if (a.fixable) AppButton(key: Key('anomalyFix_${a.eventId ?? a.kind}'), label: 'Fix', variant: AppButtonVariant.secondary, expand: false, onPressed: _fix),
+          if (a.fixable) AppButton(key: Key('anomalyFix_${a.eventId ?? a.kind}'), label: 'Fix'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: _fix),
           if (a.ackable)
-            AppButton(key: Key('anomalyAck_${a.eventId ?? a.kind}'), label: 'Acknowledge', variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.ackAnomaly(a)),
+            AppButton(key: Key('anomalyAck_${a.eventId ?? a.kind}'), label: 'Acknowledge'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.ackAnomaly(a)),
         ]),
       ],
     );
@@ -350,7 +350,7 @@ class _ClockQueueTile extends StatelessWidget {
         ],
         if (r.isFailed)
           _actions([
-            AppButton(key: Key('clockRetry_${r.id}'), label: 'Retry', variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.retryClock(r)),
+            AppButton(key: Key('clockRetry_${r.id}'), label: 'Retry'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.retryClock(r)),
             Obx(
               () => AppButton(
                 key: Key('clockDismiss_${r.id}'),
@@ -431,7 +431,7 @@ class _DigitalTile extends StatelessWidget {
           }
           return _actions([
             if (canAttach)
-              AppButton(key: const Key('digitalAttach'), label: 'Attach to sale…', variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.attachToSale(i)),
+              AppButton(key: const Key('digitalAttach'), label: 'Attach to sale…'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.attachToSale(i)),
             AppButton(
               key: const Key('digitalRefund'),
               label: i.reason == PosAttentionReason.refundFailed ? 'Retry refund' : 'Refund…',
@@ -439,7 +439,7 @@ class _DigitalTile extends StatelessWidget {
               expand: false,
               onPressed: () => c.refund(i),
             ),
-            AppButton(key: const Key('digitalResolve'), label: 'Resolve with note…', variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.resolveWithNote(i)),
+            AppButton(key: const Key('digitalResolve'), label: 'Resolve with note…'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.resolveWithNote(i)),
           ]);
         }),
       ],

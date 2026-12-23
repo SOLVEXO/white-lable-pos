@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -34,9 +35,9 @@ class _TransfersViewState extends State<TransfersView> {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Transfers',
+      title: 'Transfers'.tr,
       actions: [
-        Obx(() => TextButton.icon(key: const Key('transferNew'), onPressed: c.busy.value ? null : () => ShipTransferSheet.open(c), icon: const Icon(Icons.local_shipping_outlined), label: const Text('Send stock'))),
+        Obx(() => TextButton.icon(key: const Key('transferNew'), onPressed: c.busy.value ? null : () => ShipTransferSheet.open(c), icon: const Icon(Icons.local_shipping_outlined), label: Text('Send stock'.tr))),
       ],
       body: Obx(() {
         if (!reportsOnlineRx().value && c.transfers.isEmpty) return const ReportsNeedsInternet(subject: 'Transfers');
@@ -67,7 +68,7 @@ class _TransfersViewState extends State<TransfersView> {
             else if (c.error.value != null && c.transfers.isEmpty)
               InvErrorState(message: c.error.value!, onRetry: c.load)
             else if (c.transfers.isEmpty)
-              EmptyState(key: const Key('transferEmpty'), icon: Icons.local_shipping_outlined, title: 'No transfers', message: c.status.value == 'open' ? 'Nothing is on its way between locations.' : 'None with this status.')
+              EmptyState(key: const Key('transferEmpty'), icon: Icons.local_shipping_outlined, title: 'No transfers'.tr, message: c.status.value == 'open' ? 'Nothing is on its way between locations.' : 'None with this status.')
             else
               for (final t in c.transfers) _TransferCard(c: c, t: t),
           ],
@@ -85,11 +86,11 @@ class _TransferCard extends StatelessWidget {
   Future<void> _cancel(BuildContext context) async {
     final ok = await Get.dialog<bool>(
       AlertDialog(
-        title: const Text('Cancel this transfer?'),
-        content: Text('${t.quantity} × ${t.itemName} go back to ${t.fromLocationName}.'),
+        title: Text('Cancel this transfer?'.tr),
+        content: Text('@a0 × @a1 go back to @a2.'.trParams({'a0': '${t.quantity}', 'a1': t.itemName, 'a2': t.fromLocationName})),
         actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: const Text('Keep it')),
-          TextButton(key: const Key('transferCancelConfirm'), onPressed: () => Get.back(result: true), child: const Text('Cancel transfer')),
+          TextButton(onPressed: () => Get.back(result: false), child: Text('Keep it'.tr)),
+          TextButton(key: const Key('transferCancelConfirm'), onPressed: () => Get.back(result: true), child: Text('Cancel transfer'.tr)),
         ],
       ),
     );
@@ -128,7 +129,7 @@ class _TransferCard extends StatelessWidget {
             Text(
               [
                 t.receivedQuantity > 0 && t.open ? '${t.receivedQuantity} of ${t.quantity} arrived' : '${t.quantity} unit${t.quantity == 1 ? '' : 's'}',
-                if (t.createdAt != null) 'sent ${DateFormat('d MMM, HH:mm').format(t.createdAt!)}',
+                if (t.createdAt != null) 'sent ${localDigits(DateFormat('d MMM, HH:mm').format(t.createdAt!))}',
                 if (t.transferredByName != null) 'by ${t.transferredByName}',
               ].join(' · '),
               style: tt.caption.copyWith(color: p.textMuted),
@@ -140,8 +141,8 @@ class _TransferCard extends StatelessWidget {
                 child: Wrap(
                   spacing: Space.s2,
                   children: [
-                    FilledButton.tonal(key: Key('transferReceive_${t.id}'), onPressed: c.busy.value ? null : () => ReceiveTransferSheet.open(c, t), child: const Text('Receive')),
-                    if (t.cancellable) TextButton(key: Key('transferCancel_${t.id}'), onPressed: c.busy.value ? null : () => _cancel(context), child: const Text('Cancel')),
+                    FilledButton.tonal(key: Key('transferReceive_${t.id}'), onPressed: c.busy.value ? null : () => ReceiveTransferSheet.open(c, t), child: Text('Receive'.tr)),
+                    if (t.cancellable) TextButton(key: Key('transferCancel_${t.id}'), onPressed: c.busy.value ? null : () => _cancel(context), child: Text('Cancel'.tr)),
                   ],
                 ),
               ),
@@ -173,24 +174,24 @@ class _ReceiveTransferSheetState extends State<ReceiveTransferSheet> {
   @override
   Widget build(BuildContext context) => AppSheetSurface(
     key: const Key('receiveSheet'),
-    title: 'Receive · ${widget.t.itemName}',
+    title: 'Receive · @a0'.trParams({'a0': widget.t.itemName}),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('${widget.t.outstanding} on the way to ${widget.t.toLocationName}.', style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
+        Text('@a0 on the way to @a1.'.trParams({'a0': '${widget.t.outstanding}', 'a1': widget.t.toLocationName}), style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
         const SizedBox(height: Space.s2),
         TextField(
           key: const Key('receiveQty'),
           controller: _qty,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'How many arrived'),
+          decoration: InputDecoration(labelText: 'How many arrived'.tr),
         ),
         const SizedBox(height: Space.s3),
         Obx(
           () => AppButton(
             key: const Key('receiveConfirm'),
-            label: 'Receive',
+            label: 'Receive'.tr,
             loading: widget.c.busy.value,
             onPressed: widget.c.busy.value
                 ? null
@@ -260,12 +261,12 @@ class _ShipTransferSheetState extends State<ShipTransferSheet> {
     final locs = widget.c.locations;
     return AppSheetSurface(
       key: const Key('shipSheet'),
-      title: 'Send stock to another location',
+      title: 'Send stock to another location'.tr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_product == null) ...[
-            TextField(key: const Key('shipSearch'), controller: _q, decoration: const InputDecoration(labelText: 'Find a product (name, SKU, barcode)'), onChanged: _search),
+            TextField(key: const Key('shipSearch'), controller: _q, decoration: InputDecoration(labelText: 'Find a product (name, SKU, barcode)'.tr), onChanged: _search),
             for (final pr in _found.take(8))
               ListTile(
                 key: Key('shipProduct_${pr.productId}'),
@@ -281,7 +282,7 @@ class _ShipTransferSheetState extends State<ShipTransferSheet> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(_product!.name, style: t.subtitle.copyWith(color: p.textPrimary)),
-              trailing: TextButton(onPressed: () => setState(() => _product = _variant = null), child: const Text('Change')),
+              trailing: TextButton(onPressed: () => setState(() => _product = _variant = null), child: Text('Change'.tr)),
             ),
             if (_product!.variants.length > 1)
               Wrap(
@@ -294,19 +295,19 @@ class _ShipTransferSheetState extends State<ShipTransferSheet> {
           ],
           const SizedBox(height: Space.s2),
           if (locs.length < 2)
-            Text('Transfers need at least two locations. Add one in Locations.', key: const Key('shipNoLocations'), style: t.caption.copyWith(color: p.warningFg))
+            Text('Transfers need at least two locations. Add one in Locations.'.tr, key: const Key('shipNoLocations'), style: t.caption.copyWith(color: p.warningFg))
           else ...[
             DropdownButtonFormField<String>(
               key: const Key('shipFrom'),
               initialValue: _from,
-              decoration: const InputDecoration(labelText: 'From'),
+              decoration: InputDecoration(labelText: 'From'.tr),
               items: [for (final l in locs) DropdownMenuItem(value: l.id, child: Text(l.name))],
               onChanged: (v) => setState(() => _from = v),
             ),
             DropdownButtonFormField<String>(
               key: const Key('shipTo'),
               initialValue: _to,
-              decoration: const InputDecoration(labelText: 'To'),
+              decoration: InputDecoration(labelText: 'To'.tr),
               items: [
                 for (final l in locs)
                   if (l.id != _from) DropdownMenuItem(value: l.id, child: Text(l.name)),
@@ -319,15 +320,15 @@ class _ShipTransferSheetState extends State<ShipTransferSheet> {
             controller: _qty,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'How many'),
+            decoration: InputDecoration(labelText: 'How many'.tr),
           ),
-          TextField(key: const Key('shipNote'), controller: _note, maxLength: 300, decoration: const InputDecoration(labelText: 'Note (optional)')),
+          TextField(key: const Key('shipNote'), controller: _note, maxLength: 300, decoration: InputDecoration(labelText: 'Note (optional)'.tr)),
           Obx(() => widget.c.actionError.value == null ? const SizedBox.shrink() : Text(widget.c.actionError.value!, key: const Key('shipError'), style: t.caption.copyWith(color: p.dangerFg))),
           const SizedBox(height: Space.s2),
           Obx(
             () => AppButton(
               key: const Key('shipConfirm'),
-              label: 'Send',
+              label: 'Send'.tr,
               loading: widget.c.busy.value,
               onPressed: widget.c.busy.value || _variant == null || _from == null || _to == null
                   ? null

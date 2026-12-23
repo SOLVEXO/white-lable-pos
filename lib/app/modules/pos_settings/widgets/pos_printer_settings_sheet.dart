@@ -19,7 +19,7 @@ class PosPrinterSettingsSheet extends StatelessWidget {
     final stack = MediaQuery.textScalerOf(context).scale(16) > 19;
     final testPrint = AppButton(
       key: const Key('testPrint'),
-      label: 'Print test page',
+      label: 'Print test page'.tr,
       variant: AppButtonVariant.secondary,
       icon: Icons.print_rounded,
       expand: true,
@@ -28,13 +28,13 @@ class PosPrinterSettingsSheet extends StatelessWidget {
         if (err != null) {
           CustomAppSnackbar.error(err);
         } else {
-          CustomAppSnackbar.success('Test page sent to the printer.');
+          CustomAppSnackbar.success('Test page sent to the printer.'.tr);
         }
       },
     );
     final testDrawer = AppButton(
       key: const Key('testDrawer'),
-      label: 'Open drawer',
+      label: 'Open drawer'.tr,
       variant: AppButtonVariant.secondary,
       icon: Icons.point_of_sale_rounded,
       expand: true,
@@ -44,18 +44,18 @@ class PosPrinterSettingsSheet extends StatelessWidget {
       },
     );
     return AppSheetFrame(
-      title: 'Printer settings',
+      title: 'Printer settings'.tr,
       child: Obx(() => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (!canEdit)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s3),
-                child: Text('Only a manager can change these.', style: t.bodySmall.copyWith(color: p.textSecondary)),
+                child: Text('Only a manager can change these.'.tr, style: t.bodySmall.copyWith(color: p.textSecondary)),
               ),
-            Text('Paper width', style: t.label.copyWith(color: p.textPrimary)),
+            Text('Paper width'.tr, style: t.label.copyWith(color: p.textPrimary)),
             const SizedBox(height: Space.s2),
             SegmentedButton<int>(
               key: const Key('paperWidth'),
-              segments: const [ButtonSegment(value: 58, label: Text('58 mm')), ButtonSegment(value: 80, label: Text('80 mm'))],
+              segments: [ButtonSegment(value: 58, label: Text('58 mm'.tr)), ButtonSegment(value: 80, label: Text('80 mm'.tr))],
               selected: {service.paperMm.value},
               onSelectionChanged: canEdit ? (s) => service.setPaperMm(s.first) : null,
             ),
@@ -63,30 +63,30 @@ class PosPrinterSettingsSheet extends StatelessWidget {
             SwitchListTile(
               key: const Key('autoPrint'),
               contentPadding: EdgeInsets.zero,
-              title: Text('Print receipt after each sale', style: t.body.copyWith(color: p.textPrimary)),
+              title: Text('Print receipt after each sale'.tr, style: t.body.copyWith(color: p.textPrimary)),
               value: service.autoPrint.value,
               onChanged: canEdit ? service.setAutoPrint : null,
             ),
             SwitchListTile(
               key: const Key('kickDrawer'),
               contentPadding: EdgeInsets.zero,
-              title: Text('Open cash drawer on cash sales', style: t.body.copyWith(color: p.textPrimary)),
-              subtitle: Text('Needs a drawer connected to the printer', style: t.bodySmall.copyWith(color: p.textSecondary)),
+              title: Text('Open cash drawer on cash sales'.tr, style: t.body.copyWith(color: p.textPrimary)),
+              subtitle: Text('Needs a drawer connected to the printer'.tr, style: t.bodySmall.copyWith(color: p.textSecondary)),
               value: service.kickDrawer.value,
               onChanged: canEdit ? service.setKickDrawer : null,
             ),
             Row(children: [
-              Expanded(child: Text('Copies', style: t.body.copyWith(color: p.textPrimary))),
+              Expanded(child: Text('Copies'.tr, style: t.body.copyWith(color: p.textPrimary))),
               IconButton(
                 key: const Key('copiesMinus'),
-                tooltip: 'Fewer copies',
+                tooltip: 'Fewer copies'.tr,
                 onPressed: canEdit && service.copies.value > 1 ? () => service.setCopies(service.copies.value - 1) : null,
                 icon: const Icon(Icons.remove_circle_outline),
               ),
               Text('${service.copies.value}', style: t.amountMd.copyWith(color: p.textPrimary)),
               IconButton(
                 key: const Key('copiesPlus'),
-                tooltip: 'More copies',
+                tooltip: 'More copies'.tr,
                 onPressed: canEdit && service.copies.value < 5 ? () => service.setCopies(service.copies.value + 1) : null,
                 icon: const Icon(Icons.add_circle_outline),
               ),

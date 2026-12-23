@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/app/components/fiscal_status_card.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -19,14 +20,14 @@ class CreditNoteView extends StatelessWidget {
     final t = context.type;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Credit note'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
+      appBar: AppBar(title: Text('Credit note'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: Obx(() {
               final n = controller.note(number);
-              if (n == null) return Center(child: Text('Credit note not found', key: const Key('noteMissing'), style: t.body.copyWith(color: p.textSecondary)));
+              if (n == null) return Center(child: Text('Credit note not found'.tr, key: const Key('noteMissing'), style: t.body.copyWith(color: p.textSecondary)));
               String m(int v) => Money.format(v / (n.exponent <= 0 ? 1 : List.filled(n.exponent, 10).fold<num>(1, (a, b) => a * b)), currency: n.currency, exponent: n.exponent);
               return ListView(
                 padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s6),
@@ -37,17 +38,17 @@ class CreditNoteView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (n.sellerName != null) Text(n.sellerName!, style: t.title.copyWith(color: p.textPrimary)),
-                        if (n.sellerNtn != null) Text('NTN ${n.sellerNtn}', style: t.caption.copyWith(color: p.textSecondary)),
+                        if (n.sellerNtn != null) Text('NTN @a0'.trParams({'a0': '${n.sellerNtn}'}), style: t.caption.copyWith(color: p.textSecondary)),
                         const SizedBox(height: Space.s2),
                         Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: Space.s3, runSpacing: Space.s1, children: [
                           StatusBadge(n.number, key: const Key('noteNumber'), tone: StatusTone.danger, icon: Icons.assignment_return_outlined),
-                          if (n.createdAt != null) Text(DateFormat('d MMM yyyy, HH:mm').format(n.createdAt!.toLocal()), style: t.caption.copyWith(color: p.textMuted)),
+                          if (n.createdAt != null) Text(localDigits(DateFormat('d MMM yyyy, HH:mm').format(n.createdAt!.toLocal())), style: t.caption.copyWith(color: p.textMuted)),
                         ]),
                         const SizedBox(height: Space.s2),
                         Text('Against invoice ${n.invoiceNumber ?? '—'}', key: const Key('noteInvoice'), style: t.body.copyWith(color: p.textSecondary)),
-                        if ((n.reason ?? '').isNotEmpty) Text('Reason: ${n.reason}', style: t.caption.copyWith(color: p.textMuted)),
+                        if ((n.reason ?? '').isNotEmpty) Text('Reason: @a0'.trParams({'a0': '${n.reason}'}), style: t.caption.copyWith(color: p.textMuted)),
                         if (n.backfilledAt != null) Text('Backfilled ${n.backfilledAt!.toLocal().toString().substring(0, 10)} for an earlier ${n.backfilledFrom ?? 'refund'} — issued after the fact', key: const Key('noteBackfilled'), style: t.caption.copyWith(color: p.warningFg)),
-                        if (n.approvedBy != null) Text('Approved by a manager', key: const Key('noteApproved'), style: t.caption.copyWith(color: p.textMuted)),
+                        if (n.approvedBy != null) Text('Approved by a manager'.tr, key: const Key('noteApproved'), style: t.caption.copyWith(color: p.textMuted)),
                       ],
                     ),
                   ),
@@ -68,7 +69,7 @@ class CreditNoteView extends StatelessWidget {
                                     Text(l.restock ? 'Back on the shelf' : 'Not restocked${(l.restockReason ?? '').isNotEmpty ? ' — ${l.restockReason}' : ''}', style: t.caption.copyWith(color: l.restock ? p.textMuted : p.warningFg)),
                                   ]),
                                 ),
-                                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(m(l.netMinor), style: t.amountMd.copyWith(color: p.textPrimary)), Text('+ ${m(l.taxMinor)} tax', style: t.caption.copyWith(color: p.textMuted))]),
+                                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(m(l.netMinor), style: t.amountMd.copyWith(color: p.textPrimary)), Text('+ @a0 tax'.trParams({'a0': m(l.taxMinor)}), style: t.caption.copyWith(color: p.textMuted))]),
                               ],
                             ),
                           ),
@@ -76,7 +77,7 @@ class CreditNoteView extends StatelessWidget {
                         ReceiptRow('Value excluding tax', m(n.netMinor)),
                         ReceiptRow('Tax reversed', m(n.taxMinor)),
                         const SizedBox(height: Space.s1),
-                        Row(children: [Expanded(child: Text('Credited', style: t.subtitle.copyWith(color: p.textPrimary))), AmountText(m(n.totalMinor), key: const Key('noteTotal'), style: t.amountLg)]),
+                        Row(children: [Expanded(child: Text('Credited'.tr, style: t.subtitle.copyWith(color: p.textPrimary))), AmountText(m(n.totalMinor), key: const Key('noteTotal'), style: t.amountLg)]),
                         const Divider(),
                         for (final tn in n.tenders) ReceiptRow('Refunded to ${switch (tn.method) { 'raast_qr' => 'Raast', 'store_credit' => 'store credit', _ => tn.method }}', m(tn.amountMinor)),
                       ],
@@ -91,17 +92,17 @@ class CreditNoteView extends StatelessWidget {
                       children: [
                         Expanded(child: AppButton(key: const Key('notePrint'), label: controller.isPrinted('credit_note', n.id) ? 'Reprint' : 'Print original', icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.printCreditNote(n))),
                         const SizedBox(width: Space.s3),
-                        Expanded(child: AppButton(key: const Key('noteReturnSlip'), label: 'Return receipt', icon: Icons.receipt_long_outlined, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.printReturnReceipt(n))),
+                        Expanded(child: AppButton(key: const Key('noteReturnSlip'), label: 'Return receipt'.tr, icon: Icons.receipt_long_outlined, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.printReturnReceipt(n))),
                       ],
                     ),
                   ),
-                  AppButton(key: const Key('noteViewPdf'), label: 'View PDF', icon: Icons.picture_as_pdf_outlined, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.viewCreditNotePdf(n)),
+                  AppButton(key: const Key('noteViewPdf'), label: 'View PDF'.tr, icon: Icons.picture_as_pdf_outlined, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.viewCreditNotePdf(n)),
                   const SizedBox(height: Space.s3),
                   Row(
                     children: [
-                      Expanded(child: AppButton(key: const Key('notePdf'), label: 'Share PDF', icon: Icons.ios_share_rounded, loading: controller.busy.value, onPressed: controller.busy.value ? null : () => controller.shareCreditNotePdf(n))),
+                      Expanded(child: AppButton(key: const Key('notePdf'), label: 'Share PDF'.tr, icon: Icons.ios_share_rounded, loading: controller.busy.value, onPressed: controller.busy.value ? null : () => controller.shareCreditNotePdf(n))),
                       const SizedBox(width: Space.s3),
-                      Expanded(child: AppButton(key: const Key('noteLink'), label: 'Share link', icon: Icons.link_rounded, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.shareLink(creditNoteNumber: n.number))),
+                      Expanded(child: AppButton(key: const Key('noteLink'), label: 'Share link'.tr, icon: Icons.link_rounded, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.shareLink(creditNoteNumber: n.number))),
                     ],
                   ),
                 ],

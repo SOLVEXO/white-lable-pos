@@ -26,25 +26,25 @@ class InvStockListView extends StatelessWidget {
       title: c.lowOnly ? 'Low stock' : 'Stock',
       // G4.6: the low items of one supplier → a draft purchase order (managers; the server decides)
       actions: [
-        if (c.lowOnly) TextButton.icon(key: const Key('draftPoButton'), onPressed: () => DraftPoSheet.open(), icon: const Icon(Icons.post_add_rounded), label: const Text('Draft PO')),
+        if (c.lowOnly) TextButton.icon(key: const Key('draftPoButton'), onPressed: () => DraftPoSheet.open(), icon: const Icon(Icons.post_add_rounded), label: Text('Draft PO'.tr)),
         // P3: choose items, then print their labels
         Obx(() => c.selectMode.value
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 TextButton.icon(
                   key: const Key('stockPrintLabels'),
-                  onPressed: c.selected.isEmpty ? null : () => showPrintLabels([for (final r in c.selectedRows) r.toLabelItem()], title: 'Print labels'),
+                  onPressed: c.selected.isEmpty ? null : () => showPrintLabels([for (final r in c.selectedRows) r.toLabelItem()], title: 'Print labels'.tr),
                   icon: const Icon(Icons.label_outline_rounded),
-                  label: Text('Labels (${c.selected.length})'),
+                  label: Text('Labels (@a0)'.trParams({'a0': '${c.selected.length}'})),
                 ),
-                IconButton(key: const Key('stockSelectDone'), tooltip: 'Cancel selection', icon: const Icon(Icons.close_rounded), onPressed: c.toggleSelectMode),
+                IconButton(key: const Key('stockSelectDone'), tooltip: 'Cancel selection'.tr, icon: const Icon(Icons.close_rounded), onPressed: c.toggleSelectMode),
               ])
-            : IconButton(key: const Key('stockSelect'), tooltip: 'Select items to print labels', icon: const Icon(Icons.label_outline_rounded), onPressed: c.toggleSelectMode)),
+            : IconButton(key: const Key('stockSelect'), tooltip: 'Select items to print labels'.tr, icon: const Icon(Icons.label_outline_rounded), onPressed: c.toggleSelectMode)),
       ],
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s2),
-            child: AppSearchBar(hint: 'Search name, SKU or barcode', onChanged: c.onQueryChanged),
+            child: AppSearchBar(hint: 'Search name, SKU or barcode'.tr, onChanged: c.onQueryChanged),
           ),
           if (!c.lowOnly)
             SizedBox(
@@ -75,7 +75,7 @@ class InvStockListView extends StatelessWidget {
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: Space.s4),
                         children: [
-                          Padding(padding: const EdgeInsets.only(right: Space.s2), child: ChoiceChip(key: const Key('invLoc_all'), avatar: const Icon(Icons.store_mall_directory_outlined, size: 16), label: const Text('All locations'), selected: c.locationId.value == null, onSelected: (_) => c.setLocation(null))),
+                          Padding(padding: const EdgeInsets.only(right: Space.s2), child: ChoiceChip(key: const Key('invLoc_all'), avatar: const Icon(Icons.store_mall_directory_outlined, size: 16), label: Text('All locations'.tr), selected: c.locationId.value == null, onSelected: (_) => c.setLocation(null))),
                           for (final l in c.locations)
                             Padding(padding: const EdgeInsets.only(right: Space.s2), child: ChoiceChip(key: Key('invLoc_${l.id}'), label: Text(l.name), selected: c.locationId.value == l.id, onSelected: (_) => c.setLocation(l.id))),
                         ],
@@ -201,7 +201,7 @@ class InvStockRowTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(row.unlimited ? '∞' : '${row.locationStock ?? row.stock}', key: Key('invRowQty_${row.variantId}'), style: t.amountMd.copyWith(color: p.textPrimary)),
-                if (row.locationStock != null && !row.unlimited) Text('of ${row.stock} in store', style: t.caption.copyWith(color: p.textMuted)) else InvStockBadge(row),
+                if (row.locationStock != null && !row.unlimited) Text('of @a0 in store'.trParams({'a0': '${row.stock}'}), style: t.caption.copyWith(color: p.textMuted)) else InvStockBadge(row),
               ],
             ),
             if (!selecting) Icon(Icons.chevron_right_rounded, color: p.textMuted),

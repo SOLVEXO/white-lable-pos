@@ -30,13 +30,13 @@ class PriceBookSheet extends StatelessWidget {
     );
     return AppSheetSurface(
       key: const Key('priceBookSheet'),
-      title: 'Prices for this sale',
+      title: 'Prices for this sale'.tr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           row(null, 'Normal prices', c.selectedCustomer.value != null ? 'The customer\'s own price book applies, if they have one' : null),
           for (final b in c.bookChoices) row(b.id, b.name, [if (b.note != null) b.note!, '${b.entries.length} item${b.entries.length == 1 ? '' : 's'}'].join(' · ')),
-          if (c.bookChoices.isEmpty) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('No price book is in force now.', style: t.caption.copyWith(color: p.textSecondary))),
+          if (c.bookChoices.isEmpty) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('No price book is in force now.'.tr, style: t.caption.copyWith(color: p.textSecondary))),
         ],
       ),
     );

@@ -9,7 +9,7 @@ class CouponSheet extends StatefulWidget {
   const CouponSheet({super.key, required this.c});
   final PosHomeController c;
 
-  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(CouponSheet(c: c), title: 'Coupon');
+  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(CouponSheet(c: c), title: 'Coupon'.tr);
 
   @override
   State<CouponSheet> createState() => _CouponSheetState();
@@ -52,15 +52,15 @@ class _CouponSheetState extends State<CouponSheet> {
                 children: [
                   Icon(Icons.sell_rounded, color: p.accent),
                   const SizedBox(width: Space.s3),
-                  Expanded(child: Text('${applied.code} applied', key: const Key('couponApplied'), style: context.type.subtitle.copyWith(color: p.textPrimary))),
-                  TextButton(key: const Key('couponRemove'), onPressed: () { widget.c.removeCoupon(); Get.back(); }, child: const Text('Remove')),
+                  Expanded(child: Text('@a0 applied'.trParams({'a0': applied.code}), key: const Key('couponApplied'), style: context.type.subtitle.copyWith(color: p.textPrimary))),
+                  TextButton(key: const Key('couponRemove'), onPressed: () { widget.c.removeCoupon(); Get.back(); }, child: Text('Remove'.tr)),
                 ],
               ),
             ),
           ] else ...[
             AppTextField(
               key: const Key('couponCode'),
-              label: 'Coupon code',
+              label: 'Coupon code'.tr,
               controller: _code,
               autofocus: true,
               enabled: !busy,
@@ -69,9 +69,9 @@ class _CouponSheetState extends State<CouponSheet> {
               errorText: _error,
             ),
             const SizedBox(height: Space.s2),
-            Text('Needs a connection. A coupon cannot be combined with a discount, and is not kept on a held sale.', style: context.type.caption.copyWith(color: p.textSecondary)),
+            Text('Needs a connection. A coupon cannot be combined with a discount, and is not kept on a held sale.'.tr, style: context.type.caption.copyWith(color: p.textSecondary)),
             const SizedBox(height: Space.s4),
-            AppButton(key: const Key('couponApply'), label: 'Apply coupon', icon: Icons.check_rounded, loading: busy, onPressed: busy ? null : _apply),
+            AppButton(key: const Key('couponApply'), label: 'Apply coupon'.tr, icon: Icons.check_rounded, loading: busy, onPressed: busy ? null : _apply),
           ],
         ],
       );

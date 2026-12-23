@@ -42,7 +42,7 @@ class _DraftPoSheetState extends State<DraftPoSheet> {
     if (!mounted) return;
     setState(() {
       _suppliers = r?.suppliers.where((s) => s.status != 'archived' && s.status != 'inactive').toList();
-      _error = r == null ? stockOpsErrorMessage(_repo.lastErrorCode, message: 'Could not load the suppliers. Try again.') : null;
+      _error = r == null ? stockOpsErrorMessage(_repo.lastErrorCode, message: 'Could not load the suppliers. Try again.'.tr) : null;
     });
   }
 
@@ -69,17 +69,17 @@ class _DraftPoSheetState extends State<DraftPoSheet> {
     final list = _suppliers;
     return AppSheetSurface(
       key: const Key('draftPoSheet'),
-      title: 'Draft a purchase order',
+      title: 'Draft a purchase order'.tr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Choose the supplier. Their low items go into a draft at the suggested quantities; you review it before approving.', style: t.bodySmall.copyWith(color: p.textSecondary)),
+          Text('Choose the supplier. Their low items go into a draft at the suggested quantities; you review it before approving.'.tr, style: t.bodySmall.copyWith(color: p.textSecondary)),
           const SizedBox(height: Space.s2),
           if (_error != null) Padding(padding: const EdgeInsets.only(bottom: Space.s2), child: Text(_error!, key: const Key('draftPoError'), style: t.caption.copyWith(color: p.dangerFg))),
           if (list == null && _error == null)
             const Padding(padding: EdgeInsets.all(Space.s4), child: Center(child: CircularProgressIndicator(key: Key('draftPoLoading'))))
           else if (list != null && list.isEmpty)
-            Text('No suppliers yet. Add one in Suppliers & purchase orders.', key: const Key('draftPoNoSuppliers'), style: t.caption.copyWith(color: p.textMuted))
+            Text('No suppliers yet. Add one in Suppliers & purchase orders.'.tr, key: const Key('draftPoNoSuppliers'), style: t.caption.copyWith(color: p.textMuted))
           else
             for (final s in list ?? const <Supplier>[])
               ListTile(

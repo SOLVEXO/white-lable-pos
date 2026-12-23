@@ -36,12 +36,12 @@ class _DayOrdersViewState extends State<DayOrdersView> {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Sales on ${storeDayLabel(widget.date)}',
+      title: 'Sales on @a0'.trParams({'a0': storeDayLabel(widget.date)}),
       body: Obx(() {
         if (!reportsOnlineRx().value && c.sales.isEmpty) return const ReportsNeedsInternet(subject: 'The list of sales');
         if (c.loading.value && c.sales.isEmpty) return const Center(child: CircularProgressIndicator(key: Key('dayOrdersLoading')));
         if (c.error.value != null && c.sales.isEmpty) return InvErrorState(message: c.error.value!, onRetry: c.load);
-        if (c.sales.isEmpty) return const EmptyState(key: Key('dayOrdersEmpty'), icon: Icons.receipt_long_outlined, title: 'No sales', message: 'Nothing was sold on this day.');
+        if (c.sales.isEmpty) return EmptyState(key: Key('dayOrdersEmpty'), icon: Icons.receipt_long_outlined, title: 'No sales'.tr, message: 'Nothing was sold on this day.'.tr);
         return NotificationListener<ScrollNotification>(
           onNotification: (n) {
             if (n.metrics.pixels >= n.metrics.maxScrollExtent - 200) c.loadMore();

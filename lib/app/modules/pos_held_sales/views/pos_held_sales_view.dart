@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -22,11 +23,11 @@ class PosHeldSalesView extends StatelessWidget {
     return Scaffold(
       backgroundColor: p.background,
       appBar: AppBar(
-        title: const Text('Held Sales'),
+        title: Text('Held Sales'.tr),
         actions: [
           IconButton(
             key: const Key('refreshHeld'),
-            tooltip: 'Refresh',
+            tooltip: 'Refresh'.tr,
             constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
             icon: Icon(Icons.refresh_rounded, color: p.accentFg),
             onPressed: c.loadHeldSales,
@@ -38,8 +39,8 @@ class PosHeldSalesView extends StatelessWidget {
         if (c.heldSales.isEmpty) {
           return EmptyState(
             icon: Icons.pause_circle_outline_rounded,
-            title: 'No Held Sales',
-            message: 'Sales you put on hold will appear here.',
+            title: 'No Held Sales'.tr,
+            message: 'Sales you put on hold will appear here.'.tr,
             actionLabel: 'Refresh',
             onAction: c.loadHeldSales,
           );
@@ -69,7 +70,7 @@ class _HeldSaleTile extends StatelessWidget {
   final PosSaleModel sale;
   final PosHeldSalesController c;
 
-  String _formatDate(DateTime? dt) => dt == null ? '' : DateFormat('MMM d, h:mm a').format(dt.toLocal());
+  String _formatDate(DateTime? dt) => dt == null ? '' : localDigits(DateFormat('MMM d, h:mm a').format(dt.toLocal()));
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +126,7 @@ class _HeldSaleTile extends StatelessWidget {
                     ],
                   ),
                 ),
-              if (sale.items.length > 3) Text('+${sale.items.length - 3} more items', style: t.caption.copyWith(color: p.textMuted)),
+              if (sale.items.length > 3) Text('+@a0 more items'.trParams({'a0': '${sale.items.length - 3}'}), style: t.caption.copyWith(color: p.textMuted)),
             ],
             const SizedBox(height: Space.s2),
             Row(
@@ -149,7 +150,7 @@ class _HeldSaleTile extends StatelessWidget {
                 children: [
                   Expanded(
                     flex: 2,
-                    child: AppButton(key: Key('resume-${sale.id}'), label: 'Resume', icon: Icons.play_arrow_rounded, variant: AppButtonVariant.secondary, onPressed: () => c.resumeSale(sale)),
+                    child: AppButton(key: Key('resume-${sale.id}'), label: 'Resume'.tr, icon: Icons.play_arrow_rounded, variant: AppButtonVariant.secondary, onPressed: () => c.resumeSale(sale)),
                   ),
                   const SizedBox(width: Space.s2),
                   Expanded(
@@ -177,7 +178,7 @@ class _HeldSaleTile extends StatelessWidget {
   }
 
   Future<void> _confirmDiscard(BuildContext context) async {
-    final ok = await AppDialog.confirm(context, title: 'Discard Sale', message: 'This will permanently delete the held sale.', confirmLabel: 'Discard', destructive: true);
+    final ok = await AppDialog.confirm(context, title: 'Discard Sale'.tr, message: 'This will permanently delete the held sale.'.tr, confirmLabel: 'Discard', destructive: true);
     if (ok) await c.discardSale(sale);
   }
 
@@ -185,13 +186,13 @@ class _HeldSaleTile extends StatelessWidget {
     final selected = ValueNotifier<String>(sale.paymentMethod);
     AppBottomSheet.show<void>(
       context,
-      title: 'Complete Sale',
+      title: 'Complete Sale'.tr,
       builder: (ctx) {
         final p = ctx.palette;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Total: ${Money.format(sale.total)} — choose the payment method used.', style: ctx.type.body.copyWith(color: p.textSecondary)),
+            Text('Total: @a0 — choose the payment method used.'.trParams({'a0': Money.format(sale.total)}), style: ctx.type.body.copyWith(color: p.textSecondary)),
             const SizedBox(height: Space.s4),
             ValueListenableBuilder<String>(
               valueListenable: selected,
@@ -217,7 +218,7 @@ class _HeldSaleTile extends StatelessWidget {
             const SizedBox(height: Space.s5),
             AppButton(
               key: const Key('completeSaleConfirm'),
-              label: 'Complete Sale',
+              label: 'Complete Sale'.tr,
               size: AppButtonSize.lg,
               onPressed: () {
                 Navigator.of(ctx).pop();
@@ -240,7 +241,7 @@ class _CompleteButton extends StatelessWidget {
 
   Widget _button({required bool offline}) => AppButton(
     key: Key('complete-${sale.id}'),
-    label: 'Complete',
+    label: 'Complete'.tr,
     icon: Icons.check_circle_outline_rounded,
     variant: offline ? AppButtonVariant.ghost : AppButtonVariant.primary,
     onPressed: offline ? () => CustomAppSnackbar.error(OfflineGate.message) : onTap,

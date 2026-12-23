@@ -9,7 +9,7 @@ class SupplyProductSearchSheet extends StatelessWidget {
   const SupplyProductSearchSheet({super.key, required this.search});
   final SupplyProductSearch search;
 
-  static Future<InvRow?> open(SupplyProductSearch search) => AppBottomSheet.showGet<InvRow>(SupplyProductSearchSheet(search: search), title: 'Add a product', scrollable: false);
+  static Future<InvRow?> open(SupplyProductSearch search) => AppBottomSheet.showGet<InvRow>(SupplyProductSearchSheet(search: search), title: 'Add a product'.tr, scrollable: false);
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +19,7 @@ class SupplyProductSearchSheet extends StatelessWidget {
       height: MediaQuery.of(context).size.height * 0.6,
       child: Column(
         children: [
-          AppSearchBar(hint: 'Search name, SKU or barcode', autofocus: true, onChanged: search.onChanged),
+          AppSearchBar(hint: 'Search name, SKU or barcode'.tr, autofocus: true, onChanged: search.onChanged),
           const SizedBox(height: Space.s2),
           Expanded(
             child: Obx(() {
@@ -35,7 +35,7 @@ class SupplyProductSearchSheet extends StatelessWidget {
               }
               if (search.results.isEmpty) {
                 return Center(
-                  child: Text('Type to search the products you already sell.', style: t.body.copyWith(color: p.textMuted)),
+                  child: Text('Type to search the products you already sell.'.tr, style: t.body.copyWith(color: p.textMuted)),
                 );
               }
               return ListView.builder(

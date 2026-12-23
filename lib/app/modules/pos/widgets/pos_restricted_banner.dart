@@ -35,7 +35,7 @@ class PosRestrictedBanner extends StatelessWidget {
                         style: context.type.label.copyWith(color: p.warningFg, fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        'Selling is off. You can still close the shift, view reports, refund or void (manager) and sign out.',
+                        'Selling is off. You can still close the shift, view reports, refund or void (manager) and sign out.'.tr,
                         style: context.type.caption.copyWith(color: p.warningFg),
                       ),
                     ],
@@ -44,7 +44,7 @@ class PosRestrictedBanner extends StatelessWidget {
                 TextButton(
                   onPressed: service.checkPlan,
                   style: TextButton.styleFrom(minimumSize: const Size(Space.minTouch, Space.minTouch), foregroundColor: p.warningFg),
-                  child: Text('Check again', style: context.type.label.copyWith(color: p.warningFg)),
+                  child: Text('Check again'.tr, style: context.type.label.copyWith(color: p.warningFg)),
                 ),
               ],
             ),

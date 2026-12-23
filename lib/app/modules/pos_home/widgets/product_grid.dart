@@ -42,8 +42,8 @@ class ProductGrid extends StatelessWidget {
           if (products.isEmpty) {
             return EmptyState(
               icon: Icons.search_off_rounded,
-              title: 'No products found',
-              message: 'Try a different search or category',
+              title: 'No products found'.tr,
+              message: 'Try a different search or category'.tr,
               actionLabel: 'Retry',
               onAction: c.retryLoadProducts,
             );

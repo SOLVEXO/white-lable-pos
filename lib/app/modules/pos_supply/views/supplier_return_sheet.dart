@@ -29,7 +29,7 @@ class _ReturnLineRow extends StatelessWidget {
               children: [
                 QuantityStepper(key: Key('retQty_${line.variantId}'), value: line.qty.value, min: 0, max: line.max, onChanged: (v) => line.qty.value = v),
                 const SizedBox(width: Space.s3),
-                FilterChip(key: Key('retDamaged_${line.variantId}'), label: const Text('From damaged'), selected: line.fromDamaged.value, onSelected: (v) => line.fromDamaged.value = v),
+                FilterChip(key: Key('retDamaged_${line.variantId}'), label: Text('From damaged'.tr), selected: line.fromDamaged.value, onSelected: (v) => line.fromDamaged.value = v),
               ],
             ),
           ],
@@ -48,7 +48,7 @@ class SupplierReturnSheet extends StatefulWidget {
     SupplierReturnSheet(
       controller: controller ?? SupplierReturnController(receipt: receipt, supplierId: supplierId),
     ),
-    title: 'Return to supplier',
+    title: 'Return to supplier'.tr,
   );
 
   @override
@@ -87,7 +87,7 @@ class _SupplierReturnSheetState extends State<SupplierReturnSheet> {
           Text('${c.picked.value!.receiptNumber} · ${c.picked.value!.supplierName}', style: t.subtitle.copyWith(color: p.textPrimary)),
           const SizedBox(height: Space.s3),
           for (final l in c.lines) _ReturnLineRow(line: l),
-          Text('Reason', style: t.caption.copyWith(color: p.textSecondary)),
+          Text('Reason'.tr, style: t.caption.copyWith(color: p.textSecondary)),
           Wrap(
             spacing: Space.s2,
             children: [
@@ -96,10 +96,10 @@ class _SupplierReturnSheetState extends State<SupplierReturnSheet> {
             ],
           ),
           const SizedBox(height: Space.s3),
-          AppTextField(key: const Key('retNote'), label: 'Note (optional)', controller: _note, onChanged: (s) => c.note.value = s),
+          AppTextField(key: const Key('retNote'), label: 'Note (optional)'.tr, controller: _note, onChanged: (s) => c.note.value = s),
           SupplyErrorText(c.error.value, errorKey: const Key('retError')),
           const SizedBox(height: Space.s3),
-          AppButton(key: const Key('retConfirm'), label: 'Return to supplier', loading: c.busy.value, onPressed: c.canSubmit ? c.submit : null),
+          AppButton(key: const Key('retConfirm'), label: 'Return to supplier'.tr, loading: c.busy.value, onPressed: c.canSubmit ? c.submit : null),
           const SizedBox(height: Space.s2),
         ],
       );
@@ -121,16 +121,16 @@ class _SupplierReturnSheetState extends State<SupplierReturnSheet> {
       );
     }
     if (c.receipts.isEmpty) {
-      return const SizedBox(
+      return SizedBox(
         height: 220,
-        child: EmptyState(icon: Icons.inbox_outlined, title: 'No receipts', message: 'Nothing has been received from this supplier yet.'),
+        child: EmptyState(icon: Icons.inbox_outlined, title: 'No receipts'.tr, message: 'Nothing has been received from this supplier yet.'.tr),
       );
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Pick the receipt the goods came in on', style: context.type.caption.copyWith(color: p.textSecondary)),
+        Text('Pick the receipt the goods came in on'.tr, style: context.type.caption.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s2),
         for (final r in c.receipts)
           Padding(
@@ -157,7 +157,7 @@ class _SupplierReturnSheetState extends State<SupplierReturnSheet> {
         Icon(Icons.check_circle_rounded, color: p.successFg, size: 40),
         const SizedBox(height: Space.s2),
         Text(
-          'Return ${r.returnNumber}',
+          'Return @a0'.trParams({'a0': r.returnNumber}),
           key: const Key('retNumber'),
           textAlign: TextAlign.center,
           style: t.title.copyWith(color: p.textPrimary),
@@ -165,14 +165,14 @@ class _SupplierReturnSheetState extends State<SupplierReturnSheet> {
         if (credit != null) ...[
           const SizedBox(height: Space.s2),
           Text(
-            'Credit created',
+            'Credit created'.tr,
             textAlign: TextAlign.center,
             style: t.caption.copyWith(color: p.textSecondary),
           ),
           AmountText(credit, key: const Key('retCredit'), style: t.amountLg, alignment: MainAxisAlignment.center, animate: false),
         ],
         const SizedBox(height: Space.s4),
-        AppButton(key: const Key('retDone'), label: 'Done', onPressed: () => Get.back<bool>(result: true)),
+        AppButton(key: const Key('retDone'), label: 'Done'.tr, onPressed: () => Get.back<bool>(result: true)),
         const SizedBox(height: Space.s2),
       ],
     );

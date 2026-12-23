@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/offline_approval_service.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/manager_approval_sheet.dart';
@@ -26,7 +27,7 @@ class ReprintGate {
     if (r.success) return (ok: true, number: r.reprintNumber, message: null, original: r.kind == 'original');
     if (r.code == 'POS_APPROVAL_REQUIRED') {
       final token = await _askManager('This store needs a manager to approve reprints.');
-      if (token == null) return (ok: false, number: null, message: 'Reprint cancelled: a manager did not approve it.', original: false);
+      if (token == null) return (ok: false, number: null, message: 'Reprint cancelled: a manager did not approve it.'.tr, original: false);
       r = await _repo.recordReprint(storeId, documentType: documentType, documentId: documentId, approverToken: token, kind: kind);
       if (r.success) return (ok: true, number: r.reprintNumber, message: null, original: r.kind == 'original');
       return (ok: false, number: null, message: r.code == 'POS_APPROVAL_REQUIRED' ? 'That PIN is not a manager\'s. Reprint not approved.' : (r.message ?? 'Could not record the reprint.'), original: false);
@@ -36,12 +37,12 @@ class ReprintGate {
       if (requirePinCached) {
         // L2.3: a manager approves on this till (checked against the sealed verifier); the approval is reported to the server when online
         final token = await _askManager('This store needs a manager to approve reprints.');
-        if (token == null) return (ok: false, number: null, message: 'Reprint cancelled: a manager did not approve it.', original: false);
+        if (token == null) return (ok: false, number: null, message: 'Reprint cancelled: a manager did not approve it.'.tr, original: false);
         if (token.startsWith('offapp.')) {
           await (_approvals ?? OfflineApprovalService.shared).queueReport({'token': token, 'at': DateTime.now().toUtc().toIso8601String(), 'purpose': 'reprint', 'documentType': documentType, 'documentId': documentId});
           return (ok: true, number: null, message: null, original: false);
         }
-        return (ok: false, number: null, message: 'Reprints need a manager\'s approval and an internet connection in this store. Try again when online.', original: false);
+        return (ok: false, number: null, message: 'Reprints need a manager\'s approval and an internet connection in this store. Try again when online.'.tr, original: false);
       }
       return (ok: true, number: null, message: null, original: false);
     }

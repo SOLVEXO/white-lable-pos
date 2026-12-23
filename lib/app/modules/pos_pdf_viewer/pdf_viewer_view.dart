@@ -46,7 +46,7 @@ class PdfViewerView extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(Space.s5),
               child: Text(
-                'This document could not be shown. Go back and try again.',
+                'This document could not be shown. Go back and try again.'.tr,
                 key: const Key('pdfViewerError'),
                 textAlign: TextAlign.center,
                 style: context.type.body.copyWith(color: context.palette.textSecondary),

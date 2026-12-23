@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
@@ -82,13 +83,13 @@ class _TwoFactorCodeFormState extends State<TwoFactorCodeForm> {
         children: [
           GateHeader(
             icon: Icons.shield_outlined,
-            title: 'Two-step verification',
+            title: 'Two-step verification'.tr,
             subtitle: widget.subtitle,
           ),
           const SizedBox(height: Space.s6),
           AppTextField(
             key: const Key('twoFactorCode'),
-            label: 'Authentication code',
+            label: 'Authentication code'.tr,
             controller: _code,
             prefixIcon: Icons.pin_outlined,
             mono: true,
@@ -108,7 +109,7 @@ class _TwoFactorCodeFormState extends State<TwoFactorCodeForm> {
           const SizedBox(height: Space.s5),
           AppButton(
             key: const Key('twoFactorVerify'),
-            label: 'Verify',
+            label: 'Verify'.tr,
             size: AppButtonSize.lg,
             loading: _busy,
             onPressed: _submit,
@@ -122,7 +123,7 @@ class _TwoFactorCodeFormState extends State<TwoFactorCodeForm> {
           ),
           const SizedBox(height: Space.s4),
           Text(
-            'Lost your phone? Enter one of your recovery codes instead.',
+            'Lost your phone? Enter one of your recovery codes instead.'.tr,
             textAlign: TextAlign.center,
             style: t.caption.copyWith(color: p.textMuted),
           ),

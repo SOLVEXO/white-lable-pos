@@ -58,7 +58,7 @@ class ReportsHubView extends StatelessWidget {
       card(const Key('hub_timeZone'), Icons.public_rounded, 'Store time zone', 'Where the store\'s day starts and ends', () => Get.toNamed(Routes.posStoreTimeZone)),
     ];
     return InvScaffold(
-      title: 'Reports',
+      title: 'Reports'.tr,
       maxWidth: 1100,
       body: LayoutBuilder(
         builder: (_, c) {
@@ -68,7 +68,7 @@ class ReportsHubView extends StatelessWidget {
             key: const Key('reportsHub'),
             padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),
             children: [
-              Text('Live from the till\'s records, in the store\'s time zone.', style: t.bodySmall.copyWith(color: p.textSecondary)),
+              Text('Live from the till\'s records, in the store\'s time zone.'.tr, style: t.bodySmall.copyWith(color: p.textSecondary)),
               const SizedBox(height: Space.s3),
               Wrap(
                 spacing: Space.s3,

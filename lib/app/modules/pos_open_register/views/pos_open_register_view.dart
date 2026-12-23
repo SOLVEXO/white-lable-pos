@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -42,7 +43,7 @@ class PosOpenRegisterView extends StatelessWidget {
                               height: Space.minTouch,
                               child: Semantics(
                                 button: true,
-                                label: 'Back',
+                                label: 'Back'.tr,
                                 child: Icon(Icons.arrow_back_ios_new_rounded, color: p.textPrimary, size: IconSizes.xs),
                               ),
                             ),
@@ -53,23 +54,23 @@ class PosOpenRegisterView extends StatelessWidget {
                         // ── Header ────────────────────────────────────────────
                         Semantics(
                           header: true,
-                          child: Text('Open Register', style: t.headline.copyWith(color: p.textPrimary)),
+                          child: Text('Open Register'.tr, style: t.headline.copyWith(color: p.textPrimary)),
                         ),
                         const SizedBox(height: Space.s2),
-                        Text('Starting shift on ${c.registerName}', style: t.bodySmall.copyWith(color: p.textSecondary)),
+                        Text('Starting shift on @a0'.trParams({'a0': c.registerName}), style: t.bodySmall.copyWith(color: p.textSecondary)),
                         const SizedBox(height: Space.s8),
 
                         // ── Employee card ──────────────────────────────────────
                         _InfoCard(
                           icon: Icons.person_outline_rounded,
-                          label: 'Employee',
+                          label: 'Employee'.tr,
                           value: c.employee.name,
                           sub: c.employee.role.capitalizeFirst ?? c.employee.role,
                         ),
                         const SizedBox(height: Space.s3),
                         _InfoCard(
                           icon: Icons.point_of_sale_outlined,
-                          label: 'Register',
+                          label: 'Register'.tr,
                           value: c.registerName,
                           sub: 'Shift: ${c.shiftId.isEmpty ? "Not assigned" : "Assigned"}',
                         ),
@@ -82,12 +83,12 @@ class PosOpenRegisterView extends StatelessWidget {
                         const SizedBox(height: Space.s6),
 
                         // ── Opening cash ───────────────────────────────────────
-                        Text('Opening Float (Cash in Drawer)', style: t.label.copyWith(color: p.textPrimary)),
+                        Text('Opening Float (Cash in Drawer)'.tr, style: t.label.copyWith(color: p.textPrimary)),
                         const SizedBox(height: Space.s3),
                         // the store's currency (known once the last close is read), not a fixed symbol
                         Obx(
                           () => AppTextField(
-                            label: 'Amount',
+                            label: 'Amount'.tr,
                             prefixText: '${Money.symbol(c.currency)} ',
                             controller: c.openingCashController,
                             hint: '0.00',
@@ -96,7 +97,7 @@ class PosOpenRegisterView extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: Space.s2),
-                        Text('Enter 0 if starting with an empty drawer.', style: t.caption.copyWith(color: p.textSecondary)),
+                        Text('Enter 0 if starting with an empty drawer.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                         // G4.6: count it note by note (the server checks the notes add up to the float)
                         Obx(
                           () => !c.canCount
@@ -156,9 +157,9 @@ class _LastCloseCard extends StatelessWidget {
     final l = c.lastClose.value!;
     String m(int? v) => v == null ? '—' : Money.format(Money.fromMinor(v, l.exponent), currency: l.currency, exponent: l.exponent);
     final v = l.varianceMinor ?? 0;
-    final when = l.closedAt == null ? '' : DateFormat('d MMM, HH:mm').format(l.closedAt!);
+    final when = l.closedAt == null ? '' : localDigits(DateFormat('d MMM, HH:mm').format(l.closedAt!));
     final tone = v == 0 ? p.successFg : (v < 0 ? p.dangerFg : p.warningFg);
-    final figures = Text('Counted ${m(l.countedMinor)}  ·  Expected ${m(l.expectedMinor)}', style: t.bodySmall.copyWith(color: p.textPrimary));
+    final figures = Text('Counted @a0  ·  Expected @a1'.trParams({'a0': m(l.countedMinor), 'a1': m(l.expectedMinor)}), style: t.bodySmall.copyWith(color: p.textPrimary));
     final variance = Text(
       key: const Key('lastCloseVariance'),
       v == 0 ? 'Matched' : '${v < 0 ? 'Short' : 'Over'} ${m(v.abs())}',
