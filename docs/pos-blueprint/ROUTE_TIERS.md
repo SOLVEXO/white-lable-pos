@@ -4,7 +4,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 218 routes — owner 37, manager-with-limit 124, cashier 49, public 8. Other GET routes (no cost / settings data): 77.
+**Declared:** 228 routes — owner 37, manager-with-limit 126, cashier 56, public 9. Other GET routes (no cost / settings data): 84.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|
@@ -83,6 +83,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/catalog-admin/price-books/:storeId` | manager-with-limit | PosCatalogAdminController.priceBookCreate | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | PATCH | `/api/pos/catalog-admin/price-books/:storeId/:id` | manager-with-limit | PosCatalogAdminController.priceBookUpdate | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/catalog-admin/price-books/:storeId/customers/:customerId` | manager-with-limit | PosCatalogAdminController.assignBook | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
+| GET | `/api/pos/catalog-admin/price-books/:storeId/sync` | cashier | PosCatalogAdminController.priceBooksDelta | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/catalog-admin/products/:storeId` | manager-with-limit | PosCatalogAdminController.createProduct | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | GET | `/api/pos/catalog-admin/products/:storeId/:productId` | cashier | PosProductEditController.view | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | PATCH | `/api/pos/catalog-admin/products/:storeId/:productId` | manager-with-limit | PosProductEditController.update | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
@@ -101,6 +102,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | GET | `/api/pos/dashboard/:storeId` | cashier | PosController.dashboard | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/devices` | owner | PosController.registerDevice | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | POST | `/api/pos/devices/:storeId/:deviceId/revoke` | owner | PosController.revokeDevice | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
+| POST | `/api/pos/devices/me/push-token` | public | PosController.devicePushToken | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/devices/me/sign-out` | public | PosController.deviceSignOut | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/employees` | owner | PosController.addEmployee | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | DELETE | `/api/pos/employees/:employeeId` | owner | PosController.removeEmployee | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
@@ -141,7 +143,11 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | DELETE | `/api/pos/locations/:storeId/:locationId` | owner | PosController.archiveLocation | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard |
 | PATCH | `/api/pos/locations/:storeId/:locationId` | owner | PosController.updateLocation | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard |
 | POST | `/api/pos/locations/:storeId/import` | owner | PosController.importLocations | FeatureFlagGuard + JwtAuthGuard + RolesGuard + PermissionsGuard |
+| POST | `/api/pos/offline-approvals/:storeId/report` | cashier | PosController.reportOfflineApproval | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/offline-discards` | manager-with-limit | PosController.recordOfflineDiscard | FeatureFlagGuard + PosAuthGuard + RolesGuard |
+| POST | `/api/pos/online-orders/:storeId` | cashier | PosOnlineOrdersController.create | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
+| POST | `/api/pos/online-orders/:storeId/:orderId/return` | manager-with-limit | PosOnlineOrdersController.ret | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
+| POST | `/api/pos/online-orders/:storeId/:orderId/status` | cashier | PosOnlineOrdersController.status | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | GET | `/api/pos/permissions/:storeId` | manager-with-limit | PosPermissionsStoreController.get | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | PUT | `/api/pos/permissions/:storeId` | owner | PosPermissionsStoreController.update | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/permissions/:storeId/preset` | owner | PosPermissionsStoreController.applyPreset | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
@@ -163,6 +169,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | GET | `/api/pos/reports/employee/:employeeId` | manager-with-limit | PosController.getEmployeeReport | FeatureFlagGuard + PosAuthGuard + RolesGuard + manager PIN |
 | GET | `/api/pos/reports/hourly/:storeId` | manager-with-limit | PosReportsController.hourly | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/reports/payments/:storeId` | cashier | PosReportsController.payments | FeatureFlagGuard + PosAuthGuard + RolesGuard |
+| GET | `/api/pos/reports/price-differences/:storeId` | manager-with-limit | PosController.getPriceDifferences | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/reports/products/:storeId` | manager-with-limit | PosReportsController.products | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/reports/profit/:storeId` | manager-with-limit | PosReportsController.profit | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | GET | `/api/pos/reports/pulse/:storeId` | manager-with-limit | PosReportsController.pulse | FeatureFlagGuard + PosAuthGuard + RolesGuard |
@@ -174,11 +181,13 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/sales` | cashier | PosController.createSale | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/sales/:saleId/complete` | cashier | PosController.completeSale | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | DELETE | `/api/pos/sales/:saleId/discard` | cashier | PosController.discardHeldSale | FeatureFlagGuard + PosAuthGuard + RolesGuard |
+| POST | `/api/pos/sales/:saleId/exchange` | cashier | PosController.exchangeSale | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | PATCH | `/api/pos/sales/:saleId/items` | cashier | PosController.editHeldSaleItems | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/sales/:saleId/receipt-link/revoke` | manager-with-limit | PosController.revokeReceiptLink | FeatureFlagGuard + PosAuthGuard + RolesGuard + manager PIN |
 | POST | `/api/pos/sales/:saleId/refund` | cashier | PosController.refundSale | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/sales/:saleId/resolve-review` | manager-with-limit | PosController.resolveSaleReview | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/sales/:saleId/void` | manager-with-limit | PosController.voidSale | FeatureFlagGuard + PosAuthGuard + RolesGuard |
+| POST | `/api/pos/sales/batch` | cashier | PosController.createSalesBatch | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/sales/quote` | cashier | PosController.quoteSale | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/sessions/:sessionId/cash-adjustment` | manager-with-limit | PosController.cashInOut | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/sessions/:sessionId/force-close` | owner | PosController.forceCloseSession | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
@@ -216,6 +225,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/supply/suppliers/:storeId` | manager-with-limit | PosSupplyController.createSupplier | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | GET | `/api/pos/supply/suppliers/:storeId/:id` | manager-with-limit | PosSupplyController.supplier | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | PATCH | `/api/pos/supply/suppliers/:storeId/:id` | manager-with-limit | PosSupplyController.updateSupplier | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
+| GET | `/api/pos/sync/:storeId/catalog` | cashier | PosController.getCatalogDelta | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/team/anomalies/:storeId/ack` | manager-with-limit | PosTeamController.ack | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/team/clock/:storeId` | cashier | PosTeamController.clock | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/team/corrections/:storeId` | manager-with-limit | PosTeamController.correct | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |

@@ -98,6 +98,18 @@ void main() {
       await pump(t, SaleSuccessView(c: h.c, repository: h.repo));
     }
 
+    for (final size in const [Size(360, 802), Size(320, 568), Size(411, 731)]) {
+      testWidgets('the receipt card never overflows on a ${size.width.toInt()}×${size.height.toInt()} phone, with the QR card shown (device check: "bottom overflowed by 12 pixels")', (t) async {
+        when(() => h.repo.getReceiptLink(any())).thenAnswer((_) async => 'https://api.solvexo.test/r/abc123');
+        h.c.lastOutcome.value = SaleOutcome.completed;
+        h.c.lastReceipt.value = ReceiptData.fromSale(sale(total: 500), null, isCopy: false);
+        await pump(t, SaleSuccessView(c: h.c, repository: h.repo), size: size);
+        expect(find.byKey(const Key('receiptQr')), findsOneWidget);
+        expect(t.takeException(), isNull);
+        expect(find.byKey(const Key('newSale')), findsWidgets);
+      });
+    }
+
     testWidgets('a completed sale shows the receipt QR and a Share link button', (t) async {
       await mountSuccess(t);
       expect(find.byKey(const Key('receiptQr')), findsOneWidget);

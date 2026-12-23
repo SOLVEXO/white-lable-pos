@@ -5,10 +5,13 @@ import 'package:solvexo_pos/app/modules/pos/views/pos_home_tab_view.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_more_hub_view.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_stock_hub_view.dart';
 import 'package:solvexo_pos/app/modules/pos_home/views/pos_home_view.dart';
-import 'package:solvexo_pos/app/modules/pos_orders/views/pos_orders_view.dart';
+import 'package:solvexo_pos/app/modules/pos_online_orders/views/orders_host.dart';
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
 import 'package:solvexo_pos/app/data/services/pos_entitlement_service.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/app/data/services/push_service.dart';
 import 'package:get/get.dart';
 
 class PosBottomNavController extends GetxController {
@@ -33,6 +36,7 @@ class PosBottomNavController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    unawaited(PushService.maybe?.start()); // L3.2: register this till for "New online order" pushes (best effort)
     // Role-based landing: applied once the role is read, unless the user already tapped a tab or the store is restricted.
     PosAccess.current().then((a) {
       final restricted = PosEntitlementService.maybe?.restricted.value ?? false;
@@ -85,7 +89,7 @@ class PosBottomNavController extends GetxController {
   late final List<Widget> screens = [
     PosHomeTabView(),
     PosHomeView(),
-    PosOrdersView(),
+    PosOrdersHost(),
     const PosStockHubView(),
     const PosMoreHubView(),
   ];

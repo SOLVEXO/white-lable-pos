@@ -99,6 +99,7 @@ class ProductTileObx extends StatelessWidget {
         // a multi-variant product opens the variant picker instead of adding straight away: no fly-to-cart then
         cartKey: product.hasMultipleVariants ? null : cartKey,
         onAdd: () => c.addToCart(product),
+        tapWhenSoldOut: true, // L1.1: the cached count may be behind — the controller warns (or refuses, if the store says so)
         onLongPress: () => ProductDetailSheet.open(c, product),
       ),
     );

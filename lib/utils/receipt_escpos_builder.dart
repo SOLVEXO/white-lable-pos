@@ -95,7 +95,7 @@ class ReceiptEscPosBuilder {
       if (data.address != null) center(data.address!);
       if (data.taxId != null) center(data.taxId!);
       center('Receipt ${data.receiptNumber}', bold: true);
-      if (data.offlineRef != null) center('Offline ref ${data.offlineRef}');
+      if (data.offlineRef != null) center(receiptRefLine(data.offlineRef!));
       center(data.dateText);
       if (data.cashier != null) center('Cashier: ${data.cashier}');
       bytes.addAll(g.hr());

@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:solvexo_pos/app/printing/labels/label_size.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_connectors_models.dart';
-import 'package:solvexo_pos/app/data/services/server_capabilities.dart' show CapabilityProbe;
+import 'package:solvexo_pos/app/data/models/pos/catalog_delta_model.dart';
+import 'package:solvexo_pos/utils/receipt_data.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart' show CapabilityProbe, ServerCapabilities;
 import 'package:solvexo_pos/app/data/models/common_models/store_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_audit_log_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_employee_model.dart';
@@ -27,6 +29,11 @@ import 'package:solvexo_pos/app/data/models/pos/pos_settings_model.dart';
 import 'dart:io';
 
 import 'package:solvexo_pos/app/data/local/idempotency_intent_store.dart';
+import 'package:solvexo_pos/app/data/local/customer_local_store.dart';
+import 'package:solvexo_pos/utils/offline_returns.dart';
+import 'package:solvexo_pos/utils/sale_ledger.dart';
+import 'package:solvexo_pos/app/data/services/customer_sync_service.dart';
+import 'package:solvexo_pos/app/data/services/offline_approval_service.dart';
 import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
 import 'package:solvexo_pos/app/data/services/pos_entitlement_service.dart';
@@ -41,6 +48,9 @@ import 'package:solvexo_pos/app/data/repositories/sale_payload_minor.dart';
 import 'package:solvexo_pos/utils/money_json.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide Response, FormData, MultipartFile;
+
+/// L1: the answer for one sale of a batch (see [PosRepository.submitRawSalesBatch]).
+typedef RawSaleOutcome = ({bool success, bool retryable, String? message, String? code, int? priceDifferenceMinor});
 
 typedef PagedResult<T> = ({List<T> items, int total, int totalPages, bool hasMore});
 
@@ -153,11 +163,141 @@ class PosRepository {
 
   /// [message] carries the backend's error text on failure so the caller can
   /// show a tailored message (e.g. "Invalid PIN") without an auto-toast.
+  /// L2.3: true when the LAST [pinLogin] could not reach the server at all (so an offline manager check may be tried).
+  bool lastPinLoginUnreachable = false;
+
+  /// L2.3: a manager signed in online → keep a slow salted verifier of their PIN (sealed, Keychain/Keystore key) and refresh the approver list.
+  Future<void> _rememberManager(String storeId, PosEmployeeModel m, String email, String pin) async {
+    try {
+      await OfflineApprovalService.shared.rememberManager(storeId: storeId, employeeId: m.id, email: email, name: m.name, pin: pin);
+      await refreshOfflineApprovers(storeId);
+    } catch (e) {
+      debugPrint('offline approval verifier not stored: $e');
+    }
+  }
+
+  /// L2.3: the server's active managers + this device's key; verifiers of anyone deactivated / demoted / with a changed PIN are removed.
+  Future<bool> refreshOfflineApprovers(String storeId) async {
+    if (!ServerCapabilities.has('offlineApproval')) return false; // older server: no such route — skip quietly
+    final d = await _invGet<Map<String, dynamic>>('offlineApprovers', '${ApiConstants.apiPrefix}/pos/offline-approvers/$storeId', (d) => d);
+    if (d == null) return false;
+    await OfflineApprovalService.shared.applyApproverList(
+      storeId: storeId,
+      deviceKey: d['deviceKey'] as String? ?? '',
+      approvers: [for (final e in (d['approvers'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+    );
+    return true;
+  }
+
+  // ── L3: online orders at the till ─────────────────────────────────────────
+
+  String _oo(String storeId, [String path = '']) => '${ApiConstants.apiPrefix}/pos/online-orders/$storeId$path';
+
+  /// The delta feed of the store's online orders (keyset cursor on updatedAt). Null = could not be reached.
+  Future<({List<Map<String, dynamic>> items, String? nextCursor, bool hasMore, int newCount})?> onlineOrdersDelta(String storeId, {String? cursor, int limit = 100}) => !ServerCapabilities.has('onlineOrders') ? Future.value(null) : _invGet(
+    'onlineOrders',
+    _oo(storeId),
+    (d) => (
+      items: [for (final e in (d['items'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+      nextCursor: d['nextCursor'] as String?,
+      hasMore: d['hasMore'] == true,
+      newCount: (d['newCount'] as num?)?.toInt() ?? 0,
+    ),
+    query: {'limit': limit, 'cursor': ?cursor, 'type': 'all'},
+  );
+
+  /// By order number or the QR text, straight from the server (used when the order is not in the till's copy yet).
+  Future<Map<String, dynamic>?> onlineOrderLookup(String storeId, String ref) => _invGet('onlineOrderLookup', _oo(storeId, '/lookup'), (d) => d, query: {'ref': ref});
+
+  /// One write to the online-orders routes. [requestId] is the idempotency key (the server applies it once); the answer says whether the server
+  /// was reached at all (`connectivityError`) and whether a retry could still help (`retryable`).
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> _orderWrite(
+    String tag,
+    String path,
+    Map<String, dynamic> body, {
+    required String requestId,
+    String? approverToken,
+  }) async {
+    lastErrorCode = null;
+    try {
+      final headers = {...await _writeHeaders(requestId), if (approverToken != null) 'x-pos-approver-token': approverToken};
+      final res = await _client.post(path, data: body, requiresAuth: true, headers: headers);
+      final d = _data(res);
+      return (success: _ok(res), connectivityError: false, retryable: false, code: null, message: res.data is Map ? res.data['message'] as String? : null, data: d is Map ? d.cast<String, dynamic>() : null);
+    } on DioException catch (e) {
+      _logDioError(tag, e);
+      _noteEntitlement(e);
+      lastErrorCode = _dioCode(e);
+      return (success: false, connectivityError: _isConnectivityError(e), retryable: !_isFinalFailure(e), code: lastErrorCode, message: _dioMessage(e), data: null);
+    } catch (e) {
+      debugPrint('❌ $tag: $e');
+      return (success: false, connectivityError: true, retryable: true, code: null, message: 'Could not reach the server.', data: null);
+    }
+  }
+
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> onlineOrderStage(
+    String storeId,
+    String orderId, {
+    required String stage,
+    required String requestId,
+    String? collectMethod,
+    String? reason,
+    String? approverToken,
+  }) => _orderWrite(
+    'onlineOrderStage',
+    _oo(storeId, '/$orderId/status'),
+    {'stage': stage, 'requestId': requestId, if (collectMethod != null) 'collect': {'method': collectMethod}, if (reason != null) 'reason': reason},
+    requestId: requestId,
+    approverToken: approverToken,
+  );
+
+  /// Pickup / local delivery / ship order made at the till (online only: the server reserves the stock).
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> createOnlineOrder(String storeId, Map<String, dynamic> body, {required String requestId}) =>
+      _orderWrite('createOnlineOrder', _oo(storeId), {...body, 'requestId': requestId}, requestId: requestId);
+
+  /// A return of an online order at the till (online only).
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> returnOnlineOrder(String storeId, String orderId, Map<String, dynamic> body, {required String requestId, String? approverToken}) =>
+      _orderWrite('returnOnlineOrder', _oo(storeId, '/$orderId/return'), {...body, 'requestId': requestId}, requestId: requestId, approverToken: approverToken);
+
+  /// L2.3: owner review of approvals given without internet.
+  Future<({List<Map<String, dynamic>> items, int total})?> offlineApprovalsReview(String storeId, {int page = 1}) => _invGet(
+    'offlineApprovals',
+    '${ApiConstants.apiPrefix}/pos/offline-approvals/$storeId',
+    (d) => (
+      items: [for (final e in (d['approvals'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+      total: ((d['pagination'] as Map?)?['total'] as num?)?.toInt() ?? 0,
+    ),
+    query: {'page': page, 'limit': 30},
+  );
+
+  /// L2.3: report an offline approval that has no queue row of its own (a reprint). True = the server took the report (accepted or not).
+  Future<bool> reportOfflineApproval(String storeId, Map<String, dynamic> report) async {
+    try {
+      final res = await _client.post('${ApiConstants.apiPrefix}/pos/offline-approvals/$storeId/report', data: report, requiresAuth: true, headers: await _employeeAuthHeaders());
+      return _ok(res);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// L2.3: sales (last 30 days) that got a return since [since] — returned quantity per line, keyed by the till's sale key.
+  Future<({List<Map<String, dynamic>> sales, String? cursor, bool hasMore})?> returnedSince(String storeId, {DateTime? since}) => !ServerCapabilities.has('returnedSync') ? Future.value(null) : _invGet(
+    'returnedSince',
+    '${ApiConstants.apiPrefix}/pos/sales/returned/$storeId',
+    (d) => (
+      sales: [for (final e in (d['sales'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+      cursor: d['cursor'] as String?,
+      hasMore: d['hasMore'] == true,
+    ),
+    query: {'since': ?since?.toUtc().toIso8601String()},
+  );
+
   Future<({bool success, PosEmployeeModel? employee, PosSessionModel? activeSession, String? employeeToken, String? message})> pinLogin({
     required String storeId,
     required String email,
     required String pin,
   }) async {
+    lastPinLoginUnreachable = false;
     try {
       final res = await _client.post(
         ApiConstants.posPinLogin,
@@ -179,8 +319,10 @@ class PosRepository {
       // backend can verify who's actually authorizing it, instead of
       // trusting a client-supplied id string.
       final employeeToken = data['employeeToken'] as String?;
+      if (employee.role == 'manager') unawaited(_rememberManager(storeId, employee, email, pin));
       return (success: true, employee: employee, activeSession: activeSession, employeeToken: employeeToken, message: null);
     } on DioException catch (e) {
+      lastPinLoginUnreachable = _isConnectivityError(e);
       _logDioError('pinLogin', e);
       _noteEntitlement(e);
       DioExceptionHandler.handleDioException(e, showToast: false);
@@ -881,6 +1023,9 @@ class PosRepository {
     return e.type == DioExceptionType.unknown && e.error is SocketException;
   }
 
+  /// L2.3: set right before [createSale] — builds the till's ledger entry from the cart, used ONLY if the sale ends up queued after a lost connection.
+  LedgerSale? Function(String key, DateTime madeAt)? nextSaleLedger;
+
   Future<({bool success, PosSaleModel? sale, String? message, bool queued})> createSale({
     required String storeId,
     required String sessionId,
@@ -907,7 +1052,10 @@ class PosRepository {
     int? redeemPoints, // G3.3: loyalty points spent on this sale (online only; the SERVER prices them)
     String? priceBookId, // G4.5: the price book picked at checkout (the server prices with it)
   }) async {
+    final ledgerFor = nextSaleLedger; // taken (and cleared) at once so it can never leak into another sale
+    nextSaleLedger = null;
     lastErrorCode = null;
+    customerId = await _serverCustomerId(customerId);
     final payload = <String, dynamic>{
       'storeId': storeId,
       'sessionId': sessionId,
@@ -952,6 +1100,7 @@ class PosRepository {
       settled = true;
       final data = _data(res) as Map<String, dynamic>?;
       if (data != null) {
+        if (status != 'held') unawaited(_ledgerFromServerSale(data));
         return (success: true, sale: PosSaleModel.fromJson(data), message: null, queued: false);
       }
       return (success: false, sale: null, message: res.data['message'] as String?, queued: false);
@@ -986,7 +1135,20 @@ class PosRepository {
         // G2.4: a custom item above the store's limit is approved by a manager — keep the approver's token for the replay too
         final hasCustom = items.any((i) => i['isCustom'] == true);
         final needsToken = (payload['discountValue'] as num? ?? 0) > 0 || hasCustom;
-        await sync.enqueue(key, queued, employeeToken: needsToken ? (approverToken ?? await AppPreferences.getPosEmployeeToken()) : null);
+        LedgerSale? ledger;
+        if (status != 'held') {
+          try {
+            ledger = ledgerFor?.call(key, DateTime.tryParse('${payload['clientCreatedAt']}') ?? DateTime.now());
+          } catch (e) {
+            debugPrint('ledger entry for a queued sale: $e');
+          }
+        }
+        final queueToken = needsToken ? (approverToken ?? await AppPreferences.getPosEmployeeToken()) : null;
+        if (ledger == null) {
+          await sync.enqueue(key, queued, employeeToken: queueToken);
+        } else {
+          await sync.enqueueWithLedger(key, queued, employeeToken: queueToken, ledger: ledger);
+        }
         await _intents.release(fp); // the queue owns the key now
         sync.scheduleSync();
         return (success: false, sale: null, message: null, queued: true);
@@ -1003,9 +1165,329 @@ class PosRepository {
     }
   }
 
+  // ── L1: local-first selling ───────────────────────────────────────────────
+
+  /// Builds the wire payload of a local-first sale: exactly what [createSale] would send, plus `offline: true` + `localFirst: true` so the
+  /// server accepts the sold price (recording any difference) and re-validates a coupon at sync. Pure — no I/O.
+  Map<String, dynamic> localFirstPayload({
+    required String storeId,
+    required String sessionId,
+    required String registerId,
+    required String employeeId,
+    required List<Map<String, dynamic>> items,
+    String? discountType,
+    double? discountValue,
+    required double clientTotal,
+    int? settingsVersion,
+    required DateTime clientCreatedAt,
+    required String idempotencyKey,
+    required String paymentMethod,
+    List<Map<String, dynamic>>? payments,
+    double? amountTendered,
+    String? paymentReference,
+    String customerName = 'Walk-in',
+    String? customerId,
+    String? notes,
+    String? couponCode,
+    String? priceBookId,
+  }) {
+    final payload = <String, dynamic>{
+      'storeId': storeId,
+      'sessionId': sessionId,
+      'registerId': registerId,
+      'employeeId': employeeId,
+      'items': [for (final i in items) {...i}..remove('sellExpired')], // an offline / local-first sale never sends sellExpired
+      if (discountType != null && (discountValue ?? 0) > 0) ...{'discountType': discountType, 'discountValue': discountValue},
+      if (couponCode != null && couponCode.trim().isNotEmpty) 'couponCode': couponCode.trim(),
+      'clientTotal': clientTotal,
+      if (settingsVersion != null) 'settingsVersion': settingsVersion,
+      'clientCreatedAt': clientCreatedAt.toUtc().toIso8601String(),
+      'paymentMethod': paymentMethod,
+      if (payments != null && payments.isNotEmpty) 'payments': payments,
+      if (amountTendered != null) 'amountTendered': amountTendered,
+      if (paymentReference != null && paymentReference.isNotEmpty) 'paymentReference': paymentReference,
+      'customerName': customerName,
+      if (customerId != null) 'customerId': customerId,
+      'priceBookId': ?priceBookId,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      'status': 'completed',
+      'idempotencyKey': idempotencyKey,
+    };
+    return {...withMinorTwins(payload), 'offline': true, 'localFirst': true};
+  }
+
+  /// L1 write-ahead: persists the COMPLETE sale + its receipt + its stock effect in one device transaction (see
+  /// [PendingSaleLocalStore.enqueueLocalSale]) and returns at once. No network call anywhere on this path.
+  Future<({String number, bool created})> recordSaleLocally({
+    required Map<String, dynamic> payload,
+    required ReceiptData Function(String number) buildReceipt,
+    Map<String, int> stockTaken = const {},
+    String? employeeToken,
+    String? registerPrefix,
+    LedgerSale? ledger,
+  }) {
+    return Get.find<PendingSaleSyncService>().enqueueLocalSale(payload, buildReceipt: buildReceipt, stockTaken: stockTaken, employeeToken: employeeToken, registerPrefix: registerPrefix, ledger: ledger);
+  }
+
+  /// The lookup reference sent with a synced sale. The backend's DTO (and every older one) only takes `OFF-<letters/digits>-<digits>`, so a register
+  /// number `R1-000123` goes as `OFF-R1-000123` (shown again as `R1-000123`, see [displayReceiptRef]); anything that would not validate is left out
+  /// (the sale still syncs — the number is a lookup aid only, never a reason to refuse a sale).
+  static String? wireProvisional(String? number) {
+    if (number == null || number.isEmpty) return null;
+    final wire = number.startsWith('OFF-') ? number : 'OFF-$number';
+    return RegExp(r'^OFF-[A-Za-z0-9]{1,12}-\d{1,8}$').hasMatch(wire) ? wire : null;
+  }
+
+  /// POST sales/batch (capability `salesBatch`): up to 25 queued sales, oldest first, each answered on its own. `unsupported` = the backend has no such
+  /// route (older backend) → the caller falls back to one-by-one [submitRawSale]. A transport-level failure answers the WHOLE batch the same way
+  /// ([connectivityError] / [retryable]), exactly as a failed single send would.
+  Future<({bool unsupported, bool connectivityError, bool retryable, String? message, List<RawSaleOutcome> results})> submitRawSalesBatch(
+    List<({String key, Map<String, dynamic> payload, String? employeeToken, String? provisional})> sales,
+  ) async {
+    try {
+      final key = 'batch-${sales.map((s) => s.key).join('|').hashCode.toUnsigned(32)}-${sales.length}';
+      final res = await _client.post(
+        ApiConstants.posSalesBatch,
+        data: {
+          'sales': [
+            for (final s in sales) {'sale': wireProvisional(s.provisional) == null ? s.payload : {...s.payload, 'provisionalNumber': wireProvisional(s.provisional)}, if (s.employeeToken != null) 'employeeToken': s.employeeToken},
+          ],
+        },
+        requiresAuth: true,
+        headers: {...await _employeeAuthHeaders(), 'Idempotency-Key': key},
+      );
+      final data = _data(res);
+      final list = (data is Map ? data['results'] : null) as List?;
+      if (list == null || list.length != sales.length) {
+        return (unsupported: false, connectivityError: false, retryable: true, message: 'Unexpected answer to the batch.', results: const <RawSaleOutcome>[]);
+      }
+      final out = <RawSaleOutcome>[];
+      for (var i = 0; i < list.length; i++) {
+        final r = (list[i] as Map).cast<String, dynamic>();
+        if (r['ok'] == true) {
+          final d = r['data'];
+          final saleNumber = d is Map ? '${d['saleNumber'] ?? ''}' : '';
+          final saleId = d is Map ? ('${d['_id'] ?? d['id'] ?? ''}') : '';
+          int? diff;
+          if (d is Map && d['priceDifference'] is Map) diff = ((d['priceDifference'] as Map)['differenceMinor'] as num?)?.toInt();
+          try {
+            if (Get.isRegistered<PendingSaleSyncService>()) {
+              final svc = Get.find<PendingSaleSyncService>();
+              await svc.noteSynced(sales[i].key, realNumber: saleNumber, saleId: saleId.isEmpty ? null : saleId);
+              if (diff != null) await svc.notePriceDifference(sales[i].key, diff);
+            }
+          } catch (_) {}
+          out.add((success: true, retryable: false, message: null, code: null, priceDifferenceMinor: diff));
+        } else {
+          out.add((success: false, retryable: r['retryable'] == true, message: r['message'] as String?, code: r['code'] as String?, priceDifferenceMinor: null));
+        }
+      }
+      return (unsupported: false, connectivityError: false, retryable: false, message: null, results: out);
+    } on DioException catch (e) {
+      _logDioError('submitRawSalesBatch', e);
+      _noteEntitlement(e);
+      final st = e.response?.statusCode;
+      // 400 = the deployed L1 backend's entitlement guard cannot find a storeId in a {sales:[…]} body and refuses the whole batch before reading it
+      // (device check 2026-12-22): the sales themselves are fine, so send them one by one (each has its own idempotency key).
+      if (st == 404 || st == 405 || st == 400) return (unsupported: true, connectivityError: false, retryable: false, message: null, results: const <RawSaleOutcome>[]);
+      return (unsupported: false, connectivityError: _isConnectivityError(e), retryable: !_isFinalFailure(e), message: _dioMessage(e), results: const <RawSaleOutcome>[]);
+    } catch (e) {
+      debugPrint('❌ submitRawSalesBatch: $e');
+      return (unsupported: false, connectivityError: false, retryable: true, message: null, results: const <RawSaleOutcome>[]);
+    }
+  }
+
+  /// One page of the catalogue delta (see the backend's `GET sync/:storeId/catalog`). Null on any failure — the caller keeps what it has.
+  Future<CatalogDeltaPage?> getCatalogDelta(String storeId, {DateTime? updatedSince, String? cursor, int limit = 500}) async {
+    try {
+      final res = await _client.get(
+        ApiConstants.posCatalogDelta(storeId),
+        queryParameters: {if (updatedSince != null) 'updatedSince': updatedSince.toUtc().toIso8601String(), 'cursor': ?cursor, 'limit': limit},
+        requiresAuth: true,
+      );
+      final d = _data(res);
+      if (d is! Map<String, dynamic>) return null;
+      return CatalogDeltaPage.fromJson(d);
+    } on DioException catch (e) {
+      _logDioError('getCatalogDelta', e);
+      return null;
+    } catch (e) {
+      debugPrint('❌ getCatalogDelta: $e');
+      return null;
+    }
+  }
+
+  /// L1.1: price books + customer→book assignments changed since [updatedSince] (capability `pricingSync`).
+  Future<PricingDeltaPage?> getPricingDelta(String storeId, {DateTime? updatedSince, String? cursor, int limit = 1000}) async {
+    if (!ServerCapabilities.has('pricingSync')) return null;
+    // The route is checked against the person's role (a till device alone is not enough): without a PIN session there is nothing to ask yet, so
+    // do not call (it answered 403 POS_PIN_REQUIRED after every sale on the 2026-12-22 device check). The next sync after sign-in picks it up.
+    final headers = await _employeeAuthHeaders();
+    if (headers.isEmpty) return null;
+    try {
+      final res = await _client.get(
+        ApiConstants.posPricingDelta(storeId),
+        queryParameters: {if (updatedSince != null) 'updatedSince': updatedSince.toUtc().toIso8601String(), 'cursor': ?cursor, 'limit': limit},
+        requiresAuth: true,
+        headers: headers,
+      );
+      final d = _data(res);
+      if (d is! Map<String, dynamic>) return null;
+      return PricingDeltaPage.fromJson(d);
+    } on DioException catch (e) {
+      _logDioError('getPricingDelta', e);
+      return null;
+    } catch (e) {
+      debugPrint('❌ getPricingDelta: $e');
+      return null;
+    }
+  }
+
+  /// The "Price differences" report (manager / owner): sales the server priced differently from what the till charged.
+  Future<({List<Map<String, dynamic>> sales, int total})?> getPriceDifferences(String storeId, {bool alertOnly = false, int page = 1}) async {
+    try {
+      final res = await _client.get(
+        ApiConstants.posPriceDifferences(storeId),
+        queryParameters: {if (alertOnly) 'alertOnly': 'true', 'page': page, 'limit': 30},
+        requiresAuth: true,
+      );
+      final d = _data(res);
+      if (d is! Map) return null;
+      return (
+        sales: [for (final s in (d['sales'] as List? ?? const [])) if (s is Map) s.cast<String, dynamic>()],
+        total: ((d['pagination'] as Map?)?['total'] as num?)?.toInt() ?? 0,
+      );
+    } on DioException catch (e) {
+      _logDioError('getPriceDifferences', e);
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Resubmits a previously-queued sale payload as-is. Used only by
   /// [PendingSaleSyncService] once connectivity returns — see
   /// [PendingSaleLocalStore] for what's stored.
+  /// L2.2: whenever the till sees a sale from the server, the quantities it says were returned (at ANY till) are copied into the ledger entry, so an offline
+  /// return at this till starts from what the server knew at that moment. The server stays the final check.
+  Future<void> _ledgerApplyReturned(Map<String, dynamic> sale) async {
+    try {
+      final key = sale['idempotencyKey'];
+      if (key is! String || !Get.isRegistered<PendingSaleSyncService>()) return;
+      final items = (sale['items'] as List? ?? const []).cast<Map>();
+      final by = {for (var i = 0; i < items.length; i++) if (((items[i]['refundedQty'] as num?) ?? 0) > 0) i: (items[i]['refundedQty'] as num).toInt()};
+      if (by.isNotEmpty) await Get.find<PendingSaleSyncService>().ledgerApplyServerReturned(key, by);
+    } catch (_) {}
+  }
+
+  /// L2.2: a sale the server just made goes into the on-device sale ledger (best effort — never affects the sale).
+  Future<void> _ledgerFromServerSale(Map<String, dynamic> sale) async {
+    try {
+      if (!Get.isRegistered<PendingSaleSyncService>()) return;
+      if (sale['status'] == 'held' || (sale['items'] as List?)?.isNotEmpty != true) return;
+      final exp = (sale['currencyExponent'] as num?)?.toInt() ?? Money.exponent;
+      await Get.find<PendingSaleSyncService>().ledgerPut(LedgerSale.fromServerSale(sale, exponent: exp));
+    } catch (e) {
+      debugPrint('sale ledger: $e');
+    }
+  }
+
+  /// L2.1: a customer added on this till has a local id until the server knows it. A sale that goes to the server NOW names the server's id; if that
+  /// customer has not been sent yet it is sent first, and if it still cannot be, the sale goes with the customer's name only (never refused for it).
+  Future<String?> _serverCustomerId(String? id) async {
+    if (!CustomerLocalStore.isLocalId(id)) return id;
+    try {
+      final sync = CustomerSyncService.shared;
+      var real = await sync.serverId(id!);
+      if (real == null || real.isEmpty) {
+        await sync.pushForCurrentStore();
+        real = await sync.serverId(id);
+      }
+      return (real == null || real.isEmpty) ? null : real;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// L2.2: replays a QUEUED return (a queue row whose payload carries `return: {originalKey, body}`) against the original sale named by its key.
+  /// `ORIGINAL_NOT_SYNCED` is a wait; `CREDIT_MISMATCH` (the server worked out a different credit) and every other definite refusal park the row for a manager.
+  Future<({bool success, bool connectivityError, bool retryable, String? message, String? code})> submitRawReturn(
+    Map<String, dynamic> payload, {
+    String? employeeToken,
+  }) async {
+    try {
+      final key = payload['idempotencyKey'] as String;
+      final r = (payload['return'] as Map).cast<String, dynamic>();
+      final res = await _client.post(
+        ApiConstants.posSaleRefund('key:${r['originalKey']}'),
+        data: r['body'],
+        requiresAuth: true,
+        headers: {...await _employeeAuthHeaders(), if (employeeToken != null) 'x-pos-employee-token': employeeToken, 'Idempotency-Key': key},
+      );
+      if (_ok(res)) return (success: true, connectivityError: false, retryable: false, message: null, code: null);
+      return (success: false, connectivityError: false, retryable: false, message: res.data['message'] as String?, code: null);
+    } on DioException catch (e) {
+      _logDioError('submitRawReturn', e);
+      _noteEntitlement(e);
+      final code = _dioCode(e);
+      final wait = code == 'ORIGINAL_NOT_SYNCED' || code == 'IDEMPOTENCY_IN_PROGRESS';
+      final body = e.response?.data;
+      final msg = body is Map ? body['message']?.toString() : null;
+      final isFinal = !wait && _isFinalFailure(e);
+      return (success: false, connectivityError: e.response == null, retryable: !isFinal, message: OfflineReturnPlanner.syncMessage(code, msg ?? e.message ?? ''), code: code);
+    }
+  }
+
+  /// L2.1 offline exchange: replays a QUEUED exchange (a queue row whose payload carries `exchange: {originalKey, return}`). The original sale is
+  /// named by the key it was queued under — until it has synced the server answers `ORIGINAL_NOT_SYNCED` (retryable), so the row simply waits.
+  /// The row's own key is the exchange's Idempotency-Key: a replay can never make a second exchange.
+  Future<({bool success, bool connectivityError, bool retryable, String? message, String? code})> submitRawExchange(
+    Map<String, dynamic> payload, {
+    String? employeeToken,
+  }) async {
+    try {
+      final key = payload['idempotencyKey'] as String;
+      final ex = (payload['exchange'] as Map).cast<String, dynamic>();
+      final sale = {...payload}..remove('exchange');
+      String? provisional;
+      try {
+        if (Get.isRegistered<PendingSaleSyncService>()) provisional = await Get.find<PendingSaleSyncService>().provisionalNumberFor(key);
+      } catch (_) {}
+      if (wireProvisional(provisional) != null) sale['provisionalNumber'] = wireProvisional(provisional);
+      final res = await _client.post(
+        ApiConstants.posSaleExchange('key:${ex['originalKey']}'),
+        data: {'return': ex['return'], 'sale': sale},
+        requiresAuth: true,
+        headers: {
+          ...await _employeeAuthHeaders(),
+          if (employeeToken != null) 'x-pos-employee-token': employeeToken,
+          'Idempotency-Key': key,
+        },
+      );
+      if (_ok(res)) {
+        try {
+          final d = res.data['data'];
+          final saleData = d is Map ? d['sale'] : null;
+          if (saleData is Map && Get.isRegistered<PendingSaleSyncService>()) {
+            await Get.find<PendingSaleSyncService>().noteSynced(key, realNumber: '${saleData['saleNumber'] ?? ''}', saleId: '${saleData['_id'] ?? saleData['id'] ?? ''}');
+          }
+        } catch (_) {}
+        return (success: true, connectivityError: false, retryable: false, message: null, code: null);
+      }
+      return (success: false, connectivityError: false, retryable: false, message: res.data['message'] as String?, code: null);
+    } on DioException catch (e) {
+      _logDioError('submitRawExchange', e);
+      _noteEntitlement(e);
+      final code = _dioCode(e);
+      // the original not being on the server yet (or a half-finished exchange the next try completes) is a WAIT, never a refusal
+      final wait = code == 'ORIGINAL_NOT_SYNCED' || code == 'EXCHANGE_INCOMPLETE' || code == 'IDEMPOTENCY_IN_PROGRESS';
+      final body = e.response?.data;
+      final msg = body is Map ? body['message']?.toString() : null;
+      final isFinal = !wait && _isFinalFailure(e);
+      return (success: false, connectivityError: e.response == null, retryable: !isFinal, message: msg ?? e.message, code: code);
+    }
+  }
+
   Future<({bool success, bool connectivityError, bool retryable, String? message, String? code})> submitRawSale(
     Map<String, dynamic> payload, {
     String? employeeToken,
@@ -1027,7 +1509,7 @@ class PosRepository {
       } catch (_) {}
       final res = await _client.post(
         ApiConstants.posSales,
-        data: provisional == null ? payload : {...payload, 'provisionalNumber': provisional},
+        data: wireProvisional(provisional) == null ? payload : {...payload, 'provisionalNumber': wireProvisional(provisional)},
         requiresAuth: true,
         headers: headers,
       );
@@ -1037,6 +1519,8 @@ class PosRepository {
           final d = _data(res);
           if (key != null && d is Map && Get.isRegistered<PendingSaleSyncService>()) {
             await Get.find<PendingSaleSyncService>().noteSynced(key, realNumber: (d['saleNumber'] ?? '').toString(), saleId: (d['_id'] ?? d['id'])?.toString());
+            final pd = d['priceDifference'];
+            if (pd is Map && pd['differenceMinor'] is num) await Get.find<PendingSaleSyncService>().notePriceDifference(key, (pd['differenceMinor'] as num).toInt());
           }
         } catch (_) {}
         return (success: true, connectivityError: false, retryable: false, message: null, code: null);
@@ -1128,6 +1612,7 @@ class PosRepository {
     try {
       final res = await _client.get(ApiConstants.posSaleById(saleId), requiresAuth: true);
       final data = _data(res) as Map<String, dynamic>?;
+      if (data != null) unawaited(_ledgerApplyReturned(data));
       return data != null ? PosSaleModel.fromJson(data) : null;
     } on DioException catch (e) {
       _logDioError('getSaleById', e);
@@ -1315,6 +1800,70 @@ class PosRepository {
     }
   }
 
+  /// L2: an EXCHANGE — the returned items and the new sale in one idempotent request (`POST sales/:id/exchange`).
+  /// [returnItems] are the same `{saleItemId, qty, restock?, restockReason?}` maps a return sends; [saleBody] is a normal sale body
+  /// (see [localFirstPayload] without its offline flags) whose payments are what the customer pays for the new items.
+  /// Returns the server's exchange result (`data`), or null with [lastErrorCode] / [lastErrorReasons] set. Online only.
+  Future<({Map<String, dynamic>? data, String? message})> exchangeSale(
+    String saleId, {
+    required List<Map<String, dynamic>> returnItems,
+    required Map<String, dynamic> saleBody,
+    String? reasonCode,
+    String? reason,
+    bool? receiptPresented,
+    String? approverToken,
+    String? refundTo,
+  }) async {
+    lastErrorCode = null;
+    lastErrorReasons = const [];
+    String? returnRegister;
+    try {
+      returnRegister = await AppPreferences.getPosRegisterId();
+    } catch (_) {}
+    final payload = <String, dynamic>{
+      'return': {
+        'items': returnItems,
+        if (returnRegister != null && returnRegister.isNotEmpty) 'registerId': returnRegister,
+        if (receiptPresented == false) 'receiptPresented': false,
+        if (refundTo != null) 'refundTo': refundTo,
+        if (reasonCode != null && reasonCode.isNotEmpty) 'reasonCode': reasonCode,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+      'sale': saleBody,
+    };
+    // the key belongs to this exchange intent: the same exchange retried (timeout, restart) reuses it and can never be made twice
+    final fp = IdempotencyIntentStore.fingerprint('exchangeSale:$saleId', {...payload, 'sale': {...saleBody}..remove('clientCreatedAt')});
+    var settled = false;
+    try {
+      final res = await _client.post(
+        ApiConstants.posSaleExchange(saleId),
+        data: payload,
+        requiresAuth: true,
+        headers: {...await _writeHeaders(await _intents.keyFor(fp)), if (approverToken != null) 'x-pos-employee-token': approverToken},
+      );
+      settled = true;
+      if (_ok(res)) {
+        final d = (res.data['data'] as Map?)?.cast<String, dynamic>();
+        if (d?['sale'] is Map) unawaited(_ledgerFromServerSale((d!['sale'] as Map).cast<String, dynamic>()));
+        return (data: d, message: res.data['message'] as String?);
+      }
+      return (data: null, message: res.data['message'] as String?);
+    } on DioException catch (e) {
+      settled = _isFinalFailure(e) && _dioCode(e) != 'EXCHANGE_INCOMPLETE';
+      _logDioError('exchangeSale', e);
+      _noteEntitlement(e);
+      lastErrorCode = _dioCode(e);
+      final body = e.response?.data;
+      if (body is Map && body['reasons'] is List) lastErrorReasons = [for (final r in body['reasons'] as List) r.toString()];
+      return (data: null, message: _dioMessage(e));
+    } catch (e) {
+      debugPrint('❌ exchangeSale: $e');
+      return (data: null, message: null);
+    } finally {
+      if (settled) await _intents.release(fp);
+    }
+  }
+
   /// Authorization comes from the current employee's signed token — see
   /// [refundSale]'s doc comment.
   Future<bool> voidSale(String saleId, {String? reason, String? reasonCode}) async {
@@ -1383,7 +1932,7 @@ class PosRepository {
           'storeId': storeId,
           'items': items,
           'priceBookId': ?priceBookId,
-          'customerId': ?customerId,
+          'customerId': ?(CustomerLocalStore.isLocalId(customerId) ? null : customerId), // a customer added on this till is not known to the server yet
           if (couponCode != null && couponCode.trim().isNotEmpty) 'couponCode': couponCode.trim(),
           if (discountType != null && (discountValue ?? 0) > 0) ...{'discountType': discountType, 'discountValue': discountValue},
           if (settingsVersion != null) 'settingsVersion': settingsVersion,
@@ -1493,10 +2042,23 @@ class PosRepository {
   Future<List<PosSaleModel>> lookupSales(String storeId, String ref) async {
     final q = ref.trim();
     if (q.isEmpty) return [];
+    final found = await _lookupOnce(storeId, q);
+    // L1.1: a register number (R1-000123) is stored on the sale as OFF-R1-000123 (what an older backend accepts); try that form when the plain one finds nothing
+    if (found.isEmpty && RegExp(r'^[A-Za-z0-9]{1,12}-\d{6,8}$').hasMatch(q) && !q.toUpperCase().startsWith('INV-') && !q.toUpperCase().startsWith('CN-')) {
+      return _lookupOnce(storeId, 'OFF-$q');
+    }
+    return found;
+  }
+
+  Future<List<PosSaleModel>> _lookupOnce(String storeId, String q) async {
     try {
       final res = await _client.get(ApiConstants.posSalesLookup(storeId, q), requiresAuth: true);
       final data = _data(res);
-      return (data as List<dynamic>? ?? []).map((e) => PosSaleModel.fromJson(e as Map<String, dynamic>)).toList();
+      final list = (data as List<dynamic>?) ?? const [];
+      for (final e in list) {
+        if (e is Map<String, dynamic>) unawaited(_ledgerApplyReturned(e));
+      }
+      return list.map((e) => PosSaleModel.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       _logDioError('lookupSales', e);
       DioExceptionHandler.handleDioException(e, showToast: false);
@@ -1993,6 +2555,18 @@ class PosRepository {
     _cust(storeId, 'search/'),
     (d) => PosCustomerPage(items: [for (final e in (d['items'] as List? ?? const [])) if (e is Map) PosCustomer.fromJson(e.cast<String, dynamic>())], cur: InvCur.fromJson(d)),
     query: {'q': q.trim()},
+  );
+
+  /// L2.1: one page of the customers delta feed (null = no answer). [cursor] is the keyset mark the last page ended on.
+  Future<({List<Map<String, dynamic>> items, String? nextCursor, bool hasMore})?> customersDelta(String storeId, {String? cursor, int limit = 200}) => !ServerCapabilities.has('customersSync') ? Future.value(null) : _invGet(
+    'customersDelta',
+    _cust(storeId, 'sync/'),
+    (d) => (
+      items: [for (final e in (d['items'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+      nextCursor: d['nextCursor'] as String?,
+      hasMore: d['hasMore'] == true,
+    ),
+    query: {'limit': limit, 'cursor': ?cursor},
   );
 
   Future<CustomerProfile?> getCustomerProfile(String storeId, String customerId) => _invGet('customerProfile', '${_cust(storeId, 'profile/')}/$customerId', CustomerProfile.fromJson);

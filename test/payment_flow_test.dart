@@ -366,6 +366,9 @@ void main() {
     sTest(
       'a sale saved offline shows the OFF- number and the "Saved offline" state, not a normal success',
       (t) async {
+        // This test is about the legacy live-send-then-queue path.
+        PosHomeController.localFirstCheckout = false;
+        addTearDown(() => PosHomeController.localFirstCheckout = true);
         await openPayment(t);
         final tmp = (await t.runAsync(
           () => Directory.systemTemp.createTemp('pos_pay_'),

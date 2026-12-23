@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_admin_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_audit_log_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_biz_report_models.dart' show dayKey;
@@ -30,6 +31,8 @@ class PosAuditLogView extends StatelessWidget {
       title: 'Activity log',
       maxWidth: 900,
       actions: [
+        // L2.3: approvals a manager gave without internet
+        IconButton(key: const Key('auditOfflineApprovals'), tooltip: 'Offline approvals', icon: const Icon(Icons.verified_user_outlined), onPressed: () => Get.toNamed(Routes.posOfflineApprovals)),
         Obx(
           () => IconButton(
             key: const Key('auditExport'),

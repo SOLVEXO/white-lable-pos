@@ -1,21 +1,26 @@
 import 'dart:async';
 
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/data/local/customer_local_store.dart';
 import 'package:solvexo_pos/app/data/local/pos_g3_caches.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_customer_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
+import 'package:solvexo_pos/app/data/services/customer_sync_service.dart';
 import 'package:solvexo_pos/app/modules/pos_customers/controllers/customer_common.dart';
 
 /// Customer directory and the cart's customer picker: debounced search over name / phone / e-mail. When the server cannot be reached the
 /// last remembered results are shown, marked "as of <time>" ([asOf] is then set). The newest search always wins over a slower older one.
 class CustomerListController extends GetxController {
-  CustomerListController({PosRepository? repository, CustomerCache? cache, String? storeId, this.debounce = const Duration(milliseconds: 350)})
+  CustomerListController({PosRepository? repository, CustomerCache? cache, CustomerLocalStore? local, String? storeId, this.debounce = const Duration(milliseconds: 350)})
     : _repo = repository ?? PosRepository(),
       _cache = cache ?? CustomerCache.instance,
+      _localOverride = local,
       _storeIdOverride = storeId;
   final PosRepository _repo;
   final CustomerCache _cache;
+  final CustomerLocalStore? _localOverride;
+  CustomerLocalStore get _local => _localOverride ?? CustomerSyncService.shared.store;
   final String? _storeIdOverride;
   final Duration debounce;
 
@@ -68,10 +73,22 @@ class CustomerListController extends GetxController {
       asOf.value = null;
       await _cache.saveSearch(storeId, query, page);
     } else if (_repo.lastErrorCode == null) {
-      // no answer at all: the till is offline — use what it remembers
-      final cached = await _cache.loadSearch(storeId, query);
+      // no answer at all: the till is offline — use its own copy of the customers (L2.1: the whole directory, searchable), else what it remembers
+      DateTime? synced;
+      var waiting = 0;
+      var mine = const <PosCustomer>[];
+      try {
+        synced = await _local.syncedAt(storeId);
+        waiting = await _local.pendingCount(storeId);
+        if (synced != null || waiting > 0) mine = await _local.search(storeId, query);
+      } catch (_) {/* the local copy is a convenience: fall back to what the till remembers */}
+      final cached = mine.isNotEmpty || (synced != null) ? null : await _cache.loadSearch(storeId, query);
       if (ticket != _ticket) return;
-      if (cached != null) {
+      if (synced != null || waiting > 0) {
+        items.assignAll(mine);
+        cur.value = null;
+        asOf.value = synced ?? DateTime.now();
+      } else if (cached != null) {
         items.assignAll(cached.items);
         cur.value = cached.cur;
         asOf.value = cached.asOf;

@@ -1,6 +1,8 @@
+import 'package:solvexo_pos/utils/receipt_data.dart' show receiptRefLine;
 import 'package:solvexo_pos/utils/fiscal_print.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:intl/intl.dart';
+import 'package:solvexo_pos/utils/exchange_receipt.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_credit_note_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/utils/receipt_escpos_builder.dart';
@@ -51,7 +53,7 @@ class TaxDocumentEscPos {
     return '$currency ${NumberFormat.decimalPatternDigits(locale: 'en_US', decimalDigits: exp).format(v)}';
   }
 
-  static String _tender(String m) => switch (m) { 'cash' => 'Cash', 'card' => 'Card', 'raast_qr' => 'Raast', 'store_credit' => 'Store credit', _ => 'Bank / Other' };
+  static String _tender(String m) => switch (m) { 'cash' => 'Cash', 'card' => 'Card', 'raast_qr' => 'Raast', 'store_credit' => 'Store credit', 'exchange_credit' => 'Exchange credit', _ => 'Bank / Other' };
 
   /// [taxIds]: the server's labelled seller tax identifiers (G6.1; older servers → NTN / STRN from the model)
   static List<DocLine> _seller(int cols, {String? name, String? address, List<FiscalLine> taxIds = const []}) => [
@@ -95,7 +97,7 @@ class TaxDocumentEscPos {
       ..._printLabel(reprintNumber, original: original, copy: copy),
       DocLine(inv?.number ?? sale.saleNumber, align: PosAlign.center, bold: true),
       ..._fiscalNumber(fiscal),
-      if (inv?.offlineRef != null) DocLine('Offline ref ${inv!.offlineRef}', align: PosAlign.center),
+      if (inv?.offlineRef != null) DocLine(receiptRefLine(inv!.offlineRef!), align: PosAlign.center),
       DocLine(when, align: PosAlign.center),
       const DocLine.rule(),
       for (final i in sale.items) ...[
@@ -166,6 +168,40 @@ class TaxDocumentEscPos {
       if ((n.reason ?? '').isNotEmpty) ...[const DocLine.blank(), ..._wrapped('Reason: ${n.reason}', cols)],
       const DocLine.blank(),
       DocLine('Keep this slip', align: PosAlign.center),
+    ];
+  }
+
+  /// L2.1: the ONE exchange receipt — returned items, new items, the exchange credit (and where it came from), the real money for the
+  /// difference and the net. (The invoice and the credit note are separate documents and reprint on their own.)
+  static List<DocLine> exchangeReceipt(ExchangeReceipt r, {required int cols}) {
+    String m(int minor) => _money(minor, r.currency, r.exponent);
+    final when = r.when == null ? '' : DateFormat('yyyy-MM-dd HH:mm').format(r.when!.toLocal());
+    final net = r.netMinor;
+    return [
+      ..._seller(cols, name: r.storeName),
+      const DocLine.rule(),
+      const DocLine('EXCHANGE', align: PosAlign.center, bold: true),
+      if (r.newSaleNumber != null) DocLine('New sale ${r.newSaleNumber}', align: PosAlign.center),
+      if (r.creditNoteNumber != null) DocLine('Credit note ${r.creditNoteNumber}', align: PosAlign.center),
+      if (when.isNotEmpty) DocLine(when, align: PosAlign.center),
+      const DocLine.rule(),
+      const DocLine('RETURNED', bold: true),
+      for (final l in r.returned) ..._two('${l.name} x${l.qty}', m(l.amountMinor), cols),
+      ..._two('Returned total', m(r.returnedMinor), cols, bold: true),
+      const DocLine.blank(),
+      const DocLine('NEW ITEMS', bold: true),
+      for (final l in r.taken) ..._two('${l.name} x${l.qty}', m(l.amountMinor), cols),
+      ..._two('New total', m(r.newMinor), cols, bold: true),
+      const DocLine.rule(),
+      if (r.exchangeCreditMinor > 0) ..._two('Exchange credit${r.fromSaleNumber == null ? '' : ' (from ${r.fromSaleNumber})'}', m(r.exchangeCreditMinor), cols),
+      for (final p in r.paidByCustomer) ..._two('Paid ${_tender(p.method)}', m(p.amountMinor), cols),
+      for (final p in r.paidByCustomer) if ((p.detail ?? '').isNotEmpty) DocLine('  ${p.detail}'),
+      if (r.change != null && r.change! > 0) ..._two('Change', m(r.change!), cols),
+      for (final p in r.paidBack) ..._two('Paid back ${_tender(p.method)}', m(p.amountMinor), cols),
+      const DocLine.rule(),
+      ..._two(net > 0 ? 'CUSTOMER PAYS' : (net < 0 ? 'STORE GIVES BACK' : 'EVEN EXCHANGE'), m(net.abs()), cols, bold: true),
+      const DocLine.blank(),
+      const DocLine('Keep this slip', align: PosAlign.center),
     ];
   }
 

@@ -55,13 +55,24 @@ class ReceiptPanel extends StatelessWidget {
                 top: perforatedTop ? notch * 2 : 0,
                 bottom: perforatedBottom ? notch * 2 : 0,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (header != null) header!,
-                  Expanded(child: body),
-                  if (footer != null) footer!,
-                ],
+              // The footer (totals, payments, buttons) keeps its natural height, but on a short space (a small phone, or a card that shares the
+              // screen with a QR) it may take at most 60% of it and then scrolls — the Column can never overflow (device check 2026-12-22).
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final cap = c.hasBoundedHeight ? c.maxHeight * 0.6 : double.infinity;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (header != null) header!,
+                      Expanded(child: body),
+                      if (footer != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: cap),
+                          child: ListView(key: const Key('receiptFooterScroll'), shrinkWrap: true, padding: EdgeInsets.zero, children: [footer!]),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
           ),

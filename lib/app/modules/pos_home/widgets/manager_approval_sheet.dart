@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
+import 'package:solvexo_pos/app/data/services/offline_approval_service.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 
@@ -8,18 +9,21 @@ import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 /// their email and PIN; the server checks both and the role, and answers with a signed token that is used for THIS action only —
 /// it never replaces the signed-in cashier's own session. Returns the token, or null when cancelled.
 abstract final class ManagerApproval {
-  static Future<String?> request({required String reason, PosRepository? repository}) {
+  static Future<String?> request({required String reason, PosRepository? repository, OfflineApprovalService? offline}) {
     return AppBottomSheet.showGet<String>(
-      ManagerApprovalSheet(reason: reason, repository: repository ?? PosRepository()),
+      ManagerApprovalSheet(reason: reason, repository: repository ?? PosRepository(), offline: offline),
       title: 'Manager approval',
     );
   }
 }
 
 class ManagerApprovalSheet extends StatefulWidget {
-  const ManagerApprovalSheet({super.key, required this.reason, required this.repository});
+  const ManagerApprovalSheet({super.key, required this.reason, required this.repository, this.offline});
   final String reason;
   final PosRepository repository;
+
+  /// L2.3: checks the PIN against the sealed verifier when the server can't be reached (default: the shared service).
+  final OfflineApprovalService? offline;
 
   @override
   State<ManagerApprovalSheet> createState() => _ManagerApprovalSheetState();
@@ -68,6 +72,22 @@ class _ManagerApprovalSheetState extends State<ManagerApprovalSheet> {
     final storeId = await AppPreferences.getStoreId() ?? '';
     final res = await widget.repository.pinLogin(storeId: storeId, email: email, pin: _pin);
     if (!mounted) return;
+    if (!res.success && widget.repository.lastPinLoginUnreachable) {
+      // no connection: the manager's PIN is checked on this till (slow salted verifier, 5 wrong tries lock them out), see OfflineApprovalService
+      final off = await (widget.offline ?? OfflineApprovalService.shared).approve(storeId: storeId, email: email, pin: _pin);
+      if (!mounted) return;
+      if (off.ok) {
+        Get.back(result: off.token);
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _pin = '';
+        _errorTick++;
+        _error = off.message(DateTime.now());
+      });
+      return;
+    }
     if (res.success && res.employee != null && res.employee!.role == 'manager' && res.employeeToken != null) {
       Get.back(result: res.employeeToken);
       return;

@@ -2,6 +2,7 @@ import 'package:solvexo_pos/app/components/store_brand_logo.dart';
 import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/data/services/online_order_sync_service.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
 import 'package:solvexo_pos/app/modules/pos/controllers/pos_bottom_nav_controller.dart';
 import 'package:solvexo_pos/app/modules/pos/widgets/pos_restricted_banner.dart';
@@ -19,11 +20,12 @@ class PosMainView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       final unresolved = Get.isRegistered<PendingSaleSyncService>() ? Get.find<PendingSaleSyncService>().unresolvedCount.value : 0;
+      final onlineNew = Get.isRegistered<OnlineOrderSyncService>() && OnlineOrderSyncService.supported ? Get.find<OnlineOrderSyncService>().newCount.value : 0;
       return AppShell(
         destinations: [
           const AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Home'),
           const AppDestination(icon: Icons.point_of_sale_outlined, selectedIcon: Icons.point_of_sale_rounded, label: 'Sell'),
-          const AppDestination(icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded, label: 'Orders'),
+          AppDestination(icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded, label: 'Orders', badge: onlineNew),
           const AppDestination(icon: Icons.inventory_2_outlined, selectedIcon: Icons.inventory_2_rounded, label: 'Stock'),
           AppDestination(icon: Icons.menu_rounded, selectedIcon: Icons.menu_open_rounded, label: 'More', badge: unresolved),
         ],

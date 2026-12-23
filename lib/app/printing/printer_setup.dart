@@ -1,4 +1,5 @@
 import 'package:solvexo_pos/app/printing/drivers/print_driver.dart';
+import 'package:solvexo_pos/app/printing/labels/label_print_service.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
@@ -108,19 +109,14 @@ class PrinterSetup {
 
   static Future<List<int>> encodeRuler(PrinterProfile p) async {
     final rp = rulerProfile(p);
-    final job = rulerLabel(rp);
-    return PrintDrivers.of(rp.language).encodeLabel(job, rp, bitmap: await PrintRasterizer.label(job, dpi: rp.dpi));
+    return LabelPrintService.encodeJob(rulerLabel(rp), rp);
   }
 
   /// Prints ONE ruler label on a label printer (setup aid: where does the stock sit under the head?).
   Future<PrintResult> printRuler(PrinterProfile p) => dispatcher.sendWith(p, () => encodeRuler(p));
 
   Future<List<int>> encodeTestLabel(PrinterProfile p) async {
-    final placed = p.place(testLabel(p));
-    final job = placed.job;
-    final driver = PrintDrivers.of(p.language);
-    final needRaster = !driver.supportsNativeLabels || job.rasterOn(p);
-    return driver.encodeLabel(job, placed.profile, bitmap: needRaster ? await PrintRasterizer.label(job, dpi: p.dpi) : null);
+    return LabelPrintService.encodeJob(testLabel(p), p);
   }
 
   /// The profile's test: receipt/kitchen → a short receipt-style page; label → the test label.

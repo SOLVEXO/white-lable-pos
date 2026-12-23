@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/receipt_data.dart' show receiptRefLine;
 import 'package:solvexo_pos/utils/tax_document_escpos.dart' show FiscalSlots;
 import 'package:solvexo_pos/utils/fiscal_print.dart';
 import 'dart:typed_data';
@@ -69,7 +70,7 @@ class TaxDocumentPdf {
         pw.Text('TAX INVOICE', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: _accent)),
         pw.Text(inv?.number ?? sale.saleNumber, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
         pw.Text(when, style: const pw.TextStyle(fontSize: 9)),
-        if (inv?.offlineRef != null) pw.Text('Offline ref ${inv!.offlineRef}', style: const pw.TextStyle(fontSize: 8)),
+        if (inv?.offlineRef != null) pw.Text(receiptRefLine(inv!.offlineRef!), style: const pw.TextStyle(fontSize: 8)),
         pw.SizedBox(height: 8),
         pw.Divider(),
         for (final i in sale.items)

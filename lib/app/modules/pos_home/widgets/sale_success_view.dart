@@ -147,7 +147,10 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
             constraints: const BoxConstraints(maxWidth: 480),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(Space.s5, Space.s6, Space.s5, Space.s5),
-              child: Column(
+              // A short screen (a small phone, or one with the QR card shown) scrolls instead of overflowing; the receipt then has a fixed height.
+              child: LayoutBuilder(builder: (context, box) {
+               final short = box.maxHeight < 640;
+               final column = Column(
                 children: [
                   TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0, end: 1),
@@ -188,7 +191,8 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
                     ),
                   ],
                   const SizedBox(height: Space.s5),
-                  Expanded(
+                  _slot(
+                    short: short,
                     child: r == null
                         ? const SizedBox.shrink()
                         : ClipRect(
@@ -233,7 +237,9 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
                   const SizedBox(height: Space.s3),
                   AppButton(key: const Key('newSale'), label: 'New sale', icon: Icons.add_rounded, size: AppButtonSize.lg, onPressed: () => Get.back<void>()),
                 ],
-              ),
+               );
+               return short ? SingleChildScrollView(child: column) : column;
+              }),
             ),
           ),
         ),
@@ -241,6 +247,9 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
     );
   }
 }
+
+/// The receipt's place on the page: all the free height on a normal screen, a fixed 300 on a short one (the page scrolls then).
+Widget _slot({required bool short, required Widget child}) => short ? SizedBox(height: 300, child: child) : Expanded(child: child);
 
 class _Paper extends StatelessWidget {
   const _Paper({required this.receipt, required this.offline});

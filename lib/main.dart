@@ -3,8 +3,18 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:solvexo_pos/app/components/network_status_banner.dart';
 import 'package:solvexo_pos/app/data/repositories/auth_repository.dart';
+import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/network_status_service.dart';
+import 'package:solvexo_pos/app/data/services/reachability_service.dart';
+import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
+import 'package:solvexo_pos/app/data/services/customer_sync_service.dart';
+import 'package:solvexo_pos/app/data/services/offline_upkeep_service.dart';
+import 'package:solvexo_pos/app/data/services/online_order_sync_service.dart';
+import 'package:solvexo_pos/app/data/local/online_order_local_store.dart';
+import 'package:solvexo_pos/app/modules/pos_online_orders/views/online_orders_view.dart' show listenForArrivals, openOrderFromPush;
+import 'package:solvexo_pos/app/data/services/push_service.dart';
 import 'package:solvexo_pos/app/data/services/theme_preference.dart';
+import 'package:solvexo_pos/app/data/services/price_freshness.dart';
 import 'package:solvexo_pos/app/data/services/idle_lock_service.dart';
 import 'package:solvexo_pos/config/app_brand.dart';
 import 'package:solvexo_pos/config/app_env.dart';
@@ -83,6 +93,7 @@ Future<void> _bootstrap() async {
   await AppPreferences.warmCache();
   // G6.4: the device's appearance choice, before the first frame (no light → dark flash)
   await Get.put(ThemePreference(), permanent: true).init();
+  await PriceFreshness.load(); // L1.1: how old prices may get before the sale screen turns amber
   // G6.2: what the backend supports — the cached answer first (offline starts), then one probe in the background on every start; a store switch
   // re-checks (the home screen also re-checks after each login)
   await ServerCapabilities.loadCached();
@@ -116,7 +127,31 @@ Future<void> _bootstrap() async {
   await Get.put(NetworkStatusService(), permanent: true).init();
   // Must come after NetworkStatusService — it looks that up in its own
   // init() to listen for reconnects and drain the offline sale queue.
-  await Get.put(PendingSaleSyncService(hasCredentials: () => (AppPreferences.cachedToken ?? '').isNotEmpty), permanent: true).init();
+  // L1: real reachability (health ping + circuit breaker) — the sync engine, the catalogue pass and the online-only tenders all read it.
+  Get.put(ReachabilityService(), permanent: true).start();
+  await Get.put(
+    PendingSaleSyncService(
+      hasCredentials: () => (AppPreferences.cachedToken ?? '').isNotEmpty,
+      batchSize: 25, // POST sales/batch when the backend has it
+      periodicEvery: const Duration(seconds: 60),
+      onSalesSynced: () async => Get.isRegistered<CatalogSyncService>() ? Get.find<CatalogSyncService>().sync() : null,
+      beforeReplay: CustomerSyncService.shared.pushForCurrentStore,
+      customerIdMapper: CustomerSyncService.shared.serverId,
+    ),
+    permanent: true,
+  ).init();
+  // L1: the till's own copy of the catalogue, refreshed in the background by delta sync (selling never waits for it).
+  unawaited(Get.put(CatalogSyncService.wired(), permanent: true).start());
+  // L2.1: the till's own copy of the customers (offline attach / add), kept current in the background.
+  CustomerSyncService.shared.start();
+  // L2.3: manager-approval verifiers, offline-approval reports and "already returned" kept fresh while online.
+  OfflineUpkeepService.shared.start();
+  // L3: the till's copy of the store's online orders (offline list, queued stage changes, the new-order badge).
+  final onlineOrders = Get.put(OnlineOrderSyncService(repository: PosRepository(), store: OnlineOrderLocalStore()), permanent: true);
+  onlineOrders.start();
+  listenForArrivals(onlineOrders);
+  // L3.2: "New online order" pushes (a registered till on a server that advertises `tillPush`); started when the shell opens.
+  Get.put(PushService(onOpenOrder: openOrderFromPush), permanent: true);
   // G3.5: the separate offline queue of cash in / out, drawer expenses and receipt photos (the sale queue above is untouched).
   await Get.put(PendingCashSyncService(hasCredentials: () => (AppPreferences.cachedToken ?? '').isNotEmpty), permanent: true).init();
   // G3.6: the offline queue of clock events and the clock controller shared by the clock screen, the Home card and the hub badge.

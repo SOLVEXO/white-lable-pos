@@ -45,8 +45,13 @@ class LabelPrintService {
 
   static int totalLabels(List<LabelItem> items) => items.fold(0, (a, i) => a + i.qty);
 
-  Future<List<int>> encode(LabelJob design, PrinterProfile p) async {
-    final placed = p.place(design); // the profile's media alignment and X/Y offset: where this printer lands the print on its stock
+  Future<List<int>> encode(LabelJob design, PrinterProfile p) => encodeJob(design, p);
+
+  /// THE one placement pipeline: every label that reaches a label printer (alignment test, ruler, product labels, batches, reprints) is encoded
+  /// here. The profile's media alignment and X/Y offset decide the SIZE and where the content sits inside the image ([PrinterProfileOffset.place]);
+  /// nothing else may build its own SIZE or raster.
+  static Future<List<int>> encodeJob(LabelJob design, PrinterProfile p) async {
+    final placed = p.place(design);
     final job = placed.job, pp = placed.profile;
     final driver = PrintDrivers.of(p.language);
     final needRaster = !driver.supportsNativeLabels || job.rasterOn(p);

@@ -4,6 +4,7 @@ import 'package:solvexo_pos/app/modules/pos_reports/views/report_view.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/views/reports_hub_view.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/views/time_zone_view.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/views/day_orders_view.dart';
+import 'package:solvexo_pos/app/modules/pos_reports/views/price_differences_view.dart';
 import 'package:solvexo_pos/app/modules/pos_admin/views/roles_view.dart';
 import 'package:solvexo_pos/app/modules/pos_admin/views/settings_hub_views.dart';
 import 'package:solvexo_pos/app/modules/pos_stock_ops/views/expiry_view.dart';
@@ -17,6 +18,7 @@ import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/new_product_view
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/price_books_view.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/modules/pos_offline_approvals/views/offline_approvals_view.dart';
 import 'package:solvexo_pos/config/debug_launch_params.dart';
 import 'package:solvexo_pos/core/design/gallery/design_gallery_view.dart';
 import 'package:solvexo_pos/app/middleware/auth_middleware.dart';
@@ -77,6 +79,9 @@ import '../modules/pos_inventory/views/pos_inventory_view.dart';
 import '../modules/pos_needs_attention/bindings/pos_needs_attention_binding.dart';
 import '../modules/pos_documents/views/tax_invoice_view.dart';
 import '../modules/pos_returns/views/pos_return_view.dart';
+import '../modules/pos_exchange/views/pos_exchange_view.dart';
+import '../modules/pos_offline_return/controllers/offline_return_controller.dart' show ExchangeSeed;
+import '../modules/pos_offline_return/views/offline_return_view.dart';
 import '../modules/pos_catalog/views/pos_catalog_view.dart';
 import '../modules/pos_tax_profile/pos_tax_profile.dart';
 import '../modules/pos_kyb/bindings/pos_kyb_binding.dart';
@@ -237,6 +242,9 @@ class AppPages {
     GetPage(name: Routes.posCatalog, page: () => PosCatalogView(), middlewares: [PosAccessMiddleware(requireActiveSession: true, allowWhenRestricted: true)]),
     GetPage(name: Routes.posTaxProfile, page: () => PosTaxProfileView(), middlewares: [OwnerAccessMiddleware()]),
     GetPage(name: Routes.posReturn, page: () => PosReturnView(), middlewares: [PosAccessMiddleware(requireActiveSession: true, allowWhenRestricted: true)]),
+    // L2: an exchange SELLS, so it follows the selling rules (no lapsed plan)
+    GetPage(name: Routes.posExchange, page: () => PosExchangeView(), middlewares: [PosAccessMiddleware(requireActiveSession: true)]),
+    GetPage(name: Routes.posOfflineReturn, page: () => OfflineReturnView(exchange: Get.arguments == 'exchange' || Get.arguments is ExchangeSeed, seed: Get.arguments is ExchangeSeed ? Get.arguments as ExchangeSeed : null), middlewares: [PosAccessMiddleware(requireActiveSession: true)]),
     GetPage(
       name: Routes.posSessionReport,
       page: () => PosSessionReportView(),
@@ -249,6 +257,7 @@ class AppPages {
       binding: PosSessionHistoryBinding(),
       middlewares: [PosAccessMiddleware(requireActiveSession: true, allowWhenRestricted: true)],
     ),
+    GetPage(name: Routes.posOfflineApprovals, page: () => const OfflineApprovalsView(), middlewares: [PosAccessMiddleware()]),
     GetPage(
       name: Routes.posAuditLog,
       page: () => PosAuditLogView(),
@@ -362,6 +371,7 @@ class AppPages {
       middlewares: [PosAccessMiddleware()],
     ),
     GetPage(name: Routes.posStoreTimeZone, page: () => const TimeZoneView(), middlewares: [PosAccessMiddleware()]),
+    GetPage(name: Routes.posPriceDifferences, page: () => const PriceDifferencesView(), middlewares: [PosAccessMiddleware()]),
     GetPage(name: Routes.posDayOrders, page: () => DayOrdersView(date: (Get.arguments as Map)['date'] as String), middlewares: [PosAccessMiddleware()]),
     // G4.2: managers read, the owner edits (the server decides)
     GetPage(name: Routes.posRoles, page: () => const RolesView(), middlewares: [PosAccessMiddleware()]),

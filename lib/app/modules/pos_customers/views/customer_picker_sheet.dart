@@ -83,21 +83,23 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                       child: CustomerAsOfBanner(asOf: c.asOf.value!),
                     ),
             ),
-            Obx(
-              () => AppButton(
-                key: const Key('pickerAdd'),
-                label: 'Add customer',
-                icon: Icons.person_add_alt_1_rounded,
-                variant: AppButtonVariant.secondary,
-                onPressed: customersOnlineRx().value ? _add : null,
-              ),
+            AppButton(
+              key: const Key('pickerAdd'),
+              label: 'Add customer',
+              icon: Icons.person_add_alt_1_rounded,
+              variant: AppButtonVariant.secondary,
+              onPressed: _add, // L2.1: works offline too — the customer is kept on this till and sent later
             ),
             Obx(
               () => customersOnlineRx().value
                   ? const SizedBox.shrink()
                   : const Padding(
                       padding: EdgeInsets.only(top: Space.s1),
-                      child: CustomerNote(noteKey: Key('pickerOffline'), icon: Icons.cloud_off_rounded, text: 'Needs internet to add a customer.'),
+                      child: CustomerNote(
+                        noteKey: Key('pickerOffline'),
+                        icon: Icons.cloud_off_rounded,
+                        text: 'Offline: customers are as last synced. A new customer is saved on this till and sent when the internet is back. Store credit and points need internet.',
+                      ),
                     ),
             ),
             const SizedBox(height: Space.s2),

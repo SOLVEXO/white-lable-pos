@@ -65,6 +65,11 @@ class ServerCapabilities {
   /// A release-#2 feature is shown unless the backend is known to be older, or (newer) its list does not name it.
   static bool has(String feature) => releaseTwo.value == null || (releaseTwo.value == true && features.contains(feature));
 
+  /// STRICT: true only when the server's own list names [feature]. Everything new since the G5.1 backend (exchanges, offline approval, returned
+  /// sync, customer sync, online orders …) is shown / called only through this or [has]; with nothing known yet a screen is hidden (`advertises`)
+  /// or a background call is allowed to try once ([has]).
+  static bool advertises(String feature) => releaseTwo.value == true && features.contains(feature);
+
   static Future<CapabilityProbe>? _inFlight;
 
   /// The cached answer for this API (call once at start, before the first screen).

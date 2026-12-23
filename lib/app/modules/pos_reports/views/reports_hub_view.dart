@@ -54,6 +54,7 @@ class ReportsHubView extends StatelessWidget {
     final cards = [
       card(const Key('hub_pulse'), Icons.monitor_heart_outlined, 'Business pulse', 'Today so far vs the same day last week', () => Get.toNamed(Routes.posPulse)),
       for (final k in ReportKind.values) card(Key('hub_${k.path}'), reportBlurbs[k]!.$1, k.label, reportBlurbs[k]!.$2, () => Get.toNamed(Routes.posReport, arguments: {'kind': k.path})),
+      card(const Key('hub_priceDifferences'), Icons.price_change_outlined, 'Price differences', 'Sales where the till\'s price differed from the server\'s', () => Get.toNamed(Routes.posPriceDifferences)),
       card(const Key('hub_timeZone'), Icons.public_rounded, 'Store time zone', 'Where the store\'s day starts and ends', () => Get.toNamed(Routes.posStoreTimeZone)),
     ];
     return InvScaffold(

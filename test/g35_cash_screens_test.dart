@@ -1013,6 +1013,8 @@ void main() {
       final sync = _MockSync();
       when(() => sync.items).thenReturn(<PendingSaleRecord>[].obs);
       when(() => sync.isSyncing).thenReturn(false.obs);
+      when(() => sync.pendingCount).thenReturn(0.obs);
+      when(() => sync.failedCount).thenReturn(0.obs);
       when(() => sync.lastSuccessfulSync).thenReturn(Rxn<DateTime>());
       when(() => sync.refreshCounts()).thenAnswer((_) async {});
       when(() => repo.getSalesNeedingReview(any())).thenAnswer((_) async => []);

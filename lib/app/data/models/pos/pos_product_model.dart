@@ -42,6 +42,12 @@ class PosProductVariant {
         unlimitedStock: unlimitedStock, options: options, isDefault: isDefault, images: images,
       );
 
+  /// A copy with a different on-hand count (the till's stock after its own unsynced sales).
+  PosProductVariant withStock(int newStock) => PosProductVariant(
+        variantId: variantId, sku: sku, barcode: barcode, hsCode: hsCode, price: price, compareAtPrice: compareAtPrice, stock: newStock,
+        unlimitedStock: unlimitedStock, options: options, isDefault: isDefault, images: images,
+      );
+
   /// For the on-device cart/catalog caches (so a restart or an offline start can rebuild the same product).
   Map<String, dynamic> toJson() => {
         'variantId': variantId,
@@ -99,6 +105,8 @@ class PosProductModel {
     required this.categoryId,
     required this.variants,
   });
+
+  PosProductModel withVariants(List<PosProductVariant> v) => PosProductModel(productId: productId, name: name, type: type, image: image, categoryId: categoryId, variants: v);
 
   PosProductVariant? get defaultVariant =>
       variants.firstWhereOrNull((v) => v.isDefault) ??

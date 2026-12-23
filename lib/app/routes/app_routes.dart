@@ -41,6 +41,7 @@ abstract class Routes {
   static const posDailyReport = '/pos/daily-report';
   static const posSessionHistory = '/pos/session-history';
   static const posAuditLog = '/pos/audit-log';
+  static const posOfflineApprovals = '/pos/offline-approvals';
   static const posRangeReport = '/pos/range-report';
 
   // Phase 2 — supporting modules
@@ -61,6 +62,8 @@ abstract class Routes {
   static const posIntegrations = '/pos/integrations'; // G5.7
   static const posTaxInvoice = '/pos/tax-invoice';
   static const posReturn = '/pos/return';
+  static const posExchange = '/pos/exchange';
+  static const posOfflineReturn = '/pos/offline-return';
   static const posCatalog = '/pos/catalog';
   static const posTaxProfile = '/pos/tax-profile';
   static const posCustomers = '/pos/customers';
@@ -98,6 +101,7 @@ abstract class Routes {
   static const posReport = '/pos/reports/view';
   static const posStoreTimeZone = '/pos/store/time-zone';
   static const posDayOrders = '/pos/reports/day-orders';
+  static const posPriceDifferences = '/pos/reports/price-differences'; // L1
 
   // G4.2 – G4.4 roles & permissions, store settings hub and its screens
   static const posRoles = '/pos/roles';

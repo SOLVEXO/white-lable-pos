@@ -42,11 +42,31 @@
 - Screenshots re-shot on the one simulator: docs/printing_p2p3_screens (p3_02/p3_03 were showing the finished state; fixed). New: p3_09–p3_12.
 - docs/PRINTERS.md written (docs only; nothing run on hardware). First POSPRO check: TSPL polarity / Invert image.
 
+## L2.2 — sale ledger + offline returns/exchanges (22 Dec 2026)
+On-device encrypted sale ledger (written with every sale, pruned to 30 days/5000), offline RETURNS and EXCHANGES from it with `expectedCreditMinor` (server answers `CREDIT_MISMATCH` before writing → row parked), cash legs offline, card/bank/credit/QR legs fail fast, queued behind the original by key, home-cart exchange mode. Backend NOT merged/deployed. Tests: l22 (18), backend l2 spec (19), full Flutter 2409, src/pos 990. Details + honest limits: `docs/pos-blueprint/L2_2_SUMMARY.md`. Phone never connected.
+
+## L2.1 — Exchanges (exchange-credit money design) + offline customers (22 Dec 2026)
+Backend `solvexo-api` feature/jamibranch (NOT merged, NOT deployed). Exchange = new sale paid first by an internal `exchange_credit` tender (no drawer/terminal effect, own report line), only the difference moves real money (cash/card/split/refund choice), later returns go back through the original tenders; Find-sale field; one combined exchange receipt; payment-mix/daybook specs. Offline: backend exchange by `key:<idempotencyKey>` + `lineIndex`, app queue rows replayed alone/in order (tests) — the offline exchange SCREEN is NOT done (needs an on-device return ledger, see `docs/pos-blueprint/L2_SUMMARY.md`). Part C done: customers delta-sync endpoint, sealed local customer store, offline attach/add with phone dedupe, sale-queue id mapping. Phone never connected.
+
 ## Repository rules
 - **Never merge into, push to, reset, revert or force-push `main` in either repo (`pos`, `solvexo-api`) unless the owner explicitly asks for it in that message.** Work only on `feature/jamibranch`; no PRs or merges either. (Owner, 15 Dec 2026: pos `main` currently points at `317f3f9` — the Phase A branding + demo tour fast-forward — and stays as it is; GitHub branch protection on `main` is being added by the owner.)
 - **Backend deployed (owner's explicit request, 15 Dec 2026):** `solvexo-api` `feature/jamibranch` was merged into `main` and pushed — merge commit `1363fab9` (backup tags `backup/pre-deploy-main-2026-12-15` = `950f42e0`, `backup/pre-deploy-main-2026-12-15b` = `383eae63`). The service auto-deployed (new build 13:59 UTC; `/api/pos/capabilities` lists `barcodeGenerate` and `labelTemplates`; the branding route answers 401 without a token). Rollback: `git revert -m 1 1363fab9` and a normal push. **The `pos` repo rule is unchanged:** no merge into or push to `pos` `main` without the owner's explicit ask in that message.
+- **Backend L1/L1.1 deployed (owner's explicit request, 21 Dec 2026):** `solvexo-api` `feature/jamibranch` merged into `main` and pushed — merge commit `411a7551` (backup tag `backup/pre-deploy-main-2026-12-21` = `e944ce8d`). Build time changed 09:56 → 13:14 UTC; `/api/pos/capabilities` now adds `localFirstSales`, `salesBatch`, `pricingSync`, `deltaSync`, `priceDifferences` (still has `barcodeGenerate`, `labelTemplates`); the batch and sync routes answer 401 without a token. Rollback: `git revert -m 1 411a7551` and a normal push. The `pos` `main` rule is unchanged.
 
 ## Printing programme — darkness / speed control (status: built, awaiting the real-device run)
 - Label printers: Darkness slider in the Add-printer wizard (starts at the preset's default, "Preset default" button) and in Settings → Printers → sliders icon (new printer settings sheet with Speed, Invert image and "Print test label" beside the controls). Darkness is stored and sent in each language's own scale: TSPL `DENSITY` 0–15 (default 8), ZPL `~SD` 0–30 (default 15; replaces the old relative `^MD`), CPCL `TONE` 0–200 (default 0 = printer's own; sent only when > 0; unverified). Speed 1–6 only for TSPL/ZPL (the CPCL driver sends none). Changing the language resets to that language's default.
 - Golden bytes changed on purpose: zpl_native, zpl_raster, label_zpl_native (`~SD08^XA…`, no `^MD`), cpcl_native / cpcl_raster (`TONE 8`, the fixture sets darkness 8 explicitly).
 - Tests: test/printing/density_test.dart (10). docs/PRINTERS.md updated (3.6, troubleshooting, POSPRO checklist step 5).
+
+## Parity programme — Phase 0 plan (status: written, awaiting owner approval)
+- docs/pos-blueprint/PARITY_PLAN.md: audit of 15 capabilities (Done/Partial/Missing with file evidence), per-phase design (L1–L12), backend routes/tiers, migrations, risks, estimates, approvals needed, TO ADD LATER list, 5 open questions.
+- Key findings: checkout still waits on a quote call (queue is only the fallback); `promotions` module is paid ad placement, automatic discounts live in `discounts/`; no pickup/local-delivery on orders; no l10n/Urdu font; gift-card routes are not POS-authenticated; scale prefixes 21–23 collide with the in-store barcode range 20–29.
+- No code, no API, no database touched. No package added.
+
+## Parity programme — Phase L1 local-first checkout (status: built, awaiting owner approval)
+- Charge writes the whole sale + receipt + stock to the encrypted queue in one transaction, then prints; no quote call. Batched background sync (`POST /pos/sales/batch`), reachability breaker, device catalogue delta sync, online-only tender fast-fail, calm status pill, "Price differences" report (backend + app).
+- Tests: Flutter full suite 2335 pass; backend `src/pos` all pass; `npm run build` OK. Perf numbers are host-machine only. No screenshots / integration_test run. See docs/pos-blueprint/L1_SUMMARY.md and L1_ADMIN_API.md.
+
+## Parity programme — Phase L1.1 fixes (status: built, awaiting owner approval)
+- Customer price books priced on the till (new pricing delta feed), stock never blocks a sale (warn + sell anyway, store setting "Block sales when stock is 0", default OFF), register receipt numbers (R1-000123, no OFF-/OFFLINE on normal receipts), older-backend contract proven by test, "Prices updated … ago" label (amber after a per-device age, default 24 h).
+- See docs/pos-blueprint/L1_1_SUMMARY.md and the L1.1 section of L1_ADMIN_API.md.

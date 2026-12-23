@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:solvexo_pos/app/data/services/price_freshness.dart';
 import 'package:solvexo_pos/app/modules/pos_home/controllers/pos_home_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_home/utils/cart_removal_undo.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/category_sheet.dart';
@@ -65,9 +68,15 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Semantics(
-              header: true,
-              child: Text('Quick Sale', style: context.type.headline.copyWith(color: p.textPrimary)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text('Quick Sale', style: context.type.headline.copyWith(color: p.textPrimary)),
+                ),
+                PriceAgeLabel(c: c),
+              ],
             ),
           ),
           IconButton(
@@ -194,5 +203,53 @@ class _SearchAreaState extends State<_SearchArea> {
         }),
       ],
     );
+  }
+}
+
+
+/// "Prices updated 3 min ago" — small and quiet; turns amber once the copy is older than the owner-of-this-device's limit (default 24 h).
+/// Ticks itself once a minute (its own timer, gone with the widget).
+class PriceAgeLabel extends StatefulWidget {
+  const PriceAgeLabel({super.key, required this.c, this.clock});
+  final PosHomeController c;
+  final DateTime Function()? clock;
+  @override
+  State<PriceAgeLabel> createState() => _PriceAgeLabelState();
+}
+
+class _PriceAgeLabelState extends State<PriceAgeLabel> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Obx(() {
+      final at = widget.c.catalogUpdatedAt.value;
+      if (at == null) return const SizedBox.shrink();
+      final age = (widget.clock?.call() ?? DateTime.now()).difference(at);
+      final stale = PriceFreshness.isStale(age, PriceFreshness.staleHours.value);
+      final color = stale ? p.warningFg : p.textMuted;
+      return Row(
+        key: Key(stale ? 'priceAgeStale' : 'priceAge'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (stale) ...[Icon(Icons.history_rounded, size: 14, color: color), const SizedBox(width: 4)],
+          Flexible(child: Text(PriceFreshness.ageText(age), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.caption.copyWith(color: color))),
+        ],
+      );
+    });
   }
 }

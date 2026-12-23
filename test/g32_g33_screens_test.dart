@@ -415,7 +415,7 @@ void main() {
         expect(t.takeException(), isNull);
       });
 
-      testWidgets('add customer offline: "Needs internet" and Save is off', (t) async {
+      testWidgets('add customer offline: the note says it is kept on this till, and Save is on (L2.1)', (t) async {
         Get.put<NetworkStatusService>(NetworkStatusService()..isOnline.value = false);
         final c = CustomerFormController(repository: repo, storeId: 'st1')..name.value = 'Sara';
         await pump(
@@ -426,7 +426,7 @@ void main() {
           env,
         );
         expect(find.byKey(const Key('cfOffline'), skipOffstage: false), findsOneWidget);
-        expect(t.widget<AppButton>(find.byKey(const Key('cfSave'), skipOffstage: false)).onPressed, isNull);
+        expect(t.widget<AppButton>(find.byKey(const Key('cfSave'), skipOffstage: false)).onPressed, isNotNull);
       });
 
       testWidgets('adjust credit: Confirm needs an amount and a note; the owner-required message shows', (t) async {
@@ -452,7 +452,7 @@ void main() {
         expect(t.takeException(), isNull);
       });
 
-      testWidgets('picker: rows, search, Walk-in, Add customer; offline lists what is remembered and add says it needs internet', (t) async {
+      testWidgets('picker: rows, search, Walk-in, Add customer', (t) async {
         when(() => repo.searchPosCustomers('st1', '')).thenAnswer((_) async => customerPage([customer()]));
         final c = Get.put(
           CustomerListController(repository: repo, cache: testCustomerCache(), storeId: 'st1'),
@@ -467,7 +467,7 @@ void main() {
         expect(t.takeException(), isNull);
       });
 
-      testWidgets('picker offline: "Needs internet to add a customer", the add button is off', (t) async {
+      testWidgets('picker offline: the offline note shows and Add customer stays available (L2.1)', (t) async {
         Get.put<NetworkStatusService>(NetworkStatusService()..isOnline.value = false);
         when(() => repo.searchPosCustomers('st1', '')).thenAnswer((_) async => null);
         final cache = testCustomerCache();
@@ -478,7 +478,7 @@ void main() {
         )..onInit();
         await pump(t, Scaffold(body: CustomerPickerSheet(controller: c)), env);
         expect(find.byKey(const Key('pickerOffline')), findsOneWidget);
-        expect(t.widget<AppButton>(find.byKey(const Key('pickerAdd'))).onPressed, isNull);
+        expect(t.widget<AppButton>(find.byKey(const Key('pickerAdd'))).onPressed, isNotNull);
         expect(find.byKey(const Key('customerAsOf')), findsOneWidget);
       });
     });

@@ -269,6 +269,7 @@ class ApiConstants {
   static String get sellerAccountDeletion => "$apiPrefix/seller/account-deletion";
   static String get posDevices => "$apiPrefix/pos/devices";
   static String get posDeviceMe => "$apiPrefix/pos/devices/me";
+  static String get posDevicePushToken => "$apiPrefix/pos/devices/me/push-token";
   static String get posDeviceSignOut => "$apiPrefix/pos/devices/me/sign-out";
   static String posDevicesOfStore(String storeId) => "$apiPrefix/pos/devices/$storeId";
   static String posDeviceRevoke(String storeId, String deviceId) => "$apiPrefix/pos/devices/$storeId/$deviceId/revoke";
@@ -357,6 +358,10 @@ class ApiConstants {
 
   // Sales
   static const String posSales = '$apiPrefix/pos/sales';
+  static const String posSalesBatch = '$apiPrefix/pos/sales/batch'; // L1
+  static String posCatalogDelta(String storeId) => '$apiPrefix/pos/sync/$storeId/catalog'; // L1
+  static String posPricingDelta(String storeId) => '$apiPrefix/pos/catalog-admin/price-books/$storeId/sync'; // L1.1
+  static String posPriceDifferences(String storeId) => '$apiPrefix/pos/reports/price-differences/$storeId'; // L1
   static const String posSalesHeld = '$apiPrefix/pos/sales/held';
   static String posSaleById(String saleId) => '$apiPrefix/pos/sales/$saleId';
   static String posSaleComplete(String saleId) =>
@@ -365,6 +370,8 @@ class ApiConstants {
       '$apiPrefix/pos/sales/$saleId/discard';
   static String posSaleRefund(String saleId) =>
       '$apiPrefix/pos/sales/$saleId/refund';
+  static String posSaleExchange(String saleId) =>
+      '$apiPrefix/pos/sales/$saleId/exchange';
   static String posSaleVoid(String saleId) =>
       '$apiPrefix/pos/sales/$saleId/void';
   static String posSaleItems(String saleId) =>

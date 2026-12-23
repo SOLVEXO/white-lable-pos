@@ -1,5 +1,12 @@
 // G3.3 customer controllers against a mocked PosRepository: search (debounce, newest wins, offline memory), create / edit
 // (validation codes, forbidden, offline, double submit), profile (role differences, offline memory) and the manual credit adjustment.
+import 'dart:io';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:solvexo_pos/app/data/local/customer_local_store.dart';
+import 'package:solvexo_pos/app/data/local/queue_cipher.dart';
+import 'package:solvexo_pos/app/data/local/sealed_text.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -255,12 +262,23 @@ void main() {
       verify(() => repo.createPosCustomer('st1', any())).called(1);
     });
 
-    test('offline: "Needs internet", nothing is sent, nothing is queued', () async {
+    test('offline (L2.1): a NEW customer is kept on the till (nothing is sent now); an EDIT says "Needs internet"', () async {
       Get.put<NetworkStatusService>(NetworkStatusService()..isOnline.value = false);
-      final c = make()..name.value = 'Sara';
-      expect(await c.submit(), isNull);
-      expect(c.error.value, startsWith('Needs internet'));
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      final dir = await Directory.systemTemp.createTemp('g33_form_');
+      final local = CustomerLocalStore(dbPath: '${dir.path}/c.db', sealed: SealedText(cipher: AesGcmQueueCipher(fixedKey: SecretKey(List.filled(32, 3)))));
+      addTearDown(() async {
+        await local.close();
+        await dir.delete(recursive: true);
+      });
+      final c = CustomerFormController(repository: repo, storeId: 'st1', local: local)..name.value = 'Sara';
+      final saved = await c.submit();
+      expect(CustomerLocalStore.isLocalId(saved?.id), isTrue);
       verifyNever(() => repo.createPosCustomer(any(), any()));
+      final e = CustomerFormController(existing: customer(phone: '0300'), repository: repo, storeId: 'st1', local: local)..name.value = 'Renamed';
+      expect(await e.submit(), isNull);
+      expect(e.error.value, startsWith('Needs internet'));
     });
 
     test('edit: prefilled, only the changed fields are sent, an emptied field is sent empty to clear it', () async {

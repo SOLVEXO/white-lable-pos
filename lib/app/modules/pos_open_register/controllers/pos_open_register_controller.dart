@@ -127,6 +127,7 @@ class PosOpenRegisterController extends GetxController {
         sessionId: session.id,
         registerId: session.registerId,
         shiftId: session.shiftId,
+        registerName: registerName,
       );
 
       Get.offAllNamed(Routes.posHome);

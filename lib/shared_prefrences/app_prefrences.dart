@@ -1,5 +1,6 @@
 import 'package:solvexo_pos/app/data/services/theme_preference.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show RxBool;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:solvexo_pos/app/data/local/secure_storage_options.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,6 +30,7 @@ class AppPreferences {
   static const String _posEmployeeTokenKey = 'pos_employee_token';
   static const String _posSessionIdKey = 'pos_session_id';
   static const String _posRegisterIdKey = 'pos_register_id';
+  static const String _posRegisterNameKey = 'pos_register_name';
   static const String _posShiftIdKey = 'pos_shift_id';
   static const String _posEmployeeEmailKey = 'pos_employee_email';
 
@@ -67,6 +69,24 @@ class AppPreferences {
   static String? get cachedRole => _cachedRole;
   static bool get cachedHasPosSession => _cachedHasPosSession;
   static bool get cachedDeviceMode => _cachedDeviceMode;
+
+  /// True only after someone signed in with a PIN in THIS app run. A device token (or a register session left open from before) is
+  /// never enough to sell or open data screens after a cold start: the splash and [PosAccessMiddleware] send the till to the PIN screen
+  /// until this is true. In memory on purpose — it dies with the process.
+  static final RxBool pinUnlockedRx = RxBool(false);
+  static bool get _pinUnlocked => pinUnlockedRx.value;
+  static set _pinUnlocked(bool v) => pinUnlockedRx.value = v;
+  static bool get cachedPinUnlocked => _pinUnlocked;
+
+  /// A signed-in till (it holds a token) that nobody has PIN-signed-in on in this run: every PIN-tier route would answer 403
+  /// `POS_PIN_REQUIRED`, so background syncs wait and lists say "Enter your PIN" instead of failing again and again.
+  static bool get pinRequired => (_cachedToken ?? '').isNotEmpty && !_pinUnlocked;
+
+  @visibleForTesting
+  static void debugSetPinUnlocked(bool v) => _pinUnlocked = v;
+
+  @visibleForTesting
+  static void debugSetCachedToken(String? t) => _cachedToken = t;
 
   /// Populates the sync cache from disk. Call once at app boot, after
   /// `SharedPreferences.getInstance()` has resolved.
@@ -255,8 +275,10 @@ class AppPreferences {
     final queueKey = wipeQueueKey ? null : await _secureStorage.read(key: AesGcmQueueCipher.storageKey);
     // G6.4: the device's Appearance choice is a device preference, not account data — it survives sign-out
     final appearance = prefs.getString(ThemePreference.prefsKey);
+    final staleHours = prefs.getInt('pos_price_stale_hours'); // L1.1: also a device preference
     await prefs.clear();
     if (appearance != null) await prefs.setString(ThemePreference.prefsKey, appearance);
+    if (staleHours != null) await prefs.setInt('pos_price_stale_hours', staleHours);
     await _secureStorage.deleteAll();
     // G5.1: on iOS `deleteAll` can leave an item behind (found on the simulator: the write-back then failed with "already exists", -25299, and
     // threw out of sign-out). Put the queue key back only if it is not already there, and replace a leftover instead of failing.
@@ -271,6 +293,7 @@ class AppPreferences {
     _cachedRole = null;
     _cachedHasPosSession = false;
     _cachedDeviceMode = false;
+    _pinUnlocked = false;
     try {
       await onClearAll?.call();
     } catch (_) {}
@@ -327,6 +350,7 @@ class AppPreferences {
     _cachedToken = null;
     _cachedHasPosSession = false;
     _cachedDeviceMode = false;
+    _pinUnlocked = false;
   }
 
   static Future<String?> getPosEmployeeEmail() async => (await SharedPreferences.getInstance()).getString(_posEmployeeEmailKey);
@@ -436,6 +460,7 @@ class AppPreferences {
   /// GET /pos/employees/:storeId). Stored in secure storage alongside the
   /// seller auth tokens — it's the same category of bearer credential.
   static Future<void> setPosEmployeeToken(String token) async {
+    _pinUnlocked = true;
     await _secureStorage.write(key: _posEmployeeTokenKey, value: token);
   }
 
@@ -444,6 +469,7 @@ class AppPreferences {
   }
 
   static Future<void> clearPosEmployee() async {
+    _pinUnlocked = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_posEmployeeIdKey);
     await prefs.remove(_posEmployeeNameKey);
@@ -457,8 +483,10 @@ class AppPreferences {
     required String sessionId,
     required String registerId,
     required String shiftId,
+    String? registerName,
   }) async {
     final prefs = await SharedPreferences.getInstance();
+    if (registerName != null && registerName.trim().isNotEmpty) await prefs.setString(_posRegisterNameKey, registerName.trim());
     await prefs.setString(_posSessionIdKey, sessionId);
     await prefs.setString(_posRegisterIdKey, registerId);
     await prefs.setString(_posShiftIdKey, shiftId);
@@ -475,6 +503,12 @@ class AppPreferences {
     return prefs.getString(_posRegisterIdKey);
   }
 
+  /// L1.1: the register's name as shown when the shift was opened (its short code starts the receipt numbers); null on older sessions.
+  static Future<String?> getPosRegisterName() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_posRegisterNameKey);
+  }
+
   static Future<String?> getPosShiftId() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_posShiftIdKey);
@@ -484,6 +518,7 @@ class AppPreferences {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_posSessionIdKey);
     await prefs.remove(_posRegisterIdKey);
+    await prefs.remove(_posRegisterNameKey);
     await prefs.remove(_posShiftIdKey);
     _cachedHasPosSession = false;
   }

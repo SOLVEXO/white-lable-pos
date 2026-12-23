@@ -73,6 +73,19 @@ String? receiptFooterText(PosSettingsModel? settings, String? Function(String?) 
   return parts.isEmpty ? null : parts.join('\n');
 }
 
+/// L1.1: a register-based receipt number (`R1-000123`) travels to the server as `OFF-R1-000123` (the only shape an older backend accepts as a
+/// lookup reference); this undoes that for display. Old `OFF-<device>-<4 digits>` numbers are left exactly as they are.
+String displayReceiptRef(String ref) {
+  final m = RegExp(r'^OFF-([A-Za-z0-9]{1,12}-\d{6,8})$').firstMatch(ref);
+  return m == null ? ref : m.group(1)!;
+}
+
+/// The printed line for the number the sale was first given: "Offline ref OFF-…" for the old format, "Original no. R1-000123" for the register format.
+String receiptRefLine(String ref) {
+  final shown = displayReceiptRef(ref);
+  return shown.startsWith('OFF-') ? 'Offline ref $shown' : 'Original no. $shown';
+}
+
 class ReceiptData {
   final String? businessName;
   final String? header;
@@ -447,6 +460,7 @@ class ReceiptData {
     String customer = 'Walk-in',
     String? clientKey, // G4.9: the queued sale's client key → the receipt QR (resolves to "syncing", then the receipt)
     bool fiscalPending = false, // G5.5: the store fiscalises → an offline receipt is always "Fiscal pending"
+    bool showOfflineNote = true, // L1.1: a normal (local-first) receipt does not say "OFFLINE" — every sale is written on the till first
   }) {
     String m(num v) => '$currency ${NumberFormat.decimalPatternDigits(locale: 'en_US', decimalDigits: exponent).format(Money.round(v, exponent))}';
     String? clean(String? x) => (x ?? '').trim().isEmpty ? null : x!.trim();
@@ -481,7 +495,7 @@ class ReceiptData {
       change: change > 0 ? m(change) : null,
       isCopy: false,
       footer: receiptFooterText(settings, clean),
-      offlineNote: offlinePendingNote,
+      offlineNote: showOfflineNote ? offlinePendingNote : null,
       fiscalPending: fiscalPending,
       logoUrl: receiptLogoToPrint(settings),
       qrPayload: printedReceiptQr(settings, clientKey),
@@ -506,7 +520,7 @@ class ReceiptData {
     if (address != null) b.writeln(center(address!));
     if (taxId != null) b.writeln(center(taxId!));
     b.writeln(center('Receipt $receiptNumber'));
-    if (offlineRef != null) b.writeln(center('Offline ref $offlineRef'));
+    if (offlineRef != null) b.writeln(center(receiptRefLine(offlineRef!)));
     b.writeln(center(dateText));
     if (cashier != null) b.writeln(center('Cashier: $cashier'));
     b.writeln('-' * width);
