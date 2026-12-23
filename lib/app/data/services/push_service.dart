@@ -166,7 +166,17 @@ class PushService extends GetxService {
   }
 
   @override
+  void onInit() {
+    super.onInit();
+    // The capability list may arrive after the shell opened (first start after a server upgrade): start as soon as `tillPush` shows up.
+    _caps = ever<Set<String>>(ServerCapabilities.features, (_) => unawaited(start()));
+  }
+
+  Worker? _caps;
+
+  @override
   void onClose() {
+    _caps?.dispose();
     for (final s in _subs) {
       s.cancel();
     }
