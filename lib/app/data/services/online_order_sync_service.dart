@@ -52,6 +52,7 @@ class OnlineOrderSyncService extends GetxService {
   bool _running = false;
   Timer? _timer;
   Worker? _link;
+  Worker? _pin;
   final _seen = <String>{};
   bool _seeded = false;
 
@@ -72,6 +73,10 @@ class OnlineOrderSyncService extends GetxService {
         if (l == ServerLink.up) unawaited(sync());
       });
     }
+    _pin?.dispose();
+    _pin = ever<bool>(AppPreferences.pinUnlockedRx, (u) {
+      if (u) unawaited(sync());
+    });
     unawaited(refreshCounts());
     unawaited(sync());
   }
@@ -80,6 +85,7 @@ class OnlineOrderSyncService extends GetxService {
   void onClose() {
     _timer?.cancel();
     _link?.dispose();
+    _pin?.dispose();
     super.onClose();
   }
 
@@ -94,6 +100,7 @@ class OnlineOrderSyncService extends GetxService {
   /// Everything: send what waits, then bring the copy up to date. Never throws.
   Future<bool> sync() async {
     if (_running || !supported) return false;
+    if (AppPreferences.pinRequired) return false; // PIN-tier route: wait for a PIN session instead of a 403 every minute
     _running = true;
     try {
       final sid = await _storeId();

@@ -45,6 +45,10 @@ class SplashScreenController extends GetxController
     Get.offAllNamed(_target!);
   }
 
+  /// A registered terminal never starts straight at the till: a running register session does not replace the PIN (the PIN screen
+  /// resumes that session once someone signs in). Only a PIN given in THIS run skips the PIN screen.
+  static String deviceStartRoute({required bool pinUnlocked, required bool hasPosSession}) => pinUnlocked && hasPosSession ? Routes.posHome : Routes.posPinLogin;
+
   /// The routing decision — branch for branch what the splash always did.
   Future<String> _resolveRoute() async {
     final hasSeenOnboarding = await AppPreferences.getHasSeenOnboarding();
@@ -59,9 +63,7 @@ class SplashScreenController extends GetxController
       // A registered terminal goes straight to the staff PIN screen (or its running shift); the owner's management
       // area is behind the owner gate.
       if (AppPreferences.cachedDeviceMode) {
-        return AppPreferences.cachedHasPosSession
-            ? Routes.posHome
-            : Routes.posPinLogin;
+        return deviceStartRoute(pinUnlocked: AppPreferences.cachedPinUnlocked, hasPosSession: AppPreferences.cachedHasPosSession);
       }
       return Routes.sellerHome;
     }

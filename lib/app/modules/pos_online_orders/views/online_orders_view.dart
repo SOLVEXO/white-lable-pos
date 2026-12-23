@@ -10,6 +10,8 @@ import 'package:solvexo_pos/app/modules/pos_online_orders/views/online_order_det
 import 'package:solvexo_pos/app/data/services/push_service.dart';
 import 'package:solvexo_pos/app/modules/pos/controllers/pos_bottom_nav_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_online_orders/views/orders_host.dart';
+import 'package:solvexo_pos/app/routes/app_pages.dart';
+import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
 /// L3 — the Online orders list (a segment of the Orders tab): filter chips by stage, search by number / name / phone, scan the order QR, and the
@@ -86,6 +88,16 @@ class OnlineOrdersView extends StatelessWidget {
                 child: Obx(() {
                   if (c.loading.value) return const Center(child: CircularProgressIndicator());
                   final rows = c.shown;
+                  if (AppPreferences.pinRequired && rows.isEmpty) {
+                    return EmptyState(
+                      key: const Key('onlinePinRequired'),
+                      icon: Icons.lock_outline_rounded,
+                      title: 'Enter your PIN to see online orders',
+                      message: 'Orders load once someone signs in with a PIN on this till.',
+                      actionLabel: 'Enter PIN',
+                      onAction: () => Get.toNamed(Routes.posPinLogin),
+                    );
+                  }
                   return RefreshIndicator(
                     onRefresh: c.refreshData,
                     child: rows.isEmpty
@@ -125,7 +137,7 @@ class _Status extends StatelessWidget {
       final waiting = c.sync.waiting.value;
       final fails = c.sync.failures.toList();
       final parts = [
-        at == null ? 'Not synced yet' : 'As of ${DateFormat('d MMM HH:mm').format(at.toLocal())}',
+        at == null ? (AppPreferences.pinRequired ? 'Waiting for a PIN' : 'Not synced yet') : 'As of ${DateFormat('d MMM HH:mm').format(at.toLocal())}',
         if (waiting > 0) '$waiting change${waiting == 1 ? '' : 's'} waiting to sync',
       ];
       return Padding(

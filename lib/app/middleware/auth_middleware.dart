@@ -22,33 +22,55 @@ class PosAccessMiddleware extends GetMiddleware {
   final bool requireActiveSession;
   final bool allowWhenRestricted;
 
-  PosAccessMiddleware({this.requireActiveSession = false, this.allowWhenRestricted = false});
+  PosAccessMiddleware({
+    this.requireActiveSession = false,
+    this.allowWhenRestricted = false,
+  });
 
   @override
   int? get priority => 1;
 
+  /// Where a request for a guarded POS screen must go instead, or null to let it through. Pure, so it is tested without navigation.
+  static String? redirectFor({
+    required String? token,
+    required String? role,
+    required bool pinUnlocked,
+    required bool hasPosSession,
+    required bool requireActiveSession,
+    required bool restricted,
+    required bool allowWhenRestricted,
+  }) {
+    if (token == null || token.isEmpty) return Routes.posLogin;
+    if (role != 'seller') return Routes.posLogin;
+    // A device token alone never opens the till: after a cold start someone must sign in with a PIN first (a register session that
+    // may still be open from before does not count).
+    if (requireActiveSession && !pinUnlocked) return Routes.posPinLogin;
+    if (requireActiveSession &&
+        !hasPosSession &&
+        !(allowWhenRestricted && restricted)) {
+      return Routes.posPinLogin;
+    }
+    return null;
+  }
+
   @override
   GetPage? onPageCalled(GetPage? page) {
-    // Synchronous — checked against AppPreferences' in-memory cache (warmed
-    // at boot in main.dart) rather than awaiting SharedPreferences, so a
-    // redirect happens before this page is ever returned/rendered instead of
-    // one frame after (see AppPreferences.warmCache doc comment).
-    final token = AppPreferences.cachedToken;
-    if (token == null || token.isEmpty) {
+    // Synchronous — checked against AppPreferences' in-memory cache (warmed at boot in main.dart), so a redirect happens before this
+    // page is ever returned/rendered instead of one frame after (see AppPreferences.warmCache doc comment).
+    final to = redirectFor(
+      token: AppPreferences.cachedToken,
+      role: AppPreferences.cachedRole,
+      pinUnlocked: AppPreferences.cachedPinUnlocked,
+      hasPosSession: AppPreferences.cachedHasPosSession,
+      requireActiveSession: requireActiveSession,
+      restricted: PosEntitlementService.isRestricted,
+      allowWhenRestricted: allowWhenRestricted,
+    );
+    if (to == null) return page;
+    if (to == Routes.posLogin && (AppPreferences.cachedToken ?? '').isEmpty) {
       AppPreferences.clearTokens();
-      Get.offAllNamed(Routes.posLogin);
-      return page;
     }
-
-    if (AppPreferences.cachedRole != 'seller') {
-      Get.offAllNamed(Routes.posLogin);
-      return page;
-    }
-
-    if (requireActiveSession && !AppPreferences.cachedHasPosSession) {
-      if (allowWhenRestricted && PosEntitlementService.isRestricted) return page;
-      Get.offAllNamed(Routes.posPinLogin);
-    }
+    Get.offAllNamed(to);
     return page;
   }
 }

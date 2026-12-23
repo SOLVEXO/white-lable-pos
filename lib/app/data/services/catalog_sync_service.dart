@@ -140,6 +140,7 @@ class CatalogSyncService extends GetxController with WidgetsBindingObserver {
   /// backend keeps the old full price-book refresh the sale screen already does. A failure keeps what is there.
   Future<void> _syncPricing(String storeId, ReachabilityService? reach) async {
     if (!pricingFeedAvailable) return;
+    if (AppPreferences.pinRequired) return; // PIN-tier route: waits for a PIN session
     try {
       final sinceRaw = await _store.meta(storeId, 'pricingSince');
       final since = sinceRaw == null ? null : DateTime.tryParse(sinceRaw);

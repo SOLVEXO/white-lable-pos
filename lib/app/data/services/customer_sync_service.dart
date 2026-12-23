@@ -59,6 +59,7 @@ class CustomerSyncService {
   /// Brings everything up to date: first what waits to be sent, then what changed on the server. True when both reached the server.
   Future<bool> sync(String storeId) async {
     if (_running) return false;
+    if (AppPreferences.pinRequired) return false; // PIN-tier route: waits for a PIN session
     _running = true;
     try {
       final pushed = await push(storeId);
