@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/fleet/fleet.dart';
 import 'package:solvexo_pos/app/data/insights/insights_models.dart';
 import 'package:solvexo_pos/app/data/home_grid/home_grid.dart';
 import 'dart:async';
@@ -3544,6 +3545,23 @@ class PosRepository {
       return (success: false, message: null);
     }
   }
+
+  // ── L12 fleet heartbeat + What's new ──
+  /// Reports this till to the fleet view. Returns `true` when the owner asked for a remote sign-out (the caller then signs out), `false` otherwise, null = not sent.
+  Future<bool?> fleetHeartbeat(Map<String, dynamic> body) async {
+    if (!ServerCapabilities.advertises('fleet')) return null;
+    try {
+      final res = await _client.post('${ApiConstants.apiPrefix}/pos/fleet/heartbeat', data: body, requiresAuth: true);
+      final d = _data(res);
+      return d is Map ? d['forceLogout'] == true : false;
+    } catch (_) {
+      return null; // a missed heartbeat is never an error the cashier sees
+    }
+  }
+
+  Future<List<WhatsNewNote>?> whatsNew({String? since}) => !ServerCapabilities.advertises('fleet') ? Future.value(null) : _invGet<List<WhatsNewNote>>(
+        'whatsNew', '${ApiConstants.apiPrefix}/pos/fleet/whats-new', (d) => [for (final x in (d['items'] as List? ?? const [])) if (x is Map) WhatsNewNote.fromJson(x.cast<String, dynamic>())],
+        query: {'since': ?since});
 
   // ── L11 insights (read-only; managers / the owner) ──
   /// null = not available (offline, older backend, no permission).
