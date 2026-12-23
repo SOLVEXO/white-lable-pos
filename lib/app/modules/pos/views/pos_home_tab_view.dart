@@ -11,6 +11,8 @@ import 'package:solvexo_pos/app/modules/pos/controllers/pos_bottom_nav_controlle
 import 'package:solvexo_pos/app/modules/pos/controllers/pos_home_tab_controller.dart';
 import 'package:solvexo_pos/app/modules/pos/utils/pos_access.dart';
 import 'package:solvexo_pos/app/modules/pos/views/dashboard_pulse.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
+import 'package:solvexo_pos/app/modules/pos_reports/views/insights_view.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/views/pulse_home_card.dart';
 import 'package:solvexo_pos/app/modules/pos_settings/controllers/pos_settings_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_team/controllers/clock_controller.dart';
@@ -107,6 +109,7 @@ class PosHomeTabView extends StatelessWidget {
                 const SizedBox(height: Space.s2),
                 _Tiles(c: c, access: access),
                 if (manager) const PulseHomeCard(),
+                if (manager && ServerCapabilities.advertises('insights')) const InsightsHomeCard(),
               ];
               final attention = <Widget>[const SectionHeader('Needs attention'), _Attention(c: c, access: access, alerts: alerts)];
               final actions = <Widget>[const SectionHeader('Quick actions'), _Actions(access: access)];

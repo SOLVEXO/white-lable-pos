@@ -6,6 +6,7 @@ import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
 import 'package:solvexo_pos/app/modules/pos_team/controllers/clock_controller.dart';
 import 'package:solvexo_pos/app/modules/pos/utils/pos_access.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_hub_widgets.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 
 /// The More tab: everything that is not selling, orders or stock, grouped, with the rows each role may open. Every row opens an
@@ -68,6 +69,7 @@ class PosMoreHubView extends StatelessWidget {
         // G3.5: cash in / out, expenses and the daybook (a cashier gets their own expenses and shifts only: the server filters)
         HubSection('Insights', [
           if (a.canManage) HubRow(icon: Icons.monitor_heart_outlined, title: 'Business pulse'.tr, subtitle: 'Today so far vs the same day last week'.tr, onTap: () => Get.toNamed(Routes.posPulse)),
+          if (a.canManage && ServerCapabilities.has('insights')) HubRow(icon: Icons.lightbulb_outline_rounded, title: 'Insights'.tr, subtitle: 'Best sellers, what to reorder, slow stock'.tr, onTap: () => Get.toNamed(Routes.posInsights)),
           if (a.canManage) HubRow(icon: Icons.insights_rounded, title: 'Reports'.tr, subtitle: 'Sales, profit, products, tax, payments, cashiers, hours'.tr, onTap: () => Get.toNamed(Routes.posReports)),
           if (!a.canManage) HubRow(icon: Icons.insights_rounded, title: 'My sales'.tr, subtitle: 'Your sales, returns and hours'.tr, onTap: () => Get.toNamed(Routes.posReport, arguments: {'kind': 'cashiers'})),
         ]),
