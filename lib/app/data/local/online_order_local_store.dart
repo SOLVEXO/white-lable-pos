@@ -7,11 +7,14 @@ import 'package:sqflite/sqflite.dart';
 
 /// One stage change made at the till, waiting to be sent. Sent oldest first, with the SAME `requestId` every time (the server applies it once).
 class QueuedStage {
-  const QueuedStage({required this.seq, required this.storeId, required this.orderId, required this.orderNumber, required this.stage, required this.requestId, this.collectMethod, this.reason, this.error});
+  const QueuedStage({required this.seq, required this.storeId, required this.orderId, required this.orderNumber, required this.stage, required this.requestId, this.collectMethod, this.reason, this.error, this.tracking});
   final int seq;
   final String storeId, orderId, orderNumber, requestId;
   final OnlineStage stage;
   final String? collectMethod, reason, error;
+
+  /// courier name / tracking number typed when the order was marked shipped (both optional)
+  final Map<String, String>? tracking;
 }
 
 /// L3 — the till's own copy of the store's online orders (viewable offline, "as of the last sync") and the stage changes made while offline.
@@ -105,7 +108,7 @@ class OnlineOrderLocalStore {
 
   // ── queued stage changes ───────────────────────────────────────────────────
   /// Shows the change at once on the local row and queues it. Returns the updated order (null when the order is not in the copy).
-  Future<OnlineOrder?> enqueueStage(String storeId, OnlineOrder order, OnlineStage stage, {required String requestId, String? collectMethod, String? reason}) async {
+  Future<OnlineOrder?> enqueueStage(String storeId, OnlineOrder order, OnlineStage stage, {required String requestId, String? collectMethod, String? reason, Map<String, String>? tracking}) async {
     final db = await _open();
     final updated = order.withStage(stage, queued: stage, paid: collectMethod != null ? true : null);
     await db.transaction((txn) async {
@@ -113,7 +116,7 @@ class OnlineOrderLocalStore {
         'storeId': storeId,
         'orderId': order.id,
         'requestId': requestId,
-        'enc': await _sealed.seal(jsonEncode({'stage': stage.wire, 'number': order.orderNumber, 'collect': collectMethod, 'reason': reason})),
+        'enc': await _sealed.seal(jsonEncode({'stage': stage.wire, 'number': order.orderNumber, 'collect': collectMethod, 'reason': reason, if (tracking != null && tracking.isNotEmpty) 'tracking': tracking})),
         'createdAt': _clock().toUtc().toIso8601String(),
       });
       await txn.update('orders', {'stage': stage.wire, 'enc': await _sealed.seal(jsonEncode(updated.toJson()))}, where: 'storeId = ? AND id = ?', whereArgs: [storeId, order.id]);
@@ -137,6 +140,7 @@ class OnlineOrderLocalStore {
         requestId: r['requestId'] as String,
         collectMethod: j['collect'] as String?,
         reason: j['reason'] as String?,
+        tracking: j['tracking'] is Map ? {for (final e in (j['tracking'] as Map).entries) '${e.key}': '${e.value}'} : null,
         error: r['error'] as String?,
       ));
     }

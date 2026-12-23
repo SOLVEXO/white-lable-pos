@@ -27,6 +27,8 @@ class OnlineOrdersController extends GetxController {
 
   /// `active` (default: everything not finished) or a stage's wire name, or `done`
   final RxString filter = 'active'.obs;
+  /// `all` | `pickup` | `local_delivery` | `ship` (courier)
+  final RxString typeFilter = 'all'.obs;
   final RxString query = ''.obs;
   final RxList<OnlineOrder> all = <OnlineOrder>[].obs;
   final RxBool loading = true.obs;
@@ -70,7 +72,7 @@ class OnlineOrdersController extends GetxController {
       'all' => true,
       final f => o.stage.wire == f,
     };
-    final List<OnlineOrder> list = [for (final OnlineOrder o in all) if (matchesFilter(o) && (q.isEmpty || o.orderNumber.toLowerCase().contains(q) || (o.customerName ?? '').toLowerCase().contains(q) || (o.customerPhone ?? '').contains(q))) o];
+    final List<OnlineOrder> list = [for (final OnlineOrder o in all) if ((typeFilter.value == 'all' || o.type == typeFilter.value) && matchesFilter(o) && (q.isEmpty || o.orderNumber.toLowerCase().contains(q) || (o.customerName ?? '').toLowerCase().contains(q) || (o.customerPhone ?? '').contains(q))) o];
     // oldest waiting first (the one who has waited longest is served first); finished ones newest first
     list.sort((OnlineOrder a, OnlineOrder b) => filter.value == 'done' ? b.updatedAt.compareTo(a.updatedAt) : (a.createdAt ?? a.updatedAt).compareTo(b.createdAt ?? b.updatedAt));
     return list;
@@ -93,10 +95,10 @@ class OnlineOrdersController extends GetxController {
     return o;
   }
 
-  Future<({StageResult result, String? message, OnlineOrder? order})> go(OnlineOrder o, OnlineStage stage, {String? collectMethod, String? reason, String? approverToken}) async {
+  Future<({StageResult result, String? message, OnlineOrder? order})> go(OnlineOrder o, OnlineStage stage, {String? collectMethod, String? reason, String? approverToken, Map<String, String>? tracking}) async {
     busy.value = true;
     try {
-      final r = await sync.changeStage(o, stage, collectMethod: collectMethod, reason: reason, approverToken: approverToken);
+      final r = await sync.changeStage(o, stage, collectMethod: collectMethod, reason: reason, approverToken: approverToken, tracking: tracking);
       await load();
       return r;
     } finally {

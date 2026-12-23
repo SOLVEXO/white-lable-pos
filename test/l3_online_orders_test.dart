@@ -202,4 +202,139 @@ void main() {
     expect(OnlineOrderSyncService.supported, isFalse);
   });
 
+
+  group('L3.4 courier orders', () {
+    OnlineOrder ship(String stage) =>
+        OnlineOrder.fromJson(_row('s', 'ORD-9', stage, type: 'ship'));
+
+    test(
+      'courier flow: new → packing → ready to ship → shipped → delivered, in the courier\'s words',
+      () {
+        final o = ship('new');
+        expect(o.typeLabel, 'Courier');
+        expect(o.nextStages, [
+          OnlineStage.preparing,
+          OnlineStage.ready,
+          OnlineStage.outForDelivery,
+          OnlineStage.delivered,
+        ]);
+        expect(
+          [for (final s in o.nextStages) o.stageLabel(s)],
+          ['Packing', 'Ready to ship', 'Shipped', 'Delivered'],
+        );
+        expect(ship('ready').nextStages, [
+          OnlineStage.outForDelivery,
+          OnlineStage.delivered,
+        ]);
+        // other types keep their own words and flow
+        final p = OnlineOrder.fromJson(_row('p', 'ORD-1', 'preparing'));
+        expect(p.stageLabel(), 'Preparing');
+        expect(p.nextStages, [OnlineStage.ready, OnlineStage.handedOver]);
+      },
+    );
+
+    test(
+      'the type filter shows All / Pickup / Local delivery / Courier',
+      () async {
+        serve([
+          _row('a', 'ORD-1', 'new'),
+          _row('b', 'ORD-2', 'new', type: 'local_delivery'),
+          _row('c', 'ORD-3', 'new', type: 'ship'),
+        ]);
+        await sync.pull('st1');
+        final ctl = OnlineOrdersController(
+          sync: sync,
+          repository: repo,
+          storeId: () async => 'st1',
+        );
+        await ctl.load();
+        expect(ctl.shown.length, 3);
+        ctl.typeFilter.value = 'ship';
+        expect(ctl.shown.map((o) => o.orderNumber), ['ORD-3']);
+        ctl.typeFilter.value = 'pickup';
+        expect(ctl.shown.map((o) => o.orderNumber), ['ORD-1']);
+        ctl.typeFilter.value = 'local_delivery';
+        expect(ctl.shown.map((o) => o.orderNumber), ['ORD-2']);
+      },
+    );
+
+    test(
+      'shipping sends the optional courier name and tracking number, also from the offline queue',
+      () async {
+        serve([_row('s', 'ORD-9', 'ready', type: 'ship')]);
+        await sync.pull('st1');
+        Map<String, String>? got;
+        when(
+          () => repo.onlineOrderStage(
+            'st1',
+            's',
+            stage: any(named: 'stage'),
+            requestId: any(named: 'requestId'),
+            collectMethod: any(named: 'collectMethod'),
+            reason: any(named: 'reason'),
+            tracking: any(named: 'tracking'),
+          ),
+        ).thenAnswer((_) async => _offline());
+        final o = (await store.byNumber('st1', 'ORD-9'))!;
+        await sync.changeStage(
+          o,
+          OnlineStage.outForDelivery,
+          tracking: {'carrier': 'TCS', 'trackingNumber': 'T123'},
+        );
+        expect((await store.queue('st1')).single.tracking, {
+          'carrier': 'TCS',
+          'trackingNumber': 'T123',
+        });
+        when(
+          () => repo.onlineOrderStage(
+            'st1',
+            's',
+            stage: any(named: 'stage'),
+            requestId: any(named: 'requestId'),
+            collectMethod: any(named: 'collectMethod'),
+            reason: any(named: 'reason'),
+            tracking: any(named: 'tracking'),
+          ),
+        ).thenAnswer((i) async {
+          got = i.namedArguments[#tracking] as Map<String, String>?;
+          return _ok(_row('s', 'ORD-9', 'out_for_delivery', type: 'ship'));
+        });
+        expect(await sync.flush('st1'), isTrue);
+        expect(got, {'carrier': 'TCS', 'trackingNumber': 'T123'});
+      },
+    );
+
+    test('the packing slip prints for a courier order too', () {
+      final lines = packingSlipLines(ship('preparing'), 32);
+      expect(lines.map((l) => l.toString()).join(' '), isNotEmpty);
+    });
+
+    test(
+      'switching on courierOrders re-reads the orders once; an older server keeps its cursor',
+      () async {
+        final cursors = <String?>[];
+        when(
+          () => repo.onlineOrdersDelta('st1', cursor: any(named: 'cursor')),
+        ).thenAnswer((i) async {
+          cursors.add(i.namedArguments[#cursor] as String?);
+          return (
+                items: <Map<String, dynamic>>[],
+                nextCursor: 'c1',
+                hasMore: false,
+                newCount: 0,
+              )
+              as _Page;
+        });
+        await sync.pull('st1'); // old server: scope "own"
+        await sync.pull('st1');
+        expect(cursors, [null, 'c1']);
+        ServerCapabilities.features.add('courierOrders');
+        await sync.pull(
+          'st1',
+        ); // the server learned courierOrders: start over once
+        await sync.pull('st1');
+        expect(cursors, [null, 'c1', null, 'c1']);
+      },
+    );
+  });
 }

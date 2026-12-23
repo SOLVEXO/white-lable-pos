@@ -118,7 +118,14 @@ class OnlineOrderSyncService extends GetxService {
   }
 
   Future<bool> pull(String storeId, {int maxPages = 50}) async {
+    // The first pull after the server learns "courierOrders" starts over once, so the store's older courier orders arrive too.
+    final scope = ServerCapabilities.advertises('courierOrders') ? 'all' : 'own';
     var cursor = await _store.cursor(storeId);
+    if (await _store.meta(storeId, 'scope') != scope) {
+      if (scope == 'all') cursor = null;
+      await _store.setMeta(storeId, 'scope', scope);
+      if (scope == 'all') await _store.setMeta(storeId, 'cursor', null);
+    }
     final arrived = <String>[];
     for (var i = 0; i < maxPages; i++) {
       final page = await _repo.onlineOrdersDelta(storeId, cursor: cursor);
@@ -151,7 +158,7 @@ class OnlineOrderSyncService extends GetxService {
   Future<bool> flush(String storeId) async {
     final q = await _store.queue(storeId);
     for (final c in q.where((x) => x.error == null)) {
-      final r = await _repo.onlineOrderStage(storeId, c.orderId, stage: c.stage.wire, requestId: c.requestId, collectMethod: c.collectMethod, reason: c.reason);
+      final r = await _repo.onlineOrderStage(storeId, c.orderId, stage: c.stage.wire, requestId: c.requestId, collectMethod: c.collectMethod, reason: c.reason, tracking: c.tracking);
       if (r.success) {
         await _store.removeQueued(c.seq);
         final row = r.data;
@@ -171,7 +178,7 @@ class OnlineOrderSyncService extends GetxService {
   }
 
   /// Moves an order to [stage]: at once on the till, sent as soon as the server can be reached. Cancelling needs the server and says so.
-  Future<({StageResult result, String? message, OnlineOrder? order})> changeStage(OnlineOrder order, OnlineStage stage, {String? collectMethod, String? reason, String? approverToken}) async {
+  Future<({StageResult result, String? message, OnlineOrder? order})> changeStage(OnlineOrder order, OnlineStage stage, {String? collectMethod, String? reason, String? approverToken, Map<String, String>? tracking}) async {
     final sid = await _storeId();
     if (sid == null || sid.isEmpty) return (result: StageResult.notFound, message: 'No store is set up on this till.', order: null);
     if (stage == OnlineStage.cancelled) {
@@ -186,7 +193,7 @@ class OnlineOrderSyncService extends GetxService {
       if (r.connectivityError) return (result: StageResult.needsInternet, message: 'Cancelling an order needs an internet connection (the stock is released on the server). Try again when online.', order: null);
       return (result: StageResult.refused, message: r.message ?? 'The order could not be cancelled.', order: null);
     }
-    final updated = await _store.enqueueStage(sid, order, stage, requestId: newRequestId(), collectMethod: collectMethod, reason: reason);
+    final updated = await _store.enqueueStage(sid, order, stage, requestId: newRequestId(), collectMethod: collectMethod, reason: reason, tracking: tracking);
     await refreshCounts();
     version.value++;
     unawaited(sync());
