@@ -10,6 +10,8 @@ import 'package:solvexo_pos/app/printing/drivers/print_driver.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/print_dispatcher.dart';
 import 'package:solvexo_pos/app/printing/printer_profile_store.dart';
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
+import 'package:solvexo_pos/app/l10n/app_translations.dart';
 import 'package:solvexo_pos/app/printing/raster/doc_raster.dart';
 import 'package:solvexo_pos/app/printing/raster/label_rasterizer.dart';
 import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
@@ -286,7 +288,7 @@ class ThermalPrinterService extends GetxController {
     final p = receiptProfile;
     if (p != null && p.mode == PrintMode.raster) {
       return _withPrinter(() async {
-        final one = await _rasterBytes(DocRaster.receipt(receipt, paperMm: p.widthMm <= 58 ? 58 : 80), p.copyWith(language: p.language));
+        final one = await _rasterBytes(DocRaster.receipt(receipt, paperMm: p.widthMm <= 58 ? 58 : 80, labels: AppLocalePreference.current == AppLanguage.ur ? ReceiptLabels.urdu : ReceiptLabels.english), p.copyWith(language: p.language));
         return [
           if (openDrawer) ...const [0x1B, 0x70, 0x00, 0x19, 0xFA],
           for (var i = 0; i < copies.value.clamp(1, 5); i++) ...one,

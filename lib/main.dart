@@ -34,6 +34,9 @@ import 'package:solvexo_pos/firebase_options.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
+import 'package:solvexo_pos/app/l10n/app_translations.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
@@ -93,6 +96,7 @@ Future<void> _bootstrap() async {
   await AppPreferences.warmCache();
   // G6.4: the device's appearance choice, before the first frame (no light → dark flash)
   await Get.put(ThemePreference(), permanent: true).init();
+  await Get.put(AppLocalePreference(), permanent: true).init();
   await PriceFreshness.load(); // L1.1: how old prices may get before the sale screen turns amber
   // G6.2: what the backend supports — the cached answer first (offline starts), then one probe in the background on every start; a store switch
   // re-checks (the home screen also re-checks after each login)
@@ -186,6 +190,11 @@ class MyApp extends StatelessWidget {
           title: AppBrand.posName,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
+          translations: AppTranslations(),
+          locale: Get.find<AppLocalePreference>().language.value.locale,
+          fallbackLocale: AppLanguage.en.locale,
+          supportedLocales: [for (final l in AppLanguage.values) l.locale],
+          localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           themeMode: DebugLaunchParams.themeMode ?? Get.find<ThemePreference>().choice.value.themeMode,
           initialRoute: AppPages.initialRoute,
           getPages: AppPages.routes,

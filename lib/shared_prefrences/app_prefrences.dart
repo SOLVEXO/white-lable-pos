@@ -276,9 +276,13 @@ class AppPreferences {
     // G6.4: the device's Appearance choice is a device preference, not account data — it survives sign-out
     final appearance = prefs.getString(ThemePreference.prefsKey);
     final staleHours = prefs.getInt('pos_price_stale_hours'); // L1.1: also a device preference
+    final language = prefs.getString('device_language'); // L10: language + digit style are device preferences too
+    final eastern = prefs.getBool('device_eastern_digits');
     await prefs.clear();
     if (appearance != null) await prefs.setString(ThemePreference.prefsKey, appearance);
     if (staleHours != null) await prefs.setInt('pos_price_stale_hours', staleHours);
+    if (language != null) await prefs.setString('device_language', language);
+    if (eastern != null) await prefs.setBool('device_eastern_digits', eastern);
     await _secureStorage.deleteAll();
     // G5.1: on iOS `deleteAll` can leave an item behind (found on the simulator: the write-back then failed with "already exists", -25299, and
     // threw out of sign-out). Put the queue key back only if it is not already there, and replace a leftover instead of failing.
