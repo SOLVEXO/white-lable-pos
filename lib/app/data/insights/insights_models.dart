@@ -1,14 +1,14 @@
 /// L11 — the server's insights, parsed defensively (missing lists = empty; cost fields may be absent when the owner hides costs).
 class ReorderSuggestion {
-  const ReorderSuggestion({required this.variantId, required this.productId, required this.name, required this.stock, required this.suggestedQty, this.daysOfCover, this.estimatedCostMinor});
+  const ReorderSuggestion({required this.variantId, required this.productId, required this.name, required this.stock, required this.suggestedQty, this.daysOfCover, this.estimatedCostMinor, this.unitCostMinor});
   final String variantId, productId, name;
   final int stock, suggestedQty;
   final double? daysOfCover;
-  final int? estimatedCostMinor;
+  final int? estimatedCostMinor, unitCostMinor;
   factory ReorderSuggestion.fromJson(Map<String, dynamic> j) => ReorderSuggestion(
         variantId: '${j['variantId']}', productId: '${j['productId']}', name: '${j['name'] ?? j['sku'] ?? ''}',
         stock: (j['stock'] as num?)?.toInt() ?? 0, suggestedQty: (j['suggestedQty'] as num?)?.toInt() ?? 0,
-        daysOfCover: (j['daysOfCover'] as num?)?.toDouble(), estimatedCostMinor: (j['estimatedCostMinor'] as num?)?.toInt(),
+        daysOfCover: (j['daysOfCover'] as num?)?.toDouble(), estimatedCostMinor: (j['estimatedCostMinor'] as num?)?.toInt(), unitCostMinor: (j['unitCostMinor'] as num?)?.toInt(),
       );
 }
 

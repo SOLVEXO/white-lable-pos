@@ -123,3 +123,10 @@ Screenshot passes (`*_screens_shots_test.dart`) are not flows; the G5.1 one pass
 - Tiles: product (adds / opens variant or weight sheet), category (filters), action (hold, discount, coupon, gift card, custom item, scan). Tiles for deleted products are hidden. A register's own list wins over the store's.
 - Managers see "Edit": remove / reorder / pin products, categories and actions, accept best-seller suggestions (never applied automatically), Save goes to the server first (failure keeps the old grid).
 - TO ADD LATER: drag-and-drop ordering (arrows for now), per-tile colour picker (web panel sets colours), editing a register-specific list vs store list switch.
+
+## UI wiring round — L11 (insights)
+- Insights screen (More → Insights; managers/owner): reorder list, best sellers, slow movers, not selling, thin margins (hidden when the owner hides costs).
+- "Create draft purchase order": pick a supplier → DRAFT PO via the supply route (`createSupplyOrder` with the suggested qty and unit cost; when costs are hidden the server drafts it from its own low-stock list). Opens the PO to review; nothing is sent or approved.
+- Home summary card (end-of-day line from the server) for managers when the server advertises `insights`.
+- End-of-day e-mail: owner opt-in on the Insights screen (`insightsEmail` capability; hourly server job sends once per store-local day at the chosen hour; claim-then-send).
+- TO ADD LATER: WhatsApp summary (needs a Meta-approved template); choosing the send hour in the UI (server supports it; default 21:00).

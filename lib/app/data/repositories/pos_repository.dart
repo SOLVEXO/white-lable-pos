@@ -3593,6 +3593,24 @@ class PosRepository {
   /// The end-of-day text the server composes ("today: 12 sales, Rs 40,000 …"). null = not available.
   Future<String?> dailySummaryText(String storeId) => !ServerCapabilities.has('insights') ? Future.value(null) : _invGet<String>('dailySummary', '${ApiConstants.apiPrefix}/pos/insights/$storeId/summary', (d) => '${d['text'] ?? ''}');
 
+  /// The owner's end-of-day e-mail opt-in. null = not available (older backend / offline / not allowed).
+  Future<({bool enabled, String? to, int hour, bool canEdit})?> getInsightsEmail(String storeId) => !ServerCapabilities.has('insightsEmail')
+      ? Future.value(null)
+      : _invGet('insightsEmail', '${ApiConstants.apiPrefix}/pos/insights/$storeId/email', (d) => (enabled: d['enabled'] == true, to: d['to'] as String?, hour: (d['hour'] as num?)?.toInt() ?? 21, canEdit: d['canEdit'] == true));
+
+  Future<({bool success, String? message})> putInsightsEmail(String storeId, {required bool enabled, String? to, int hour = 21}) async {
+    try {
+      final res = await _client.put('${ApiConstants.apiPrefix}/pos/insights/$storeId/email', data: {'enabled': enabled, 'to': to, 'hour': hour}, requiresAuth: true, headers: await _employeeAuthHeaders());
+      return (success: _ok(res), message: null);
+    } on DioException catch (e) {
+      _logDioError('putInsightsEmail', e);
+      return (success: false, message: _dioMessage(e));
+    } catch (e) {
+      debugPrint('❌ putInsightsEmail: $e');
+      return (success: false, message: null);
+    }
+  }
+
   // ── L6 home grid (the store's custom sell-screen tiles; any till reads, managers / the owner write) ──
   String _homeGridUrl(String storeId, [String more = '']) => '${ApiConstants.apiPrefix}/pos/store/home-grid/$storeId$more';
 
