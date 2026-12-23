@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/restaurant/restaurant.dart';
 import 'package:solvexo_pos/app/data/fleet/fleet.dart';
 import 'package:solvexo_pos/app/data/insights/insights_models.dart';
 import 'package:solvexo_pos/app/data/home_grid/home_grid.dart';
@@ -3562,6 +3563,21 @@ class PosRepository {
   Future<List<WhatsNewNote>?> whatsNew({String? since}) => !ServerCapabilities.advertises('fleet') ? Future.value(null) : _invGet<List<WhatsNewNote>>(
         'whatsNew', '${ApiConstants.apiPrefix}/pos/fleet/whats-new', (d) => [for (final x in (d['items'] as List? ?? const [])) if (x is Map) WhatsNewNote.fromJson(x.cast<String, dynamic>())],
         query: {'since': ?since});
+
+  // ── L8 restaurant setup (any till reads; the owner writes) ──
+  Future<RestaurantSetup?> getRestaurantSetup(String storeId) => !ServerCapabilities.has('restaurant') ? Future.value(null) : _invGet<RestaurantSetup>('restaurantSetup', '${ApiConstants.apiPrefix}/pos/store/restaurant/$storeId', (d) => RestaurantSetup.fromJson(d));
+
+  Future<({bool success, String? message})> putRestaurantSetup(String storeId, Map<String, dynamic> body) async {
+    try {
+      final res = await _client.put('${ApiConstants.apiPrefix}/pos/store/restaurant/$storeId', data: body, requiresAuth: true, headers: await _employeeAuthHeaders());
+      return (success: _ok(res), message: null);
+    } on DioException catch (e) {
+      _logDioError('putRestaurantSetup', e);
+      return (success: false, message: _dioMessage(e));
+    } catch (_) {
+      return (success: false, message: null);
+    }
+  }
 
   // ── L11 insights (read-only; managers / the owner) ──
   /// null = not available (offline, older backend, no permission).
