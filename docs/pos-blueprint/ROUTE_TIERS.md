@@ -4,7 +4,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 234 routes — owner 37, manager-with-limit 128, cashier 60, public 9. Other GET routes (no cost / settings data): 90.
+**Declared:** 239 routes — owner 41, manager-with-limit 128, cashier 60, public 10. Other GET routes (no cost / settings data): 93.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|
@@ -113,6 +113,11 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/employees/:storeId/:employeeId/unlock-pin` | owner | PosController.unlockPin | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | GET | `/api/pos/ext/v1/inventory` | public | PosExtController.inventory | PosApiKeyGuard |
 | POST | `/api/pos/fiscal/:storeId/retry` | owner | PosFiscalController.retry | FeatureFlagGuard + PosAuthGuard + RolesGuard |
+| POST | `/api/pos/fleet/admin/release-notes` | owner | PosFleetController.adminCreate | JwtAuthGuard + RolesGuard + PermissionsGuard |
+| DELETE | `/api/pos/fleet/admin/release-notes/:id` | owner | PosFleetController.adminDelete | JwtAuthGuard + RolesGuard + PermissionsGuard |
+| PUT | `/api/pos/fleet/admin/release-notes/:id` | owner | PosFleetController.adminUpdate | JwtAuthGuard + RolesGuard + PermissionsGuard |
+| POST | `/api/pos/fleet/heartbeat` | public | PosFleetController.heartbeat | PosAuthGuard + RolesGuard |
+| POST | `/api/pos/fleet/store/:storeId/:deviceId/logout` | owner | PosFleetController.logout | JwtAuthGuard + RolesGuard |
 | POST | `/api/pos/gift-cards/:storeId/activate` | cashier | PosGiftCardsController.activate | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/gift-cards/:storeId/redeem` | cashier | PosGiftCardsController.redeem | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
 | POST | `/api/pos/gift-cards/:storeId/reverse` | manager-with-limit | PosGiftCardsController.reverse | FeatureFlagGuard + PosAuthGuard + RolesGuard + PosEntitlementGuard |
