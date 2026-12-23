@@ -117,3 +117,9 @@ Screenshot passes (`*_screens_shots_test.dart`) are not flows; the G5.1 one pass
 - Scale-label scan path in sell and stock count (`ScaleRulesCache`, prefix rules from `/api/pos/store/scale`); price labels convert to weight.
 - Settings → Weighing scale: rule editor, try-a-label box, collision report.
 - TO ADD LATER: returns/exchange of weighed lines, scan path in returns, price-label rounding (±1 minor unit), real scale hardware.
+
+## UI wiring round — L6 (home grid)
+- `HomeGridCache` (SharedPreferences, loaded at boot then refreshed): the strip on the Sell screen works offline.
+- Tiles: product (adds / opens variant or weight sheet), category (filters), action (hold, discount, coupon, gift card, custom item, scan). Tiles for deleted products are hidden. A register's own list wins over the store's.
+- Managers see "Edit": remove / reorder / pin products, categories and actions, accept best-seller suggestions (never applied automatically), Save goes to the server first (failure keeps the old grid).
+- TO ADD LATER: drag-and-drop ordering (arrows for now), per-tile colour picker (web panel sets colours), editing a register-specific list vs store list switch.

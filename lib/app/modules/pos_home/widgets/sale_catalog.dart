@@ -8,6 +8,7 @@ import 'package:solvexo_pos/app/data/services/price_freshness.dart';
 import 'package:solvexo_pos/app/modules/pos_home/controllers/pos_home_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_home/utils/cart_removal_undo.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/category_sheet.dart';
+import 'package:solvexo_pos/app/modules/pos_home/widgets/home_grid_strip.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/pos_barcode_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/product_grid.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -51,6 +52,8 @@ class SaleCatalog extends StatelessWidget {
             ),
           );
         }),
+        HomeGridStrip(c: c),
+        const SizedBox(height: Space.s2),
         Expanded(child: ProductGrid(c: c, cartKey: cartKey, bottomInset: bottomInset)),
       ],
     );

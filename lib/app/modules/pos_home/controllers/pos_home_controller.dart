@@ -1293,6 +1293,19 @@ class PosHomeController extends GetxController {
   /// The last "sell anyway?" question (tests await it).
   Future<void> lastStockPrompt = Future<void>.value();
 
+  // ── L6 home grid helpers ──────────────────────────────────────────────────────
+  List<PosProductModel> get _catalogForTiles => _usingLocalCatalog && _localAll.isNotEmpty ? _localAll : allProducts;
+
+  /// A product of the on-till catalogue by id (null if it is not there any more).
+  PosProductModel? productById(String id) {
+    for (final p in _catalogForTiles) {
+      if (p.productId == id) return p;
+    }
+    return null;
+  }
+
+  bool categoryExists(String id) => _catalogForTiles.any((p) => p.categoryId == id);
+
   // ── L7 sell by weight ─────────────────────────────────────────────────────────
   /// Asks for the weight of a weighed item: grams, or null on cancel (replaceable in tests).
   Future<int?> Function(PosProductModel product, PosProductVariant variant, {int? initialGrams}) askWeight = (p, v, {initialGrams}) => WeightSheet.open(p, v, initialGrams: initialGrams);
