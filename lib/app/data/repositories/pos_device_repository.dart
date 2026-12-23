@@ -70,7 +70,8 @@ class PosDeviceRepository {
   /// L3.2: this till's FCM token for "New online order" pushes (null / empty clears it). Best effort — a push problem never blocks anything.
   Future<bool> setPushToken(String? token) async {
     try {
-      await _client.post(ApiConstants.posDevicePushToken, data: {'token': token}, requiresAuth: true);
+      final r = await _client.post(ApiConstants.posDevicePushToken, data: {'token': token}, requiresAuth: true);
+      debugPrint('✅ push token registered (HTTP ${r.statusCode})');
       return true;
     } catch (e) {
       debugPrint('⚠️ push token (server) failed: $e');
