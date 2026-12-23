@@ -346,7 +346,7 @@ class ReceiptData {
 
     final taxPct = sale.taxRate != null ? '${(sale.taxRate! * 100).toStringAsFixed((sale.taxRate! * 100) % 1 == 0 ? 0 : 2)}%' : null;
     final discLabel = sale.discount > 0
-        ? ((sale.loyalty?.redeemedPoints ?? 0) > 0 ? 'Points redeemed (${sale.loyalty!.redeemedPoints})' : sale.discountType == 'percent' && sale.discountValue != null ? 'Discount (${sale.discountValue!.toStringAsFixed(sale.discountValue! % 1 == 0 ? 0 : 1)}%)' : 'Discount')
+        ? (sale.promotionNames.isNotEmpty ? 'Promo: ${sale.promotionNames.join(', ')}' : ((sale.loyalty?.redeemedPoints ?? 0) > 0 ? 'Points redeemed (${sale.loyalty!.redeemedPoints})' : sale.discountType == 'percent' && sale.discountValue != null ? 'Discount (${sale.discountValue!.toStringAsFixed(sale.discountValue! % 1 == 0 ? 0 : 1)}%)' : 'Discount'))
         : null;
 
     final payments = <ReceiptPaymentRow>[];
@@ -356,7 +356,10 @@ class ReceiptData {
           if (p.method == 'cash' && p.tendered != null && p.tendered! > p.amount) 'Tendered ${m(p.tendered!)}',
           if (clean(p.reference) != null) 'Ref ${p.reference!.trim()}',
         ];
-        payments.add(ReceiptPaymentRow(label: methodLabel(p.method), amount: m(p.amount), detail: details.isEmpty ? null : details.join(' · ')));
+        final gift = p.method == 'other' && (p.reference ?? '').startsWith('GC:');
+        payments.add(gift
+            ? ReceiptPaymentRow(label: 'Gift card', amount: m(p.amount), detail: p.reference!.trim().substring(3))
+            : ReceiptPaymentRow(label: methodLabel(p.method), amount: m(p.amount), detail: details.isEmpty ? null : details.join(' · ')));
       }
     }
 
@@ -490,7 +493,9 @@ class ReceiptData {
       total: m(total),
       payments: [
         for (final p in payments)
-          ReceiptPaymentRow(label: methodLabel(p.method), amount: m(p.amount), detail: detailOf(p)),
+          (p.method == 'other' && (p.reference ?? '').startsWith('GC:'))
+              ? ReceiptPaymentRow(label: 'Gift card', amount: m(p.amount), detail: p.reference!.trim().substring(3))
+              : ReceiptPaymentRow(label: methodLabel(p.method), amount: m(p.amount), detail: detailOf(p)),
       ],
       change: change > 0 ? m(change) : null,
       isCopy: false,

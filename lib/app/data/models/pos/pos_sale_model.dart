@@ -182,6 +182,9 @@ class PosSaleModel {
   /// What the cashier entered for the discount, and the tax rate the server applied.
   final String? discountType; // amount | percent
   final double? discountValue;
+
+  /// L5: names of the automatic promotions that discounted this sale (empty when none)
+  final List<String> promotionNames;
   final double? taxRate;
   final List<PosRefundRecord> refunds;
 
@@ -234,6 +237,7 @@ class PosSaleModel {
     this.employeeName,
     this.discountType,
     this.discountValue,
+    this.promotionNames = const [],
     this.taxRate,
     this.refunds = const [],
     this.needsReview = false,
@@ -306,6 +310,7 @@ class PosSaleModel {
         changeGiven: MoneyJson.read(json, 'changeGiven', exp: exp),
         employeeName: json['employeeName'] as String?,
         discountType: json['discountType'] as String?,
+        promotionNames: [for (final x in (json['promotions'] as List? ?? const [])) if (x is Map && x['name'] != null) '${x['name']}'],
         discountValue: json['discountType'] == 'amount' ? MoneyJson.readNullable(json, 'discountValue', exp: exp) : (json['discountValue'] as num?)?.toDouble(),
         taxRate: (json['taxRate'] as num?)?.toDouble(),
         refunds: (json['refunds'] as List<dynamic>?)?.map((e) => PosRefundRecord.fromJson(e as Map<String, dynamic>, exp: exp)).toList() ?? const [],

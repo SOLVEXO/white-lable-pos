@@ -1,6 +1,9 @@
 import 'package:solvexo_pos/core/design/components/app_dialog.dart' show AppDialog;
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/data/services/online_gate.dart';
+import 'package:solvexo_pos/app/data/promotions/promotion_cache.dart';
+import 'package:solvexo_pos/app/data/promotions/gift_card_tender.dart';
+import 'package:solvexo_pos/app/data/promotions/promotion_engine.dart';
 import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart' show PendingSaleLocalStore;
 import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:solvexo_pos/utils/receipt_logo.dart';
@@ -397,13 +400,74 @@ class PosHomeController extends GetxController {
   String get taxLabel => settings.value?.taxRatePercentLabel ?? '0%';
 
   /// Cart pricing exactly as the server will compute it (see PosTotals). Display only — the server decides.
-  PosTotals get totals => PosTotals.compute(
+  PosTotals get totals {
+    final promoM = _promoTotalMinor;
+    if (_rawDiscountInput <= 0 && promoM > 0) {
+      // L5: automatic promotions are one flat discount; a coupon stacks on what is left (the server's order)
+      var off = promoM;
+      final c = _couponActive ? appliedCoupon.value : null;
+      if (c != null) {
+        final rem = _subtotalMinor - promoM;
+        off += c.discountType == 'percentage' ? (rem * c.discountValue / 100).round() : Money.toMinor(c.discountValue).clamp(0, rem);
+      }
+      return PosTotals.compute(
+        [for (final i in cartItems) (price: i.unitPrice, qty: i.quantity.value, taxable: i.isTaxable)],
+        exponent: Money.exponent,
+        percentDiscount: false,
+        discountInput: Money.fromMinor(off),
+        taxRate: taxRate,
+      );
+    }
+    return _plainTotals;
+  }
+
+  PosTotals get _plainTotals => PosTotals.compute(
         [for (final i in cartItems) (price: i.unitPrice, qty: i.quantity.value, taxable: i.isTaxable)],
         exponent: Money.exponent,
         percentDiscount: redeemValueMajor > 0 ? false : (appliedCoupon.value != null ? appliedCoupon.value!.discountType == 'percentage' : isPercentDiscount.value),
         discountInput: redeemValueMajor > 0 ? redeemValueMajor : (appliedCoupon.value != null ? appliedCoupon.value!.discountValue : _rawDiscountInput),
         taxRate: taxRate,
       );
+
+  // ── L5 automatic promotions ───────────────────────────────────────────────────
+  /// Promotions adopted from the server's quote (same shape as the till's own result); null = use the till's own engine result.
+  List<({String promotionId, String name, int amountMinor})>? _serverPromosList;
+  String? _serverPromosSig;
+  List<({String promotionId, String name, int amountMinor})>? get _serverPromosValue => _serverPromosSig == _cartSig() ? _serverPromosList : null;
+  String _cartSig() => [for (final c in cartItems) '${c.cartKey}x${c.quantity.value}@${Money.toMinor(c.unitPrice)}'].join('|');
+
+  /// What the cached promotions take off this cart. Never combined with a manual discount or loyalty points (the cashier's explicit choice wins).
+  PromoResult get promo {
+    final all = PromotionCache.shared.promotions.toList(); // reads the Rx so Obx rebuilds when the list syncs
+    if (all.isEmpty || cartItems.isEmpty || _rawDiscountInput > 0) return PromoResult.none;
+    if (saleCustomer.attached && saleCustomer.redeemPoints.value > 0) return PromoResult.none;
+    final lines = _promoLines();
+    if (lines.isEmpty) return PromoResult.none;
+    return PromotionEngine(exp: Money.exponent).apply(lines: lines, promotions: all, now: DateTime.now());
+  }
+
+  List<PromoLine> _promoLines() => [
+        for (final c in cartItems)
+          if (!c.isCustom) PromoLine(id: c.cartKey, productId: c.product.productId, categoryId: c.product.categoryId.isEmpty ? null : c.product.categoryId, unitMinor: Money.toMinor(c.unitPrice), qty: c.quantity.value),
+      ];
+
+  /// An exclusive promotion that won stands alone: a coupon on the sale is ignored (and the server would refuse it).
+  bool get _couponActive => appliedCoupon.value != null && !promo.blocksCoupon;
+  String? get _couponCodeEffective => _couponActive ? appliedCoupon.value?.code : null;
+
+  /// The promotion lines for the screen, the receipt and the sale payload.
+  List<({String promotionId, String name, int amountMinor})> get promoLines => _serverPromosValue ?? [for (final a in promo.applied) (promotionId: a.promotionId, name: a.name, amountMinor: a.amountMinor)];
+
+  int get _promoTotalMinor => promoLines.fold(0, (n, l) => n + l.amountMinor);
+
+  List<Map<String, dynamic>>? get _promoPayload {
+    final l = promoLines;
+    return l.isEmpty ? null : [for (final x in l) {'promotionId': x.promotionId, 'name': x.name, 'amountMinor': x.amountMinor}];
+  }
+
+  /// A discount above the store's maximum needs a manager (PromotionGuard). Cost is not on the till, so below-cost is the server's check.
+  bool get promoNeedsManager => PromotionGuard(maxDiscountPercent: PromotionCache.shared.maxDiscountPercent.value).needsManager(lines: _promoLines(), result: promo);
+  bool _promoApproved = false;
 
   double get subtotal => totals.subtotal;
   double get discountValue => totals.discount;
@@ -484,6 +548,110 @@ class PosHomeController extends GetxController {
     final creditTaken = [for (var i = 0; i < splitLines.length; i++) if (i != index && splitLines[i].method.value == PosPaymentMethod.storeCredit) i].isNotEmpty;
     final offerCredit = isCredit || (!creditTaken && storeCreditOffered);
     return [...PosPaymentMethod.all, if (offerQr) PosPaymentMethod.raastQr, if (offerCredit) PosPaymentMethod.storeCredit];
+  }
+
+  // ── L5 gift card tender ───────────────────────────────────────────────────────
+  late final GiftCardTender _gift = GiftCardTender(_posRepo, isOnline: () => _online);
+  final Set<String> _giftRedeemed = {}; // saleRefs redeemed for the checkout in progress (to give back if the sale fails)
+
+  static bool isGiftLine(SplitPaymentLine l) => l.method.value == PosPaymentMethod.other && l.reference.text.startsWith('GC:');
+  List<SplitPaymentLine> get giftCardLines => [for (final l in splitLines) if (isGiftLine(l)) l];
+  /// the masked gift card reference of a tender entry (for the receipt), null for any other tender
+  String? _giftRefFor(({List<Map<String, dynamic>>? payments, double? amountTendered, String? reference, String method}) pay, PosPaymentEntry e) {
+    if (e.method != PosPaymentMethod.other) return null;
+    for (final p in pay.payments ?? const <Map<String, dynamic>>[]) {
+      final r = '${p['reference'] ?? ''}';
+      if (p['method'] == 'other' && r.startsWith('GC:') && ((p['amount'] as num?)?.toDouble() ?? -1) == e.amount) return r;
+    }
+    return null;
+  }
+
+  String _giftCode(SplitPaymentLine l) => l.reference.text.substring(3);
+  static String maskGift(String code) => 'GC:••${code.length <= 4 ? code : code.substring(code.length - 4)}';
+
+  /// Puts a gift card on the sale as a tender: the whole balance, or what is still due if that is less. Online only (the balance lives on the
+  /// server). Money is taken from the card only when Charge is pressed. Returns an error message or null.
+  Future<String?> addGiftCard(String raw) async {
+    final code = raw.trim().toUpperCase();
+    if (code.isEmpty) return 'Enter the gift card code.';
+    if (!hasItems) return 'Add items to the sale first.';
+    if (!ServerCapabilities.advertises('giftCards')) return 'Gift cards are not available on this server yet.';
+    if (!await OnlineGate.available()) return OnlineRequiredException('Gift cards').message;
+    if (giftCardLines.any((l) => _giftCode(l) == code)) return 'This card is already on the sale.';
+    final b = await _posRepo.giftCardBalance(storeId.value, code);
+    if (b == null) return 'Gift card not found, or the server could not be reached.';
+    if ('${b['status']}' != 'active') return 'This gift card is ${b['status']}.';
+    final balance = Money.toMinor((b['balance'] as num?)?.toDouble() ?? 0);
+    if (balance <= 0) return 'This gift card has no balance left.';
+    var due = Money.toMinor(total);
+    if (!isSplitPayment.value) {
+      for (final l in splitLines) {
+        l.dispose();
+      }
+      splitLines.clear();
+      isSplitPayment.value = true;
+    } else {
+      for (final l in splitLines) {
+        due -= Money.toMinor(l.amountValue);
+      }
+    }
+    if (due <= 0) return 'Nothing is left to pay.';
+    final take = balance < due ? balance : due;
+    splitLines.add(SplitPaymentLine(PosPaymentMethod.other)
+      ..amount.text = Money.plain(Money.fromMinor(take))
+      ..reference.text = 'GC:$code');
+    if (take < due) splitLines.add(SplitPaymentLine(PosPaymentMethod.cash)..amount.text = Money.plain(Money.fromMinor(due - take)));
+    cartItems.refresh();
+    return null;
+  }
+
+  /// Balance of a card: ({code, balance, status}) or an error message. Online only.
+  Future<({Map<String, dynamic>? card, String? error})> giftCardBalance(String raw) async {
+    final code = raw.trim().toUpperCase();
+    if (code.isEmpty) return (card: null, error: 'Enter the gift card code.');
+    if (!ServerCapabilities.advertises('giftCards')) return (card: null, error: 'Gift cards are not available on this server yet.');
+    if (!await OnlineGate.available()) return (card: null, error: OnlineRequiredException('Gift cards').message);
+    final b = await _posRepo.giftCardBalance(storeId.value, code);
+    return b == null ? (card: null, error: 'Gift card not found, or the server could not be reached.') : (card: b, error: null);
+  }
+
+  /// Sells a new card ([code] null → the server makes one) or activates a pre-printed one, or tops one up ([topUp]). [requestId] makes a retry
+  /// of the same tap safe. Returns the card or an error message.
+  Future<({Map<String, dynamic>? card, String? error})> giftCardWrite({required double amount, String? code, required bool topUp, required String requestId}) async {
+    if (amount <= 0) return (card: null, error: 'Enter an amount.');
+    if (!ServerCapabilities.advertises('giftCards')) return (card: null, error: 'Gift cards are not available on this server yet.');
+    if (!await OnlineGate.available()) return (card: null, error: OnlineRequiredException('Gift cards').message);
+    final c = (code ?? '').trim().toUpperCase();
+    final r = topUp ? await _posRepo.giftCardTopUp(storeId.value, code: c, amount: amount, requestId: requestId) : await _posRepo.giftCardSell(storeId.value, amount: amount, code: c.isEmpty ? null : c, requestId: requestId);
+    if (r.success) return (card: r.data, error: null);
+    return (card: null, error: r.connectivityError ? 'Could not reach the server. Try again.' : (r.message ?? 'The gift card could not be saved.'));
+  }
+
+  /// Takes the gift card amounts off their cards (idempotent per sale + card). False = something failed: nothing stays taken.
+  Future<bool> _redeemGiftCards() async {
+    final key = _pendingKey;
+    if (key == null) return true;
+    for (final l in giftCardLines) {
+      final ref = '$key:${_giftCode(l)}';
+      if (_giftRedeemed.contains(ref)) continue;
+      final r = await _gift.pay(storeId.value, code: _giftCode(l), amount: l.amountValue, saleRef: ref);
+      if (!r.ok) {
+        CustomAppSnackbar.error(r.message ?? 'The gift card could not be used.');
+        await _giveBackGiftCards();
+        return false;
+      }
+      _giftRedeemed.add(ref);
+    }
+    return true;
+  }
+
+  /// Gives the money back to the cards when the sale did not happen (the reversal is idempotent and retried if the server is out of reach).
+  Future<void> _giveBackGiftCards() async {
+    final refs = _giftRedeemed.toList();
+    _giftRedeemed.clear();
+    for (final ref in refs) {
+      if (!await _gift.reverse(storeId.value, ref)) await GiftCardReversals.add(storeId.value, ref);
+    }
   }
 
   // ── G3.3 store credit tender ──────────────────────────────────────────────────
@@ -1168,6 +1336,7 @@ class PosHomeController extends GetxController {
   /// Any edit to the cart or payment entry makes it a different sale: drop the in-flight key (reusing it would make
   /// the server answer with the OLD sale), and save the cart a moment later.
   void _onCartEdited() {
+    _promoApproved = false;
     if (_restoring) return;
     if (!isChargingOrHolding.value) {
       _pendingKey = null;
@@ -1255,6 +1424,9 @@ class PosHomeController extends GetxController {
   }
 
   void clearSale() {
+    if (_giftRedeemed.isNotEmpty) unawaited(_giveBackGiftCards()); // the checkout was given up after cards were charged
+    _serverPromosList = null;
+    _promoApproved = false;
     // Giving the checkout up releases any QR that was not paid (a paid one stays for a manager: it is money the till must not lose)
     final qrKey = _pendingKey;
     if (_qrStarted && qrKey != null) unawaited(_payRepo.cancelAttempt(qrKey));
@@ -1303,7 +1475,7 @@ class PosHomeController extends GetxController {
               'method': splitLines[i].method.value,
               'amount': splitLines[i].amountValue,
               if (splitLines[i].method.value == PosPaymentMethod.raastQr && _qrConfirmed[i] != null) 'intentId': _qrConfirmed[i]!.intentId,
-              if (splitLines[i].method.value != PosPaymentMethod.cash && splitLines[i].method.value != PosPaymentMethod.raastQr && splitLines[i].reference.text.trim().isNotEmpty) 'reference': splitLines[i].reference.text.trim(),
+              if (splitLines[i].method.value != PosPaymentMethod.cash && splitLines[i].method.value != PosPaymentMethod.raastQr && splitLines[i].reference.text.trim().isNotEmpty) 'reference': isGiftLine(splitLines[i]) ? maskGift(_giftCode(splitLines[i])) : splitLines[i].reference.text.trim(),
               // G5.4: on a split, the card row's reference IS the terminal approval code
               if (cardExternalTerminal.value && splitLines[i].method.value == PosPaymentMethod.card) ..._cardTerminalFields(splitLines[i].reference.text),
             },
@@ -1384,11 +1556,12 @@ class PosHomeController extends GetxController {
     if (hasQrLine) return false;
     if (redeemPointsEffective > 0) return false;
     if (paymentEntries.any((e) => e.method == PosPaymentMethod.storeCredit)) return false;
+    if (giftCardLines.isNotEmpty) return false;
     if (appliedCoupon.value != null && ServerCapabilities.olderServer) return false;
     return true;
   }
 
-  bool get _hasOnlineOnlyTender => hasQrLine || redeemPointsEffective > 0 || paymentEntries.any((e) => e.method == PosPaymentMethod.storeCredit) || (appliedCoupon.value != null && ServerCapabilities.olderServer);
+  bool get _hasOnlineOnlyTender => hasQrLine || giftCardLines.isNotEmpty || redeemPointsEffective > 0 || paymentEntries.any((e) => e.method == PosPaymentMethod.storeCredit) || (appliedCoupon.value != null && ServerCapabilities.olderServer);
 
   /// Write-ahead: the complete sale (lines, prices, tax, tenders, customer, approvals, idempotency key, clientCreatedAt, settingsVersion,
   /// session) and its receipt go to the encrypted local queue in ONE transaction; then the receipt is on screen and printing. Nothing here
@@ -1406,15 +1579,18 @@ class PosHomeController extends GetxController {
     final employeeToken = needsToken ? (_approverToken ?? await AppPreferences.getPosEmployeeToken()) : null;
     final cashier = await AppPreferences.getPosEmployeeName();
     final name = customerController.text.trim().isEmpty ? 'Walk-in' : customerController.text.trim();
-    final coupon = appliedCoupon.value?.code;
+    final coupon = _couponCodeEffective;
+    final promos = _promoPayload;
+    final promoOff = Money.fromMinor(promoLines.fold<int>(0, (n, l) => n + l.amountMinor));
     final payload = _posRepo.localFirstPayload(
       storeId: storeId.value,
       sessionId: sessionId.value,
       registerId: registerId.value,
       employeeId: employeeId.value,
       items: items,
-      discountType: coupon == null ? (isPercentDiscount.value ? 'percent' : 'amount') : null,
-      discountValue: coupon == null ? _rawDiscountInput : null,
+      discountType: promos != null ? 'amount' : (coupon == null ? (isPercentDiscount.value ? 'percent' : 'amount') : null),
+      discountValue: promos != null ? promoOff : (coupon == null ? _rawDiscountInput : null),
+      promotions: promos,
       clientTotal: chargeTotal,
       settingsVersion: settings.value?.settingsVersion,
       clientCreatedAt: madeAt,
@@ -1560,13 +1736,14 @@ class PosHomeController extends GetxController {
     final tenders = <({String method, double amount, String? reference})>[];
     var remaining = chargeTotal;
     for (final e in entries.where((e) => e.method != PosPaymentMethod.cash)) {
-      tenders.add((method: e.method, amount: e.amount, reference: null));
+      tenders.add((method: e.method, amount: e.amount, reference: _giftRefFor(pay, e)));
       remaining -= e.amount;
     }
     if (cashEntries.isNotEmpty) tenders.add((method: PosPaymentMethod.cash, amount: remaining < 0 ? 0 : remaining, reference: null));
     final lines = [for (final c in cartItems) (name: c.displayName, qty: c.quantity.value, unitPrice: c.unitPrice)];
     final cashTendered = cashEntries.isEmpty ? null : cashEntries.fold<double>(0, (a, e) => a + e.amount);
     final cfg = settings.value;
+    final promoLabel = promoLines.isEmpty ? null : 'Promo: ${promoLines.map((l) => l.name).join(', ')}';
     final sub = subtotal, disc = discountValue, taxV = taxValue, taxLbl = taxLabel, fiscal = fiscalOn.value, cust = customerController.text, change = check.change;
     return (number) => ReceiptData.forOfflineSale(
           fiscalPending: fiscal, // G5.5
@@ -1578,6 +1755,7 @@ class PosHomeController extends GetxController {
           items: lines,
           subtotal: sub,
           discount: disc,
+          discountLabel: promoLabel,
           taxLabel: taxV > 0 ? 'Tax ($taxLbl)' : null,
           tax: taxV,
           total: chargeTotal,
@@ -1591,7 +1769,7 @@ class PosHomeController extends GetxController {
         );
   }
 
-  String _onlineTenderName() => hasQrLine ? 'Raast QR' : (redeemPointsEffective > 0 ? 'Paying with points' : (paymentEntries.any((e) => e.method == PosPaymentMethod.storeCredit) ? 'Store credit' : 'This coupon'));
+  String _onlineTenderName() => hasQrLine ? 'Raast QR' : giftCardLines.isNotEmpty ? 'Gift cards' : (redeemPointsEffective > 0 ? 'Paying with points' : (paymentEntries.any((e) => e.method == PosPaymentMethod.storeCredit) ? 'Store credit' : 'This coupon'));
 
   Future<void> completeSale() async {
     if (isChargingOrHolding.value) return; // double-submit protection: a second Charge while one is in flight does nothing
@@ -1620,6 +1798,11 @@ class PosHomeController extends GetxController {
     if (appliedCoupon.value != null && _rawDiscountInput > 0) {
       CustomAppSnackbar.warning('A coupon and a manual discount cannot be combined — remove one of them.');
       return;
+    }
+    if (promoNeedsManager && !_promoApproved) {
+      final token = await _approval(reason: 'This sale\'s promotions take more off than the store allows. A manager must approve.', repository: _posRepo);
+      if (token == null) return;
+      _promoApproved = true;
     }
     var pay = _paymentPayload();
     isChargingOrHolding.value = true;
@@ -1696,6 +1879,10 @@ class PosHomeController extends GetxController {
         pay = _paymentPayload(chargeTotal: chargeTotal);
       }
 
+      if (giftCardLines.isNotEmpty && !await _redeemGiftCards()) {
+        return; // nothing was taken from any card; the checkout key stays so a retry is the same sale
+      }
+
       final result = await _withApproval(
         (approver) => _sendSale(
           status: 'completed',
@@ -1713,6 +1900,7 @@ class PosHomeController extends GetxController {
       if (result.queued) {
         // Receipt for the customer NOW, under the provisional number (the server assigns the real one at sync).
         final offline = await _offlineReceiptForQueued(pay, chargeTotal);
+        _giftRedeemed.clear(); // the sale is saved: the cards keep what was taken
         clearSale();
         Get.back(); // close cart sheet
         _afterSalePrint(offline, hadCash: _paidWithCash(pay));
@@ -1733,6 +1921,7 @@ class PosHomeController extends GetxController {
         if (result.message != null) {
           _pendingKey = null;
           _pendingAt = null;
+          if (_giftRedeemed.isNotEmpty) await _giveBackGiftCards(); // a definite refusal: the cards get their money back
         }
         if ((result.message ?? '').toLowerCase().contains('does not match')) {
           await _loadSettings();
@@ -1741,6 +1930,7 @@ class PosHomeController extends GetxController {
         return;
       }
       final soldSale = result.sale;
+      _giftRedeemed.clear();
       clearSale();
       lastSale.value = soldSale;
       Get.back(); // close cart sheet
@@ -1777,7 +1967,7 @@ class PosHomeController extends GetxController {
       // what each tender covered: non-cash exactly as entered, cash = the rest of the total (the overage is change)
       var remaining = chargeTotal;
       for (final e in entries.where((e) => e.method != PosPaymentMethod.cash)) {
-        tenders.add((method: e.method, amount: e.amount, reference: null));
+        tenders.add((method: e.method, amount: e.amount, reference: _giftRefFor(pay, e)));
         remaining -= e.amount;
       }
       if (cashEntries.isNotEmpty) tenders.add((method: PosPaymentMethod.cash, amount: remaining < 0 ? 0 : remaining, reference: null));
@@ -1839,7 +2029,12 @@ class PosHomeController extends GetxController {
     }
     final cur = settings.value;
     if (cur != null) settings.value = cur.withPricing(taxRate: quote.taxRate, settingsVersion: quote.settingsVersion);
+    // L5: the server's promotions win over this till's copy of the list (it may be newer)
     cartItems.refresh();
+    if (quote.promotions != null) {
+      _serverPromosList = quote.promotions;
+      _serverPromosSig = _cartSig();
+    }
   }
 
   Future<bool> _confirmNewTotal(double newTotal) async {
@@ -1861,7 +2056,8 @@ class PosHomeController extends GetxController {
   // The extra named arguments are only passed when there is something to say, so a sale without a coupon or an approver is
   // exactly the call it always was.
   Future<({PosQuote? quote, String? message, String? code})> _quoteCart(int? version) {
-    final coupon = appliedCoupon.value?.code;
+    final coupon = _couponCodeEffective;
+    final withPromos = _rawDiscountInput <= 0 && redeemValueMajor <= 0 && PromotionCache.shared.promotions.isNotEmpty ? true : null;
     if (coupon == null) {
       return _posRepo.quoteSale(
         storeId: storeId.value,
@@ -1871,9 +2067,10 @@ class PosHomeController extends GetxController {
         settingsVersion: version,
         priceBookId: priceBook.value?.id,
         customerId: selectedCustomer.value?.id,
+        applyPromotions: withPromos,
       );
     }
-    return _posRepo.quoteSale(storeId: storeId.value, items: _buildItems(), settingsVersion: version, couponCode: coupon, priceBookId: priceBook.value?.id, customerId: selectedCustomer.value?.id);
+    return _posRepo.quoteSale(storeId: storeId.value, items: _buildItems(), settingsVersion: version, couponCode: coupon, priceBookId: priceBook.value?.id, customerId: selectedCustomer.value?.id, applyPromotions: withPromos);
   }
 
   Future<({bool success, PosSaleModel? sale, String? message, bool queued})> _sendSale({
@@ -1889,7 +2086,9 @@ class PosHomeController extends GetxController {
     String? approver,
     bool withCoupon = true,
   }) {
-    final coupon = withCoupon ? appliedCoupon.value?.code : null;
+    final coupon = withCoupon ? _couponCodeEffective : null;
+    final promos = status == 'held' ? null : _promoPayload;
+    final promoOff = promos == null ? 0.0 : Money.fromMinor(promoLines.fold<int>(0, (n, l) => n + l.amountMinor));
     // G3.2: only a sale with a line the manager approved for expired stock carries the manager's token for it
     final expiredToken = cartItems.any((i) => i.sellExpired.value) ? _expiredApproverToken : null;
     final redeem = redeemPointsEffective;
@@ -1900,7 +2099,7 @@ class PosHomeController extends GetxController {
       key: key, madeAt: at, name: name, chargeTotal: clientTotal,
     );
     _posRepo.nextSaleLedger = status == 'held' ? null : ledgerFor;
-    if (coupon == null && approver == null && expiredToken == null && redeem == 0) {
+    if (coupon == null && approver == null && expiredToken == null && redeem == 0 && promos == null) {
       return _posRepo.createSale(
         storeId: storeId.value,
         sessionId: sessionId.value,
@@ -1930,8 +2129,9 @@ class PosHomeController extends GetxController {
       registerId: registerId.value,
       employeeId: employeeId.value,
       items: _buildItems(),
-      discountType: coupon == null ? (isPercentDiscount.value ? 'percent' : 'amount') : null,
-      discountValue: coupon == null ? _rawDiscountInput : null,
+      discountType: promos != null ? 'amount' : (coupon == null ? (isPercentDiscount.value ? 'percent' : 'amount') : null),
+      discountValue: promos != null ? promoOff : (coupon == null ? _rawDiscountInput : null),
+      promotions: promos,
       clientTotal: clientTotal,
       settingsVersion: settingsVersion,
       clientCreatedAt: clientCreatedAt,

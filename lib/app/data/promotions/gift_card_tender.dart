@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 
@@ -41,4 +44,48 @@ class GiftCardTender {
   }
 
   Future<bool> reverse(String storeId, String saleRef) async => (await _repo.giftCardReverse(storeId, saleRef: saleRef)).success;
+}
+
+/// Reversals that could not reach the server (till went offline right after a failed sale): kept on the device and retried until they go
+/// through. The reversal itself is idempotent per sale reference, so a retry can never give the money back twice.
+class GiftCardReversals {
+  static const _key = 'gift_card_reversals';
+
+  static Future<List<({String storeId, String ref})>> pending() async {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(_key);
+    if (raw == null) return const [];
+    try {
+      return [for (final e in jsonDecode(raw) as List) (storeId: '${(e as Map)['s']}', ref: '${e['r']}')];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> _save(List<({String storeId, String ref})> l) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_key, jsonEncode([for (final x in l) {'s': x.storeId, 'r': x.ref}]));
+  }
+
+  static Future<void> add(String storeId, String ref) async {
+    final l = (await pending()).toList();
+    if (l.any((x) => x.ref == ref && x.storeId == storeId)) return;
+    l.add((storeId: storeId, ref: ref));
+    await _save(l);
+  }
+
+  /// Tries every waiting reversal; the ones that still fail stay.
+  static Future<void> drain(PosRepository repo) async {
+    final l = await pending();
+    if (l.isEmpty) return;
+    final left = <({String storeId, String ref})>[];
+    for (final x in l) {
+      try {
+        if (!(await repo.giftCardReverse(x.storeId, saleRef: x.ref)).success) left.add(x);
+      } catch (_) {
+        left.add(x);
+      }
+    }
+    await _save(left);
+  }
 }
