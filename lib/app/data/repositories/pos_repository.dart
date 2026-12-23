@@ -3619,6 +3619,31 @@ class PosRepository {
     }
   }
 
+  // ── L7 weighing scale ──
+  String _scaleUrl(String storeId) => '${ApiConstants.apiPrefix}/pos/store/scale/$storeId';
+
+  /// The store's scale rules + the existing barcodes that look like a scale label. null = could not read (offline / older backend).
+  Future<({List<Map<String, dynamic>> rules, bool isDefault, List<({String sku, String barcode})> collisions})?> getScale(String storeId) => !ServerCapabilities.has('scale')
+      ? Future.value(null)
+      : _invGet('scale', _scaleUrl(storeId), (d) => (
+            rules: [for (final r in (d['rules'] as List? ?? const [])) if (r is Map) r.cast<String, dynamic>()],
+            isDefault: d['isDefault'] == true,
+            collisions: [for (final c in (d['collisions'] as List? ?? const [])) if (c is Map) (sku: '${c['sku'] ?? ''}', barcode: '${c['barcode'] ?? ''}')],
+          ));
+
+  Future<({bool success, String? message})> putScale(String storeId, List<Map<String, dynamic>> rules) async {
+    try {
+      final res = await _client.put(_scaleUrl(storeId), data: {'rules': rules}, requiresAuth: true, headers: await _employeeAuthHeaders());
+      return (success: _ok(res), message: null);
+    } on DioException catch (e) {
+      _logDioError('putScale', e);
+      return (success: false, message: _dioMessage(e));
+    } catch (e) {
+      debugPrint('❌ putScale: $e');
+      return (success: false, message: null);
+    }
+  }
+
   // ── P2 barcodes (online only; the server owns every rule: check digit, per-store uniqueness, never replacing an existing code) ──
   /// Checks a typed barcode. `valid:false` carries the server's reason ([code] e.g. BAD_CHECK_DIGIT / BARCODE_TAKEN, [message] in words).
   Future<({bool success, bool valid, String? code, String? message})> checkBarcode(String storeId, String barcode) async {

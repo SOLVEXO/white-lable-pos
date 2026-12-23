@@ -2,6 +2,9 @@ import 'package:solvexo_pos/core/design/components/app_dialog.dart' show AppDial
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/data/services/online_gate.dart';
 import 'package:solvexo_pos/app/data/promotions/promotion_cache.dart';
+import 'package:solvexo_pos/app/data/scale/scale_barcode.dart';
+import 'package:solvexo_pos/app/data/scale/scale_rules_cache.dart';
+import 'package:solvexo_pos/app/modules/pos_home/widgets/weight_sheet.dart';
 import 'package:solvexo_pos/app/data/promotions/gift_card_tender.dart';
 import 'package:solvexo_pos/app/data/promotions/promotion_engine.dart';
 import 'package:solvexo_pos/app/data/local/pending_sale_local_store.dart' show PendingSaleLocalStore;
@@ -121,7 +124,15 @@ class CartItem {
     return modifiers.isEmpty ? base : base + Money.fromMinor(modifierDeltaMinor);
   }
 
-  double get lineTotal => unitPrice * quantity.value;
+  /// L7: a weighed item (sold by weight): [quantity] holds GRAMS, the unit price is per kg, and the server gets kg (grams / 1000).
+  bool get byWeight => !isCustom && variant?.soldByWeight == true;
+  double get qtyFactor => byWeight ? quantity.value / 1000 : quantity.value.toDouble();
+  String get qtyLabel => byWeight ? '${(quantity.value / 1000).toStringAsFixed(3)} kg' : '${quantity.value}';
+
+  /// the name a weighed line carries on receipts and in the sale ledger ("Apples 0.350 kg"); other lines keep their own
+  String get receiptName => byWeight ? '$displayName $qtyLabel' : displayName;
+
+  double get lineTotal => unitPrice * qtyFactor;
 
   /// "Latte (Large, Extra shot)" — the same name the server gives the line
   String get displayName => '${product.name}${ChosenModifier.suffix(modifiers)}';
@@ -382,7 +393,7 @@ class PosHomeController extends GetxController {
   double get redeemValueMajor => redeemPointsEffective <= 0 ? 0 : Money.fromMinor(redeemPointsEffective * (saleCustomer.rules.redeemMinorPerPoint ?? 0));
 
   /// The cart's subtotal in minor units (before any discount).
-  int get _subtotalMinor => Money.toMinor(PosTotals.compute([for (final i in cartItems) (price: i.unitPrice, qty: i.quantity.value, taxable: i.isTaxable)], exponent: Money.exponent, percentDiscount: false, discountInput: 0, taxRate: 0).subtotal);
+  int get _subtotalMinor => Money.toMinor(PosTotals.compute([for (final i in cartItems) (price: i.unitPrice, qty: i.qtyFactor, taxable: i.isTaxable)], exponent: Money.exponent, percentDiscount: false, discountInput: 0, taxRate: 0).subtotal);
 
   /// Most points that can be spent on the cart as it is now.
   int get maxRedeemPoints => saleCustomer.maxPoints(_subtotalMinor);
@@ -411,7 +422,7 @@ class PosHomeController extends GetxController {
         off += c.discountType == 'percentage' ? (rem * c.discountValue / 100).round() : Money.toMinor(c.discountValue).clamp(0, rem);
       }
       return PosTotals.compute(
-        [for (final i in cartItems) (price: i.unitPrice, qty: i.quantity.value, taxable: i.isTaxable)],
+        [for (final i in cartItems) (price: i.unitPrice, qty: i.qtyFactor, taxable: i.isTaxable)],
         exponent: Money.exponent,
         percentDiscount: false,
         discountInput: Money.fromMinor(off),
@@ -422,7 +433,7 @@ class PosHomeController extends GetxController {
   }
 
   PosTotals get _plainTotals => PosTotals.compute(
-        [for (final i in cartItems) (price: i.unitPrice, qty: i.quantity.value, taxable: i.isTaxable)],
+        [for (final i in cartItems) (price: i.unitPrice, qty: i.qtyFactor, taxable: i.isTaxable)],
         exponent: Money.exponent,
         percentDiscount: redeemValueMajor > 0 ? false : (appliedCoupon.value != null ? appliedCoupon.value!.discountType == 'percentage' : isPercentDiscount.value),
         discountInput: redeemValueMajor > 0 ? redeemValueMajor : (appliedCoupon.value != null ? appliedCoupon.value!.discountValue : _rawDiscountInput),
@@ -448,7 +459,7 @@ class PosHomeController extends GetxController {
 
   List<PromoLine> _promoLines() => [
         for (final c in cartItems)
-          if (!c.isCustom) PromoLine(id: c.cartKey, productId: c.product.productId, categoryId: c.product.categoryId.isEmpty ? null : c.product.categoryId, unitMinor: Money.toMinor(c.unitPrice), qty: c.quantity.value),
+          if (!c.isCustom) PromoLine(id: c.cartKey, productId: c.product.productId, categoryId: c.product.categoryId.isEmpty ? null : c.product.categoryId, unitMinor: c.byWeight ? Money.toMinor(c.lineTotal) : Money.toMinor(c.unitPrice), qty: c.byWeight ? 1 : c.quantity.value),
       ];
 
   /// An exclusive promotion that won stands alone: a coupon on the sale is ignored (and the server would refuse it).
@@ -477,7 +488,7 @@ class PosHomeController extends GetxController {
   /// The discount asked for is more than the subtotal — the server rejects it, so Charge/Hold are blocked.
   bool get isDiscountInvalid => totals.discountExceedsSubtotal;
 
-  int get itemCount => cartItems.fold(0, (sum, i) => sum + i.quantity.value);
+  int get itemCount => cartItems.fold(0, (sum, i) => sum + (i.byWeight ? 1 : i.quantity.value));
   bool get hasItems => cartItems.isNotEmpty;
 
   void toggleDiscountType() {
@@ -1059,6 +1070,7 @@ class PosHomeController extends GetxController {
   /// G5.4: what the tenders send (tests).
   @visibleForTesting
   List<Map<String, dynamic>>? paymentLinesForTest() => _paymentPayload().payments;
+  List<Map<String, dynamic>> buildItemsForTest() => _buildItems();
 
   /// G5.4: with the switch on, a card payment needs the slip's approval code (the server checks it too).
   bool get cardApprovalMissing {
@@ -1281,7 +1293,71 @@ class PosHomeController extends GetxController {
   /// The last "sell anyway?" question (tests await it).
   Future<void> lastStockPrompt = Future<void>.value();
 
+  // ── L7 sell by weight ─────────────────────────────────────────────────────────
+  /// Asks for the weight of a weighed item: grams, or null on cancel (replaceable in tests).
+  Future<int?> Function(PosProductModel product, PosProductVariant variant, {int? initialGrams}) askWeight = (p, v, {initialGrams}) => WeightSheet.open(p, v, initialGrams: initialGrams);
+
+  /// Puts [grams] of a weighed item on the sale (added to the same line if it is already there).
+  void addWeighed(PosProductModel product, PosProductVariant variant, int grams) {
+    if (grams <= 0) return;
+    final item = CartItem(product: product, variant: variant, qty: grams);
+    final idx = cartItems.indexWhere((c) => c.cartKey == item.cartKey);
+    if (idx >= 0) {
+      cartItems[idx].quantity.value += grams;
+    } else {
+      _applyBookEstimate(item);
+      cartItems.add(item);
+    }
+    cartItems.refresh();
+  }
+
+  /// Changes the weight of a weighed line (0 removes it).
+  Future<void> editWeight(CartItem item) async {
+    final v = item.variant;
+    if (v == null || !item.byWeight) return;
+    final g = await askWeight(item.product, v, initialGrams: item.quantity.value);
+    if (g == null) return;
+    if (g <= 0) {
+      removeFromCart(item);
+    } else {
+      item.quantity.value = g;
+      cartItems.refresh();
+    }
+  }
+
+  /// A scale label was scanned: finds the item by its scale code and puts the weighed amount on the sale. False = not ours (the normal
+  /// barcode lookup carries on); true = handled (added, or the cashier was told why not).
+  bool _handleScaleLabel(String code) {
+    final scan = ScaleRulesCache.shared.parser.parse(code);
+    if (scan == null) return false;
+    for (final p in (_usingLocalCatalog ? _localAll : allProducts)) {
+      final v = p.variants.firstWhereOrNull((v) => v.barcode == ScaleBarcodeParser.scaleCode(scan.rule, scan.itemCode) || v.barcode == scan.itemCode || v.sku == scan.itemCode);
+      if (v == null) continue;
+      if (!v.soldByWeight) {
+        CustomAppSnackbar.warning('@a0 is not set up to be sold by weight.'.trParams({'a0': p.name}));
+        return true;
+      }
+      var grams = scan.grams;
+      if (grams == null && scan.priceMinor != null && v.price > 0) {
+        // a price label: the weight is what that price buys at the shelf price per kg (the server prices by weight; it can differ by a minor unit)
+        grams = (scan.priceMinor! * 1000 / Money.toMinor(v.price)).round();
+      }
+      if (grams == null || grams <= 0) return false;
+      addWeighed(p, v, grams);
+      _scanFeedback();
+      return true;
+    }
+    CustomAppSnackbar.error('No product found for that barcode.'.tr);
+    return true;
+  }
+
   void _addChecked(PosProductModel product, PosProductVariant variant, List<ChosenModifier>? modifiers) {
+    if (variant.soldByWeight && modifiers == null) {
+      unawaited(askWeight(product, variant).then((g) {
+        if (g != null) addWeighed(product, variant, g);
+      }));
+      return;
+    }
     final groups = modifiers == null ? (modifierGroups.value?.of(product.productId) ?? const <ModifierGroup>[]) : const <ModifierGroup>[];
     if (groups.isNotEmpty) {
       // after this event: the variant sheet that called us closes itself (Get.back) right after this returns
@@ -1610,6 +1686,7 @@ class PosHomeController extends GetxController {
     for (final c in cartItems) {
       final v = c.variant;
       if (c.isCustom || v == null || v.unlimitedStock) continue;
+      if (c.byWeight) continue; // a weighed item's stock is in kg; the server takes it
       taken[v.variantId] = (taken[v.variantId] ?? 0) + c.quantity.value;
     }
     // everything the receipt needs, captured NOW (the cart is cleared right after the write)
@@ -1647,6 +1724,10 @@ class PosHomeController extends GetxController {
     if (cartItems.isEmpty) return;
     if (cartItems.any((c) => c.isCustom)) {
       CustomAppSnackbar.warning('Custom items cannot be part of an exchange. Remove them first.'.tr);
+      return;
+    }
+    if (cartItems.any((c) => c.byWeight)) {
+      CustomAppSnackbar.warning('Weighed items cannot be part of an exchange yet. Remove them first.'.tr);
       return;
     }
     final seed = ExchangeSeed([for (final c in cartItems) if (c.variant != null) (product: c.product, variant: c.variant!, qty: c.quantity.value)], onSaved: clearSale);
@@ -1693,12 +1774,12 @@ class PosHomeController extends GetxController {
         items: [
           for (final c in cartItems)
             (
-              name: c.displayName,
+              name: c.receiptName,
               variantId: c.isCustom ? null : c.variant?.variantId,
               productId: c.isCustom ? null : c.product.productId,
-              qty: c.quantity.value,
-              unitMinor: Money.toMinor(c.unitPrice, exp),
-              grossMinor: LedgerSale.grossOf(c.unitPrice, c.quantity.value, exp),
+              qty: c.byWeight ? 1 : c.quantity.value,
+              unitMinor: Money.toMinor(c.byWeight ? c.lineTotal : c.unitPrice, exp),
+              grossMinor: LedgerSale.grossOf(c.unitPrice, c.qtyFactor, exp),
               taxable: c.isTaxable,
               isCustom: c.isCustom,
             ),
@@ -1740,7 +1821,7 @@ class PosHomeController extends GetxController {
       remaining -= e.amount;
     }
     if (cashEntries.isNotEmpty) tenders.add((method: PosPaymentMethod.cash, amount: remaining < 0 ? 0 : remaining, reference: null));
-    final lines = [for (final c in cartItems) (name: c.displayName, qty: c.quantity.value, unitPrice: c.unitPrice)];
+    final lines = [for (final c in cartItems) (name: c.receiptName, qty: c.byWeight ? 1 : c.quantity.value, unitPrice: c.byWeight ? c.lineTotal : c.unitPrice)];
     final cashTendered = cashEntries.isEmpty ? null : cashEntries.fold<double>(0, (a, e) => a + e.amount);
     final cfg = settings.value;
     final promoLabel = promoLines.isEmpty ? null : 'Promo: ${promoLines.map((l) => l.name).join(', ')}';
@@ -1978,7 +2059,7 @@ class PosHomeController extends GetxController {
         settings: settings.value,
         currency: Money.currency,
         exponent: Money.exponent,
-        items: [for (final c in cartItems) (name: c.displayName, qty: c.quantity.value, unitPrice: c.unitPrice)],
+        items: [for (final c in cartItems) (name: c.receiptName, qty: c.byWeight ? 1 : c.quantity.value, unitPrice: c.byWeight ? c.lineTotal : c.unitPrice)],
         subtotal: subtotal,
         discount: discountValue,
         taxLabel: taxValue > 0 ? 'Tax ($taxLabel)' : null,
@@ -2215,7 +2296,7 @@ class PosHomeController extends GetxController {
 
   /// The total as the server prices a HELD sale: with no coupon applied.
   double get _totalIgnoringCoupon => PosTotals.compute(
-        [for (final i in cartItems) (price: i.unitPrice, qty: i.quantity.value, taxable: i.isTaxable)],
+        [for (final i in cartItems) (price: i.unitPrice, qty: i.qtyFactor, taxable: i.isTaxable)],
         exponent: Money.exponent,
         percentDiscount: isPercentDiscount.value,
         discountInput: appliedCoupon.value != null ? 0 : _rawDiscountInput,
@@ -2321,6 +2402,10 @@ class PosHomeController extends GetxController {
     if (storeId.value.isEmpty || barcode.trim().isEmpty) return;
     final watch = Stopwatch()..start();
     final code = barcode.trim();
+    if (_handleScaleLabel(code)) {
+      lastScanMs = watch.elapsedMilliseconds;
+      return;
+    }
     // 1) the catalogue already on this device: no network, so the line is added (and the feedback given) at once
     for (final p in (_usingLocalCatalog ? _localAll : allProducts)) {
       final v = p.variants.firstWhereOrNull((v) => (v.barcode ?? '') == code);
@@ -2369,7 +2454,7 @@ class PosHomeController extends GetxController {
       final line = CartItem(
         product: product,
         variant: variant,
-        qty: item.qty,
+        qty: (variant?.soldByWeight == true) ? (item.qtyExact * 1000).round() : item.qty,
         modifiers: item.modifiers,
         // G4.5: the held price of a line priced with options or a book is the server's (re-priced when the sale is completed)
         serverUnitPrice: item.modifiers.isNotEmpty || item.basePriceMinor != null ? item.price : null,
@@ -2431,7 +2516,7 @@ class PosHomeController extends GetxController {
               : {
             'productId': c.product.productId,
             if (c.variant != null) 'variantId': c.variant!.variantId,
-            'qty': c.quantity.value,
+            'qty': c.byWeight ? c.quantity.value / 1000 : c.quantity.value,
             if (c.sellExpired.value) 'sellExpired': true,
             if (c.modifiers.isNotEmpty) 'modifiers': ChosenModifier.toRequest(c.modifiers),
             // the price this till shows/charges — the server uses it only when the sale is replayed offline
