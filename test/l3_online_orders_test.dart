@@ -336,5 +336,20 @@ void main() {
         expect(cursors, [null, 'c1', null, 'c1']);
       },
     );
+
+    test('shipping details (courier, number, when, who) come from the row, survive the local copy, and a cancel shows the refund note', () async {
+      final row = _row('s', 'ORD-9', 'out_for_delivery', type: 'ship')..['shipping'] = {'carrier': 'TCS', 'trackingNumber': 'T-9', 'shippedAt': '2026-12-23T09:00:00.000Z', 'shippedBy': 'Sara'};
+      serve([row]);
+      await sync.pull('st1');
+      final o = (await store.byNumber('st1', 'ORD-9'))!;
+      expect([o.shipping!.carrier, o.shipping!.trackingNumber, o.shipping!.shippedBy], ['TCS', 'T-9', 'Sara']);
+      expect(o.shipping!.shippedAt, DateTime.utc(2026, 12, 23, 9));
+      expect(OnlineOrder.fromJson(_row('x', 'ORD-1', 'new')).shipping, isNull);
+      when(() => repo.onlineOrderStage('st1', 's', stage: 'cancelled', requestId: any(named: 'requestId'), collectMethod: any(named: 'collectMethod'), reason: any(named: 'reason'), approverToken: any(named: 'approverToken'), tracking: any(named: 'tracking')))
+          .thenAnswer((_) async => _ok({..._row('s', 'ORD-9', 'cancelled', type: 'ship'), 'refund': {'mode': 'gateway', 'note': 'Paid online - refunded to the original payment.'}}));
+      final r = await sync.changeStage(o, OnlineStage.cancelled, reason: 'x');
+      expect(r.result, StageResult.sent);
+      expect(r.message, contains('original payment'));
+    });
   });
 }

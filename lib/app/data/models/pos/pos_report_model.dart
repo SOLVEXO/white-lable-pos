@@ -156,6 +156,9 @@ class PosSessionCashFlow {
   final double? closingCash;
   final double? cashDifference;
 
+  /// true while the shift is open: Expected cash is the live figure "so far" (the close saves the final one)
+  final bool expectedIsLive;
+
   const PosSessionCashFlow({
     required this.openingCash,
     required this.cashSales,
@@ -164,6 +167,7 @@ class PosSessionCashFlow {
     required this.expectedCash,
     this.closingCash,
     this.cashDifference,
+    this.expectedIsLive = false,
   });
 
   bool get hasVariance => (cashDifference ?? 0).abs() > 0.009;
@@ -178,6 +182,7 @@ class PosSessionCashFlow {
         expectedCash: MoneyJson.read(json, 'expectedCash'),
         closingCash: MoneyJson.readNullable(json, 'closingCash'),
         cashDifference: MoneyJson.readNullable(json, 'cashDifference'),
+        expectedIsLive: json?['expectedCashLive'] == true,
       );
 }
 

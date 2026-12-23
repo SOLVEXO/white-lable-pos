@@ -15,7 +15,7 @@ class PosStatsRow extends StatelessWidget {
       final sales = _StatCard(
         label: 'Sales (loaded)',
         value: Money.format(controller.totalSales),
-        subtitle: '${controller.txnCount} txns',
+        subtitle: controller.hasMore ? '${controller.txnCount} txns · more not loaded' : '${controller.txnCount} txns',
       );
       final avg = _StatCard(
         label: 'Avg (loaded)',

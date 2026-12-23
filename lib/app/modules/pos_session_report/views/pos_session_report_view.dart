@@ -210,7 +210,7 @@ class _CashFlowCard extends StatelessWidget {
           _row(context, 'Cash Sales', cf.cashSales),
           _row(context, 'Cash In', cf.cashIn),
           _row(context, 'Cash Out', -cf.cashOut),
-          _row(context, 'Expected Cash', cf.expectedCash, bold: true),
+          _row(context, cf.expectedIsLive ? 'Expected Cash (so far)' : 'Expected Cash', cf.expectedCash, bold: true),
           if (cf.closingCash != null) _row(context, 'Closing Cash (counted)', cf.closingCash!),
           if (cf.cashDifference != null) _row(context, 'Difference', cf.cashDifference!, color: cf.isShortfall ? p.dangerFg : p.successFg, bold: true),
         ],

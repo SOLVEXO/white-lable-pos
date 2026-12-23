@@ -257,7 +257,7 @@ class _RegisterCard extends StatelessWidget {
               children: [
                 Expanded(child: _Fact(label: 'Float', value: Money.format(s.openingCash))),
                 const SizedBox(width: Space.s2),
-                Expanded(child: _Fact(label: 'Expected cash', value: Money.format(report!.cashFlow.expectedCash))),
+                Expanded(child: _Fact(label: report!.cashFlow.expectedIsLive ? 'Expected cash (so far)' : 'Expected cash', value: Money.format(report.cashFlow.expectedCash))),
               ],
             ),
           ],
