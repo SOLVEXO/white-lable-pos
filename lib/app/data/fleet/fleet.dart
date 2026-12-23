@@ -1,17 +1,11 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:solvexo_pos/config/app_version.dart';
 
-/// L12 — what the till tells the server about itself (fleet view) and the "What's new" list.
-///
-/// The app version comes from `--dart-define=APP_VERSION=x.y.z` (the release script passes the pubspec version); without it the
-/// pubspec version at the time of writing is used. (A native lookup needs a package that is not approved — see TO ADD LATER.)
-class AppVersion {
-  static const name = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.4');
-  static const build = String.fromEnvironment('APP_BUILD', defaultValue: '111');
-}
+/// L12 — what the till tells the server about itself (fleet view) and the "What's new" list. The version is the installed app's (config/app_version.dart).
 
 /// The heartbeat body. Nothing personal: no PIN, no token, no customer data. Location is OPT-IN and sent only when [lat]/[lng] are given.
 Map<String, dynamic> heartbeatBody({required int queueSize, String? employeeName, String? osVersion, double? lat, double? lng}) => {
-      'appVersion': AppVersion.name,
+      'appVersion': AppVersion.version,
       'appBuild': AppVersion.build,
       'osVersion': ?osVersion,
       'queueSize': queueSize,
@@ -39,7 +33,7 @@ int compareVersions(String a, String b) {
 /// Remembers the last version whose notes were shown, so "What's new" appears once after an update — never on a fresh install
 /// (nothing to compare with → it only records the version) and never twice for the same version.
 class WhatsNewTracker {
-  WhatsNewTracker({Future<SharedPreferences> Function()? prefs, String? current}) : _prefs = prefs ?? SharedPreferences.getInstance, current = current ?? AppVersion.name;
+  WhatsNewTracker({Future<SharedPreferences> Function()? prefs, String? current}) : _prefs = prefs ?? SharedPreferences.getInstance, current = current ?? AppVersion.version;
   static const prefsKey = 'whats_new_seen_version';
   final Future<SharedPreferences> Function() _prefs;
   final String current;
