@@ -4,6 +4,7 @@ import 'package:solvexo_pos/app/l10n/ur_part2.dart';
 import 'package:solvexo_pos/app/l10n/ur_part3.dart';
 import 'package:solvexo_pos/app/l10n/ur_part4.dart';
 import 'package:solvexo_pos/app/l10n/ur_part5.dart';
+import 'package:solvexo_pos/app/l10n/ur_part6.dart';
 
 /// L10 — Urdu strings for the till's core words, via GetX `.tr` (English text is the key, so English needs no table and a missing Urdu
 /// entry simply shows English). Grows screen by screen: wrap a label in `'Total'.tr` and add its Urdu here.
@@ -12,7 +13,7 @@ class AppTranslations extends Translations {
   Map<String, Map<String, String>> get keys => {'en_US': const {}, 'ur_PK': urdu};
 
   static const Map<String, String> urdu = {
-    ...urduPart1, ...urduPart2, ...urduPart3, ...urduPart4, ...urduPart5,
+    ...urduPart1, ...urduPart2, ...urduPart3, ...urduPart4, ...urduPart5, ...urduPart6,
     'Sell': 'فروخت', 'Pay': 'ادائیگی', 'Cash': 'نقد', 'Card': 'کارڈ', 'Total': 'کل', 'Subtotal': 'ذیلی کل', 'Discount': 'رعایت', 'Tax': 'ٹیکس',
     'Change': 'بقایا', 'Cancel': 'منسوخ', 'Done': 'مکمل', 'Save': 'محفوظ کریں', 'Search': 'تلاش', 'Customer': 'گاہک', 'Cashier': 'کیشیئر',
     'Receipt': 'رسید', 'Print receipt': 'رسید پرنٹ کریں', 'New sale': 'نئی فروخت', 'Refund': 'واپسی', 'Exchange': 'تبادلہ', 'Orders': 'آرڈرز',

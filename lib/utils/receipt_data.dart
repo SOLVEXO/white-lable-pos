@@ -402,7 +402,7 @@ class ReceiptData {
         for (final i in sale.items)
           ReceiptLine(
             name: i.name,
-            qtyAndPrice: '${i.qty} × ${m(i.price)}',
+            qtyAndPrice: i.isWeighed ? '${i.qtyExact.toStringAsFixed(3)} kg × ${m(i.price)}' : '${i.qty} × ${m(i.price)}',
             total: m(i.lineTotal),
             note: i.refundedQty > 0 ? '${i.refundedQty} refunded' : null,
           ),

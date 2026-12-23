@@ -15,6 +15,9 @@ class PosProductVariant {
   /// Sold without tracking stock (the server skips the stock check/decrement
   /// for these). `stock` is meaningless when this is true.
   final bool unlimitedStock;
+
+  /// L7: sold by weight — the cart holds grams and the server takes a fractional quantity (kg).
+  final bool soldByWeight;
   final List<VariantOption> options;
   final bool isDefault;
   final List<String> images;
@@ -28,6 +31,7 @@ class PosProductVariant {
     this.compareAtPrice,
     required this.stock,
     this.unlimitedStock = false,
+    this.soldByWeight = false,
     this.options = const [],
     required this.isDefault,
     this.images = const [],
@@ -39,13 +43,13 @@ class PosProductVariant {
   /// A copy at a different unit price (the server's current price, taken from a quote).
   PosProductVariant withPrice(double newPrice) => PosProductVariant(
         variantId: variantId, sku: sku, barcode: barcode, hsCode: hsCode, price: newPrice, compareAtPrice: compareAtPrice, stock: stock,
-        unlimitedStock: unlimitedStock, options: options, isDefault: isDefault, images: images,
+        unlimitedStock: unlimitedStock, soldByWeight: soldByWeight, options: options, isDefault: isDefault, images: images,
       );
 
   /// A copy with a different on-hand count (the till's stock after its own unsynced sales).
   PosProductVariant withStock(int newStock) => PosProductVariant(
         variantId: variantId, sku: sku, barcode: barcode, hsCode: hsCode, price: price, compareAtPrice: compareAtPrice, stock: newStock,
-        unlimitedStock: unlimitedStock, options: options, isDefault: isDefault, images: images,
+        unlimitedStock: unlimitedStock, soldByWeight: soldByWeight, options: options, isDefault: isDefault, images: images,
       );
 
   /// For the on-device cart/catalog caches (so a restart or an offline start can rebuild the same product).
@@ -58,6 +62,7 @@ class PosProductVariant {
         'compareAtPrice': compareAtPrice,
         'stock': stock,
         'unlimitedStock': unlimitedStock,
+        'soldByWeight': soldByWeight,
         'options': options.map((o) => o.toJson()).toList(),
         'isDefault': isDefault,
         'images': images,
@@ -79,6 +84,7 @@ class PosProductVariant {
         compareAtPrice: (json['compareAtPrice'] as num?)?.toDouble(),
         stock: (json['stock'] as num?)?.toInt() ?? 0,
         unlimitedStock: json['unlimitedStock'] as bool? ?? false,
+        soldByWeight: json['soldByWeight'] as bool? ?? false,
         options: (json['options'] as List? ?? [])
             .map((o) => VariantOption.fromJson(o as Map<String, dynamic>))
             .toList(),

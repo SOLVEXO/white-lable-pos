@@ -1,3 +1,5 @@
+import 'package:solvexo_pos/app/data/scale/scale_barcode.dart';
+import 'package:solvexo_pos/app/data/scale/scale_rules_cache.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
@@ -107,7 +109,10 @@ class InvCountController extends GetxController {
     notOnCount.value = false;
     lastSaved.value = null;
     try {
-      final r = await _repo.findInventoryCountItem(storeId, c.id, code);
+      // L7: a scale label identifies the item by its item code, not by the whole 13 digits — look the item up by its scale code
+      final scan = ScaleRulesCache.shared.parser.parse(code.trim());
+      final lookup = scan == null ? code : ScaleBarcodeParser.scaleCode(scan.rule, scan.itemCode);
+      final r = await _repo.findInventoryCountItem(storeId, c.id, lookup);
       if (r == null) {
         error.value = invErrorMessage(_repo.lastErrorCode, fallback: 'Could not look that code up. Check the connection and try again.');
         return false;

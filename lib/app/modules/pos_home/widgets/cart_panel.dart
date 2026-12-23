@@ -167,7 +167,7 @@ class CartLine extends StatelessWidget {
                             child: Text('Custom item${item.taxCategory == 'exempt' ? ' · tax exempt' : ''}', key: const Key('customLineTag'), style: context.type.caption.copyWith(color: p.accentFg)),
                           ),
                         const SizedBox(height: 2),
-                        Text('@a0 each'.trParams({'a0': Money.format(item.unitPrice)}), style: context.type.amountSm.copyWith(color: p.textMuted)),
+                        Text((item.byWeight ? '@a0 per kg' : '@a0 each').trParams({'a0': Money.format(item.unitPrice)}), style: context.type.amountSm.copyWith(color: p.textMuted)),
                       ],
                     ),
                   ),
@@ -176,6 +176,14 @@ class CartLine extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(Money.format(item.lineTotal), style: context.type.amountMd.copyWith(color: p.textPrimary, fontWeight: FontWeight.w600)),
+                      if (item.byWeight)
+                        ActionChip(
+                          key: Key('weightChip_${item.cartKey}'),
+                          avatar: const Icon(Icons.scale_rounded, size: 16),
+                          label: Text(item.qtyLabel),
+                          onPressed: () => c.editWeight(item),
+                        )
+                      else
                       QuantityStepper(
                         key: ValueKey('stepper-${item.cartKey}'),
                         value: qty,

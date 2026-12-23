@@ -111,3 +111,9 @@ Screenshot passes (`*_screens_shots_test.dart`) are not flows; the G5.1 one pass
 | L3 | Online orders + store as one: Online orders tab (cache, offline queue, badge, scan, packing slip), till-created delivery/pickup orders, shared inventory with reservation, cross-channel returns with tender chain, backend `api/pos/online-orders` (off main), web hand-off `WEB_HANDOFF_L3.md`. Exchange of an online order is return + new sale (not atomic). See `L3_SUMMARY.md`. |
 
 | L1 device check + L3.1 | Phone check on the live API (online 566/715/1250 ms min/median/max, offline sell OK). Found + fixed: offline sales never synced on production (batch 400), Exchange visible on an old server, calls to missing routes, getPricingDelta 403. L3.1: stock leaves the order's own location, till-order tax rounded once per order. Push notifications waiting for a package decision. See `L1_DEVICE_CHECK.md`, `L3_1_SUMMARY.md`. |
+
+## UI wiring round — L7 (weighed items)
+- Cart holds grams for `soldByWeight` variants; weight sheet (kg/g), tap-to-edit chip, per-kg price, server gets fractional kg.
+- Scale-label scan path in sell and stock count (`ScaleRulesCache`, prefix rules from `/api/pos/store/scale`); price labels convert to weight.
+- Settings → Weighing scale: rule editor, try-a-label box, collision report.
+- TO ADD LATER: returns/exchange of weighed lines, scan path in returns, price-label rounding (±1 minor unit), real scale hardware.

@@ -88,6 +88,9 @@ class ScaleBarcodeParser {
     return (10 - sum % 10) % 10;
   }
 
+  /// The product-side "scale code" of an item: the label with a zero value (what a product's own barcode holds so the till can match it).
+  static String scaleCode(ScaleRule r, String itemCode) => build(r, itemCode, 0);
+
   /// Builds a label (tests, printing a scale-style label): the inverse of [parse].
   static String build(ScaleRule r, String itemCode, int value) {
     final body = StringBuffer(r.prefix)..write(itemCode.padLeft(r.itemDigits, '0'));

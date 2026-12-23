@@ -12,6 +12,10 @@ class PosSaleItemModel {
   final String? sku;
   final String? image;
   final int qty;
+
+  /// L7: the exact quantity — 0.350 for 350 g of a weighed item ([qty] is then 1: the whole line)
+  final double? _exact;
+  double get qtyExact => _exact ?? qty.toDouble();
   final double price;
   final double lineTotal;
   final int refundedQty;
@@ -38,6 +42,7 @@ class PosSaleItemModel {
     this.sku,
     this.image,
     required this.qty,
+    double? qtyExact,
     required this.price,
     required this.lineTotal,
     this.refundedQty = 0,
@@ -49,8 +54,14 @@ class PosSaleItemModel {
     this.soldExpired = false,
     this.modifiers = const [],
     this.basePriceMinor,
-  });
+  }) : _exact = qtyExact;
 
+  static int _wholeQty(dynamic v) {
+    final n = (v as num?) ?? 1;
+    return n == n.roundToDouble() ? n.toInt() : 1;
+  }
+
+  bool get isWeighed => qtyExact != qty.toDouble();
   int get refundableQty => qty - refundedQty;
   bool get isFullyRefunded => refundedQty >= qty;
 
@@ -64,7 +75,8 @@ class PosSaleItemModel {
         name: json['name'] as String? ?? json['productName'] as String? ?? '',
         sku: json['sku'] as String?,
         image: json['image'] as String?,
-        qty: json['qty'] as int? ?? 1,
+        qty: _wholeQty(json['qty']),
+        qtyExact: (json['qty'] as num?)?.toDouble(),
         price: MoneyJson.read(json, 'price', exp: exp),
         lineTotal: MoneyJson.read(json, 'lineTotal', exp: exp),
         refundedQty: json['refundedQty'] as int? ?? 0,

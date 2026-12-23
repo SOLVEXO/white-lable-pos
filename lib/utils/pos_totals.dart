@@ -28,7 +28,7 @@ class PosTotals {
   /// [lines]: (unit price, qty, taxable — false for a tax-exempt custom item). [percentDiscount]: [discountInput] is a % of the subtotal, else a flat amount.
   /// [taxRate] is the store's rate from POS settings (0.08 = 8%) — not something the cashier types.
   static PosTotals compute(
-    List<({double price, int qty, bool taxable})> lines, {
+    List<({double price, num qty, bool taxable})> lines, {
     required int exponent,
     required bool percentDiscount,
     required double discountInput,
@@ -140,5 +140,5 @@ double posPartialRefundAmount({
 
 /// The way [PosTotals] counts one line, exposed for the sale ledger.
 class PosTotalsAccess {
-  static int lineMinor(double price, int qty, int exponent) => Money.toMinor(price * qty, exponent);
+  static int lineMinor(double price, num qty, int exponent) => Money.toMinor(price * qty, exponent);
 }

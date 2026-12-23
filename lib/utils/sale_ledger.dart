@@ -242,5 +242,5 @@ class LedgerSale {
   }
 
   /// Convenience for the cart: gross of a line from the unit price the way [PosTotals] counts it.
-  static int grossOf(double unitPrice, int qty, int exponent) => PosTotalsAccess.lineMinor(unitPrice, qty, exponent);
+  static int grossOf(double unitPrice, num qty, int exponent) => PosTotalsAccess.lineMinor(unitPrice, qty, exponent);
 }
