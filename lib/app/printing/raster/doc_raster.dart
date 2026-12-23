@@ -1,5 +1,6 @@
 import 'package:flutter/painting.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart' show PosAlign;
+import 'package:solvexo_pos/app/l10n/app_translations.dart';
 import 'package:solvexo_pos/app/printing/raster/label_rasterizer.dart';
 import 'package:solvexo_pos/utils/receipt_data.dart';
 import 'package:solvexo_pos/utils/receipt_logo.dart';
@@ -32,7 +33,7 @@ class DocRaster {
   /// The receipt as raster lines: the SAME content in the SAME order as `ReceiptEscPosBuilder.build` (logo, banners, header block, items, totals,
   /// payments, points, fiscal block with its logo + QR, footer, receipt QR, receipt-number Code 128). Rows put the label left and the amount flush
   /// right with each cell choosing its own text direction, so Urdu names and customers print correctly. [paperMm] is 58 or 80.
-  static List<RasterLine> receipt(ReceiptData d, {required int paperMm}) {
+  static List<RasterLine> receipt(ReceiptData d, {required int paperMm, ReceiptLabels labels = ReceiptLabels.english}) {
     final wide = paperMm > 58;
     final s = wide ? 26.0 : 22.0;
     final qrPx = wide ? 5 : 4;
@@ -56,34 +57,34 @@ class DocRaster {
     if (d.header != null) center(d.header!);
     if (d.address != null) center(d.address!);
     if (d.taxId != null) center(d.taxId!);
-    center('Receipt ${d.receiptNumber}', bold: true);
+    center('${labels.receipt} ${d.receiptNumber}', bold: true);
     if (d.offlineRef != null) center(receiptRefLine(d.offlineRef!));
     center(d.dateText);
-    if (d.cashier != null) center('Cashier: ${d.cashier}');
+    if (d.cashier != null) center('${labels.cashier}: ${d.cashier}');
     rule();
     for (final l in d.lines) {
       row(l.name, l.total);
       out.add(RasterLine('  ${l.qtyAndPrice}${l.note != null ? '  (${l.note})' : ''}', size: s));
     }
     rule();
-    row('Subtotal', d.subtotal);
-    if (d.discount != null) row(d.discountLabel ?? 'Discount', d.discount!);
-    if (d.tax != null) row(d.taxLabel ?? 'Tax', d.tax!);
+    row(labels.subtotal, d.subtotal);
+    if (d.discount != null) row(d.discountLabel ?? labels.discount, d.discount!);
+    if (d.tax != null) row(d.taxLabel ?? labels.tax, d.tax!);
     blank();
-    row('TOTAL', d.total, bold: true);
+    row(labels.total, d.total, bold: true);
     blank();
     for (final p in d.payments) {
       row(p.label, p.amount);
       if (p.detail != null) out.add(RasterLine('  ${p.detail}', size: s));
     }
-    if (d.change != null) row('Change', d.change!);
+    if (d.change != null) row(labels.change, d.change!);
     for (final r in d.refunds) {
       row(r.label, r.amount);
     }
-    if (d.customer != null) row('Customer', d.customer!);
-    if (d.pointsEarned != null) row('Points earned', '${d.pointsEarned}');
-    if (d.pointsRedeemed != null) row('Points redeemed', '${d.pointsRedeemed}');
-    if (d.pointsBalance != null) row('Points balance', '${d.pointsBalance}');
+    if (d.customer != null) row(labels.customer, d.customer!);
+    if (d.pointsEarned != null) row(labels.pointsEarned, '${d.pointsEarned}');
+    if (d.pointsRedeemed != null) row(labels.pointsRedeemed, '${d.pointsRedeemed}');
+    if (d.pointsBalance != null) row(labels.pointsBalance, '${d.pointsBalance}');
     final fp = d.fiscalPrint;
     if (!fp.isEmpty) {
       rule();
@@ -94,6 +95,10 @@ class DocRaster {
       final fl = fp.logoUrl == null ? null : ReceiptLogoStore.cached(fp.logoUrl, paperMm);
       if (fl != null) out.add(RasterLine.image(fl));
       if (fp.qr != null) out.add(RasterLine.qr(fp.qr!, modulePx: qrPx));
+    }
+    if (labels.thanks.isNotEmpty) {
+      rule();
+      center(labels.thanks, bold: true);
     }
     if (d.footer != null) {
       rule();

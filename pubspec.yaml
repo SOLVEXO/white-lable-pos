@@ -17,6 +17,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   get: ^4.7.3
   intl: ^0.20.2
+  flutter_localizations:
+    sdk: flutter
   mobile_scanner: ^7.2.0
   share_plus: ^12.0.2
   url_launcher: ^6.3.1 # G5.3: WhatsApp (wa.me) receipt links — approved
@@ -122,9 +124,13 @@ flutter:
     - assets/app_fonts/manrope/OFL.txt
     - assets/app_fonts/dm_sans/OFL.txt
     - assets/app_fonts/roboto/LICENSE-Apache-2.0.txt
+    - assets/app_fonts/noto_nastaliq/OFL.txt
     - assets/sounds/
 
   fonts:
+    - family: Noto Nastaliq Urdu
+      fonts:
+        - asset: assets/app_fonts/noto_nastaliq/NotoNastaliqUrdu-Variable.ttf
     - family: Inter
       fonts:
         - asset: assets/app_fonts/inter/Inter_Regular.ttf

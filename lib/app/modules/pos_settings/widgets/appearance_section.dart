@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/services/price_freshness.dart';
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/app/data/services/theme_preference.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -101,6 +102,67 @@ class PriceFreshnessSection extends StatelessWidget {
                     ),
                     const SizedBox(height: Space.s2),
                   ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ]);
+    });
+  }
+}
+
+
+/// Settings → Language (L10): English / اردو (right-to-left) and, with Urdu, the digit style (0-9 by default, ۰-۹ optional). This device only.
+class LanguageSection extends StatelessWidget {
+  const LanguageSection({super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (!Get.isRegistered<AppLocalePreference>()) return const SizedBox.shrink();
+    final pref = Get.find<AppLocalePreference>();
+    return Obx(() {
+      final l = pref.language.value;
+      return AppSection('Language', [
+        AppListRow(
+          key: const Key('settingsLanguage'),
+          icon: Icons.translate_rounded,
+          title: 'Language',
+          subtitle: 'This device only',
+          trailing: Text(l.nativeName, style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
+          onTap: () => AppBottomSheet.show<void>(
+            context,
+            title: 'Language',
+            builder: (ctx) => Obx(
+              () => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final c in AppLanguage.values) ...[
+                    AppListRow(
+                      key: Key('language_${c.name}'),
+                      icon: Icons.language_rounded,
+                      title: c.nativeName,
+                      subtitle: c.label,
+                      tone: c == pref.language.value ? StatusTone.accent : StatusTone.neutral,
+                      chevron: false,
+                      trailing: c == pref.language.value ? Icon(Icons.check_rounded, color: ctx.palette.accentFg) : null,
+                      onTap: () async {
+                        await pref.setLanguage(c);
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                      },
+                    ),
+                    const SizedBox(height: Space.s2),
+                  ],
+                  if (pref.language.value == AppLanguage.ur)
+                    AppListRow(
+                      key: const Key('languageDigits'),
+                      icon: Icons.pin_outlined,
+                      title: 'Urdu digits (۰۱۲۳)',
+                      subtitle: 'Off = 0123 (default)',
+                      chevron: false,
+                      trailing: Icon(pref.easternDigits.value ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, color: ctx.palette.accentFg),
+                      onTap: () => pref.setEasternDigits(!pref.easternDigits.value),
+                    ),
                 ],
               ),
             ),
