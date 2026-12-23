@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'dart:typed_data';
 // L1 sync engine + reachability: batched FIFO drain, partial answers, older backend fallback, the circuit breaker, backoff, crash safety
 // (kill during sync → no loss, no duplicate), replay idempotency, and a 2000-sale drain that never blocks the event loop.
 import 'dart:async';
@@ -36,6 +38,15 @@ class _Server {
     if (seen.add(key)) created.add(key);
     return !dropResponses;
   }
+}
+
+class _FakeAdapter implements HttpClientAdapter {
+  _FakeAdapter(this.h);
+  final Future<ResponseBody> Function(RequestOptions) h;
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) => h(options);
+  @override
+  void close({bool force = false}) {}
 }
 
 void main() {
@@ -265,12 +276,15 @@ void main() {
       expect(r.isUp, isTrue);
     });
 
-    test('a SLOW server counts as down: switches to local mode without waiting for a failure', () async {
+    test('a SLOW but working server stays online (2–4 s answers are a network, not an outage)', () async {
       final r = make();
-      slow = true;
-      await r.check();
-      await r.check();
-      expect(r.link.value, ServerLink.local);
+      slow = true; // every probe answers after 3 s
+      for (var i = 0; i < 6; i++) {
+        expect(await r.check(force: true), isTrue);
+      }
+      expect(r.isUp, isTrue);
+      expect(r.isSlow, isTrue, reason: 'it is slow, and says so — without going offline');
+      expect(r.currentTimeout, greaterThan(const Duration(seconds: 4)), reason: 'the timeout adapts to the link (3 × median)');
     });
 
     test('while the circuit is open the sync engine sends nothing (and loses nothing)', () async {
@@ -290,6 +304,108 @@ void main() {
       await s.syncNow(); // the engine probes first, finds the server, drains
       expect(await store.countPending(), 0);
       s.onClose();
+    });
+  });
+
+  group('reachability: slow, flapping, 4xx, recovery', () {
+    late DateTime t;
+    late List<Object> answers; // per probe: true / false (instant failure) / 'timeout'
+    late int calls;
+    ReachabilityService make({Stream<void>? changes}) => ReachabilityService(
+          probe: (timeout) async {
+            final a = answers[calls++ % answers.length];
+            if (a == 'timeout') {
+              t = t.add(timeout);
+              return false;
+            }
+            return a as bool;
+          },
+          clock: () => t,
+          connectivityChanges: changes,
+        );
+    setUp(() {
+      t = DateTime(2026, 12, 1, 12);
+      calls = 0;
+      answers = [true];
+    });
+
+    test('timeouts: one or two do not flip the till offline, the third does', () async {
+      final r = make();
+      answers = ['timeout'];
+      await r.check(force: true);
+      await r.check(force: true);
+      expect(r.isUp, isTrue);
+      await r.check(force: true);
+      expect(r.link.value, ServerLink.local);
+    });
+
+    test('real offline (instant failures: no route / DNS / refused) is seen after two probes', () async {
+      final r = make();
+      answers = [false];
+      await r.check(force: true);
+      expect(r.isUp, isTrue);
+      await r.check(force: true);
+      expect(r.link.value, ServerLink.local);
+    });
+
+    test('flapping: a failure between answers never accumulates into offline', () async {
+      final r = make();
+      answers = ['timeout', true, 'timeout', 'timeout', true, 'timeout', true];
+      for (var i = 0; i < 7; i++) {
+        await r.check(force: true);
+        expect(r.isUp, isTrue, reason: 'probe ${i + 1}');
+      }
+    });
+
+    test('recovery: the pause is 3 s (not a minute); the first answer closes it; a connectivity change probes at once', () async {
+      final r = make();
+      answers = [false];
+      await r.check(force: true);
+      await r.check(force: true);
+      expect(r.link.value, ServerLink.local);
+      answers = [true];
+      expect(await r.check(), isFalse, reason: 'inside the pause no probe is sent');
+      t = t.add(const Duration(seconds: 4));
+      expect(await r.check(), isTrue);
+      expect(r.isUp, isTrue);
+      // and forced probes (Wi-Fi came back / app resumed) do not wait for the pause
+      answers = [false];
+      await r.check(force: true);
+      await r.check(force: true);
+      expect(r.link.value, ServerLink.local);
+      answers = [true];
+      expect(await r.check(force: true), isTrue);
+      expect(r.isUp, isTrue);
+    });
+
+    test('a connectivity change triggers a probe straight away', () async {
+      final ctl = StreamController<void>.broadcast();
+      final r = make(changes: ctl.stream);
+      answers = [false];
+      r.start();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final before = calls;
+      ctl.add(null);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(calls, greaterThan(before));
+      r.onClose();
+      await ctl.close();
+    });
+
+    test('the HTTP probe: 200 and 404 / 401 / 403 mean reachable, 500 and no answer mean down, a slow answer within the limit is up', () async {
+      Dio client(Future<ResponseBody> Function(RequestOptions) h) => Dio(BaseOptions(validateStatus: (s) => s != null && s < 500))..httpClientAdapter = _FakeAdapter(h);
+      Future<ResponseBody> status(int code, {Duration after = Duration.zero}) async {
+        await Future<void>.delayed(after);
+        return ResponseBody.fromString('', code);
+      }
+      for (final code in [200, 401, 403, 404]) {
+        expect(await ReachabilityService.httpProbe('https://x/health/live', const Duration(seconds: 2), client: client((_) => status(code))), isTrue, reason: '$code');
+      }
+      expect(await ReachabilityService.httpProbe('https://x', const Duration(seconds: 2), client: client((_) => status(500))), isFalse);
+      expect(await ReachabilityService.httpProbe('https://x', const Duration(seconds: 2), client: client((_) => status(503))), isFalse);
+      expect(await ReachabilityService.httpProbe('https://x', const Duration(seconds: 3), client: client((_) => status(200, after: const Duration(milliseconds: 600)))), isTrue, reason: 'slow but answered');
+      expect(await ReachabilityService.httpProbe('https://x', const Duration(milliseconds: 200), client: client((_) => status(200, after: const Duration(seconds: 2)))), isFalse, reason: 'cut off at the limit');
+      expect(await ReachabilityService.httpProbe('https://x', const Duration(seconds: 1), client: client((o) async => throw DioException.connectionError(requestOptions: o, reason: 'no route'))), isFalse, reason: 'nothing answers');
     });
   });
 

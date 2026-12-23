@@ -79,7 +79,13 @@ class PosOrdersView extends StatelessWidget {
                           ),
                         ),
                       )
-                    : SingleChildScrollView(
+                    : NotificationListener<ScrollNotification>(
+                        // near the bottom (any scroll, fling or drag) → the next page; the "Load more" button below is the fallback
+                        onNotification: (n) {
+                          if (n.metrics.axis == Axis.vertical && n.metrics.extentAfter < 300) controller.loadMore();
+                          return false;
+                        },
+                        child: SingleChildScrollView(
                         controller: controller.scrollController,
                         physics: const AlwaysScrollableScrollPhysics(),
                         child: Column(
@@ -113,10 +119,16 @@ class PosOrdersView extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                              )
+                            else if (controller.hasMore)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s4),
+                                child: OutlinedButton(key: const Key('loadMoreSales'), onPressed: controller.loadMore, child: const Text('Load more')),
                               ),
                           ],
                         ),
                       ),
+                    ),
               );
             }),
           ),
