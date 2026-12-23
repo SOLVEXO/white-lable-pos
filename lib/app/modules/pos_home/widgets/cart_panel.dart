@@ -9,6 +9,7 @@ import 'package:solvexo_pos/app/modules/pos_home/controllers/pos_home_controller
 import 'package:solvexo_pos/app/modules/pos_home/utils/cart_removal_undo.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/cart_lot_info.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/coupon_sheet.dart';
+import 'package:solvexo_pos/app/modules/pos_home/widgets/gift_card_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/custom_item_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/discount_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/price_book_sheet.dart';
@@ -256,6 +257,8 @@ class CartFooter extends StatelessWidget {
                 Expanded(child: _ActionChip(key: const Key('discountSheetButton'), icon: Icons.percent_rounded, label: 'Discount', onPressed: (!c.hasItems || c.isChargingOrHolding.value) ? null : () => DiscountSheet.open(c))),
               ],
             ),
+            const SizedBox(height: Space.s2),
+            _ActionChip(key: const Key('giftCardButton'), icon: Icons.card_giftcard_rounded, label: c.giftCardLines.isEmpty ? 'Gift card' : 'Gift card (${c.giftCardLines.length})', active: c.giftCardLines.isNotEmpty, onPressed: c.isChargingOrHolding.value ? null : () => GiftCardSheet.open(c)),
             // G4.5: the price book of this sale (only when the store has any)
             if (c.priceBooks.isNotEmpty || c.priceBook.value != null) ...[
               const SizedBox(height: Space.s2),
@@ -329,7 +332,10 @@ class CartFooter extends StatelessWidget {
             if (part != CartFooterPart.extras) ...[
             const ReceiptDivider(),
             ReceiptRow('Subtotal', Money.format(totals.subtotal)),
-            if (totals.discount > 0) ReceiptRow(c.appliedCoupon.value != null ? 'Coupon ${c.appliedCoupon.value!.code}' : 'Discount', '-${Money.format(totals.discount)}', valueColor: p.successFg),
+            if (c.promoLines.isNotEmpty) ...[
+              for (final l in c.promoLines) ReceiptRow('Promo: ${l.name}', '-${Money.format(Money.fromMinor(l.amountMinor))}', valueColor: p.successFg),
+              if (c.appliedCoupon.value != null && totals.discount > Money.fromMinor(c.promoLines.fold<int>(0, (n, l) => n + l.amountMinor))) ReceiptRow('Coupon ${c.appliedCoupon.value!.code}', '-${Money.format(totals.discount - Money.fromMinor(c.promoLines.fold<int>(0, (n, l) => n + l.amountMinor)))}', valueColor: p.successFg),
+            ] else if (totals.discount > 0) ReceiptRow(c.appliedCoupon.value != null ? 'Coupon ${c.appliedCoupon.value!.code}' : 'Discount', '-${Money.format(totals.discount)}', valueColor: p.successFg),
             if (totals.tax > 0) ReceiptRow('Tax (${c.taxLabel})', '+${Money.format(totals.tax)}'),
             const ReceiptDivider(padding: EdgeInsets.symmetric(vertical: Space.s2)),
             Row(

@@ -1,5 +1,6 @@
 import 'package:solvexo_pos/app/modules/pos_reports/controllers/pulse_controller.dart';
 import 'dart:async';
+import 'package:solvexo_pos/app/data/promotions/promotion_cache.dart';
 import 'package:solvexo_pos/app/data/services/fleet_service.dart';
 import 'package:solvexo_pos/config/app_version.dart';
 import 'package:flutter/foundation.dart';
@@ -153,6 +154,7 @@ Future<void> _bootstrap() async {
   CustomerSyncService.shared.start();
   // L2.3: manager-approval verifiers, offline-approval reports and "already returned" kept fresh while online.
   OfflineUpkeepService.shared.start();
+  PromotionCache.shared.start();
   // L3: the till's copy of the store's online orders (offline list, queued stage changes, the new-order badge).
   final onlineOrders = Get.put(OnlineOrderSyncService(repository: PosRepository(), store: OnlineOrderLocalStore()), permanent: true);
   onlineOrders.start();

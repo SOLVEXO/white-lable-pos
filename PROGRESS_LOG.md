@@ -118,3 +118,11 @@ Reachability: shared keep-alive probe, adaptive timeout (4–8 s), any answer = 
 ## UI wiring round — L12 fleet (23 Dec 2026)
 `package_info_plus` (^9, already in the tree via wakelock_plus; now a direct dependency) feeds `AppVersion` at boot — About, the heartbeat and What's new show the installed version. `FleetService` (started in main): heartbeat every 5 min and on reconnect (queue size, signed-in employee, OS); on `forceLogout` it syncs the queue first (20 s cap), then locks the till and ends the owner session — nothing is discarded; "What's new" bottom sheet once after an update (silent on fresh install). Tests `l12_fleet_service_test.dart` (4).
 **Still open:** location — needs a location package (not approved); the opt-in is not built.
+
+## UI wiring round — L5 promotions + gift cards (till)
+- `PromotionCache` (lib/app/data/promotions/promotion_cache.dart): delta sync of `/pos/sync/:store/promotions` (cursor, tombstones, `policy.maxDiscountPercent`), saved on the device, loaded offline, refreshed every 10 min and when the server link comes back.
+- Cart: `PosHomeController.promo` / `promoLines` apply the cached promotions with the same engine as the server (shared fixtures); a typed manual discount or loyalty points wins (promotions step aside); a coupon stacks on what is left; an exclusive promotion that wins blocks the coupon. Totals, cart rows ("Promo: name") and receipts (discount label, online + offline) show them.
+- Sale payload: `promotions` + discount = their sum (local-first AND live); live quote sends `applyPromotions` and adopts the server's list when it differs. Server re-checks (PROMOTION_NOT_VALID live; offline difference recorded + flagged).
+- Manager approval prompt when the promotion discount is above the store's max % (below-cost is checked by the server — the till has no cost data).
+- Gift cards: `GiftCardSheet` (balance / sell+activate / top up / pay), tender as a split row (`other`, masked reference `GC:••1234` on the wire), redeemed at Charge (online-only, fast-fail), given back on a definite failure or abandoned checkout, persistent reversal retry (`GiftCardReversals`), "Gift card" line on receipts.
+- Tests: `w_l5_cart_promotions_test`, `w_l5_gift_card_cart_test` (+ the existing L5 engine/tender tests).

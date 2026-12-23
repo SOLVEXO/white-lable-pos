@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solvexo_pos/app/data/promotions/promotion_engine.dart';
 
@@ -7,6 +10,7 @@ final e = PromotionEngine();
 final wed = DateTime(2026, 12, 23, 18, 30); // a Wednesday
 
 void main() {
+  fixtureTests();
   test('percentage on a category only touches that category', () {
     final r = e.apply(lines: [line('a', 1000, 2, cat: 'c1'), line('b', 500, 1, cat: 'c2')], promotions: [promo({'kind': 'percentage', 'value': 10, 'target': 'category', 'categoryIds': ['c1']})], now: wed);
     expect(r.totalMinor, 200);
@@ -91,5 +95,23 @@ void main() {
     final p = promo({'kind': 'fixed', 'baseType': 'fixed', 'value': 50});
     expect(e.apply(lines: [line('a', 3000, 1)], promotions: [p], now: wed).totalMinor, 3000);
     expect(e.apply(lines: [line('a', 10000, 1)], promotions: [p], now: wed).totalMinor, 5000);
+  });
+}
+
+// ── shared fixtures: the SAME cases are replayed against the server's TypeScript copy (solvexo-api/src/pos/pos-promotion-engine.spec.ts)
+void fixtureTests() {
+  final raw = jsonDecode(File('test/fixtures/promotions_cases.json').readAsStringSync()) as Map<String, dynamic>;
+  group('shared promotion fixtures', () {
+    for (final c in (raw['cases'] as List).cast<Map<String, dynamic>>()) {
+      test(c['name'] as String, () {
+        final lines = [for (final l in (c['lines'] as List).cast<Map<String, dynamic>>()) PromoLine(id: l['id'], productId: l['productId'], categoryId: l['categoryId'], unitMinor: l['unitMinor'], qty: l['qty'])];
+        final promos = [for (final p in (c['promotions'] as List).cast<Map<String, dynamic>>()) Promotion.fromJson(p)];
+        final r = PromotionEngine().apply(lines: lines, promotions: promos, now: DateTime.parse((c['at'] as Map)['date'] as String));
+        expect(r.totalMinor, c['expectTotal']);
+        final per = c['expectPerLine'] as Map?;
+        if (per != null) per.forEach((k, v) => expect(r.lineMinor('$k'), v, reason: 'line $k'));
+        if (c['expectBlocksCoupon'] != null) expect(r.blocksCoupon, c['expectBlocksCoupon']);
+      });
+    }
   });
 }

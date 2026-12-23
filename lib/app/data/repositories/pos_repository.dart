@@ -230,13 +230,14 @@ class PosRepository {
       _orderWrite('giftCardReverse', _gc(storeId, '/reverse'), {'saleRef': saleRef}, requestId: 'gc-reverse-$saleRef');
 
   /// Delta of the store's automatic promotions. Null = unreachable / not supported (the till then sells without promotions it does not know).
-  Future<({List<Map<String, dynamic>> items, List<String> removedIds, String? cursor})?> promotionsDelta(String storeId, {String? since}) => !ServerCapabilities.has('promotions') ? Future.value(null) : _invGet(
+  Future<({List<Map<String, dynamic>> items, List<String> removedIds, String? cursor, double? maxDiscountPercent})?> promotionsDelta(String storeId, {String? since}) => !ServerCapabilities.has('promotions') ? Future.value(null) : _invGet(
     'promotionsDelta',
     '${ApiConstants.apiPrefix}/pos/sync/$storeId/promotions',
     (d) => (
       items: [for (final e in (d['items'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
       removedIds: [for (final e in (d['removedIds'] as List? ?? const [])) '$e'],
       cursor: d['cursor']?.toString(),
+      maxDiscountPercent: ((d['policy'] as Map?)?['maxDiscountPercent'] as num?)?.toDouble(),
     ),
     query: {'updatedSince': ?since},
   );
@@ -1087,6 +1088,7 @@ class PosRepository {
     String? expiredApproverToken, // G3.2: a manager's token approving the sale of EXPIRED lot units (`items[].sellExpired`), sent as `x-pos-approver-token`
     int? redeemPoints, // G3.3: loyalty points spent on this sale (online only; the SERVER prices them)
     String? priceBookId, // G4.5: the price book picked at checkout (the server prices with it)
+    List<Map<String, dynamic>>? promotions, // L5: the automatic promotion lines (the discount sent is exactly their sum; the server re-checks them)
   }) async {
     final ledgerFor = nextSaleLedger; // taken (and cleared) at once so it can never leak into another sale
     nextSaleLedger = null;
@@ -1100,6 +1102,7 @@ class PosRepository {
       'items': items,
       if (discountType != null && (discountValue ?? 0) > 0) ...{'discountType': discountType, 'discountValue': discountValue},
       if (couponCode != null && couponCode.trim().isNotEmpty) 'couponCode': couponCode.trim(),
+      if (promotions != null && promotions.isNotEmpty) 'promotions': promotions,
       if (clientTotal != null) 'clientTotal': clientTotal,
       if (settingsVersion != null) 'settingsVersion': settingsVersion,
       // the moment the cashier rang it up (stable across retries — it is part of the queued payload)
@@ -1226,6 +1229,7 @@ class PosRepository {
     String? notes,
     String? couponCode,
     String? priceBookId,
+    List<Map<String, dynamic>>? promotions,
   }) {
     final payload = <String, dynamic>{
       'storeId': storeId,
@@ -1235,6 +1239,7 @@ class PosRepository {
       'items': [for (final i in items) {...i}..remove('sellExpired')], // an offline / local-first sale never sends sellExpired
       if (discountType != null && (discountValue ?? 0) > 0) ...{'discountType': discountType, 'discountValue': discountValue},
       if (couponCode != null && couponCode.trim().isNotEmpty) 'couponCode': couponCode.trim(),
+      if (promotions != null && promotions.isNotEmpty) 'promotions': promotions,
       'clientTotal': clientTotal,
       if (settingsVersion != null) 'settingsVersion': settingsVersion,
       'clientCreatedAt': clientCreatedAt.toUtc().toIso8601String(),
@@ -1960,11 +1965,13 @@ class PosRepository {
     String? couponCode,
     String? priceBookId, // G4.5: the book picked at checkout (PRICE_BOOK_NOT_ACTIVE when it is not in force)
     String? customerId, // G4.5: so the customer's own price book prices the quote as it will the sale
+    bool? applyPromotions, // L5: price with the store's automatic promotions (only sent when the server knows them)
   }) async {
     try {
       final res = await _client.post(
         ApiConstants.posSalesQuote,
         data: {
+          if (applyPromotions == true && ServerCapabilities.advertises('promotions')) 'applyPromotions': true,
           'storeId': storeId,
           'items': items,
           'priceBookId': ?priceBookId,
@@ -3737,6 +3744,9 @@ class PosQuote {
   /// G2.4: the coupon the server applied (code + how it discounts: 'percent' or 'amount'), null when none.
   final PosAppliedCoupon? coupon;
 
+  /// L5: the automatic promotions the server applied (minor units), null when the server did not return any (older server / none).
+  final List<({String promotionId, String name, int amountMinor})>? promotions;
+
   const PosQuote({
     required this.subtotal,
     required this.discount,
@@ -3750,6 +3760,7 @@ class PosQuote {
     this.unitPrices = const {},
     this.lines = const [],
     this.coupon,
+    this.promotions,
   });
 
   factory PosQuote.fromJson(Map<String, dynamic> j) {
@@ -3764,6 +3775,9 @@ class PosQuote {
         currencyExponent: (j['currencyExponent'] as num?)?.toInt() ?? 2,
         settingsVersion: (j['settingsVersion'] as num?)?.toInt() ?? 1,
         settingsVersionReplaced: j['settingsVersionReplaced'] as bool? ?? false,
+        promotions: j['promotions'] is List
+            ? [for (final x in j['promotions'] as List) if (x is Map) (promotionId: '${x['promotionId']}', name: '${x['name'] ?? 'Promotion'}', amountMinor: (x['amountMinor'] as num?)?.toInt() ?? 0)]
+            : null,
         unitPrices: {
           for (final l in (j['lines'] as List? ?? []))
             if ((l as Map)['variantId'] != null) l['variantId'] as String: MoneyJson.read(l, 'price', exp: exp),
