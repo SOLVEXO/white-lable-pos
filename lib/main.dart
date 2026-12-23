@@ -11,7 +11,8 @@ import 'package:solvexo_pos/app/data/services/customer_sync_service.dart';
 import 'package:solvexo_pos/app/data/services/offline_upkeep_service.dart';
 import 'package:solvexo_pos/app/data/services/online_order_sync_service.dart';
 import 'package:solvexo_pos/app/data/local/online_order_local_store.dart';
-import 'package:solvexo_pos/app/modules/pos_online_orders/views/online_orders_view.dart' show listenForArrivals;
+import 'package:solvexo_pos/app/modules/pos_online_orders/views/online_orders_view.dart' show listenForArrivals, openOrderFromPush;
+import 'package:solvexo_pos/app/data/services/push_service.dart';
 import 'package:solvexo_pos/app/data/services/theme_preference.dart';
 import 'package:solvexo_pos/app/data/services/price_freshness.dart';
 import 'package:solvexo_pos/app/data/services/idle_lock_service.dart';
@@ -149,6 +150,8 @@ Future<void> _bootstrap() async {
   final onlineOrders = Get.put(OnlineOrderSyncService(repository: PosRepository(), store: OnlineOrderLocalStore()), permanent: true);
   onlineOrders.start();
   listenForArrivals(onlineOrders);
+  // L3.2: "New online order" pushes (a registered till on a server that advertises `tillPush`); started when the shell opens.
+  Get.put(PushService(onOpenOrder: openOrderFromPush), permanent: true);
   // G3.5: the separate offline queue of cash in / out, drawer expenses and receipt photos (the sale queue above is untouched).
   await Get.put(PendingCashSyncService(hasCredentials: () => (AppPreferences.cachedToken ?? '').isNotEmpty), permanent: true).init();
   // G3.6: the offline queue of clock events and the clock controller shared by the clock screen, the Home card and the hub badge.

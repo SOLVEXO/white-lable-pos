@@ -3,6 +3,8 @@
     <!-- Network (API, Firebase) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- L3.2: "New online order" pushes (Android 13+ asks at runtime) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Barcode scanning and taking a store/verification photo -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Receipt printer over Bluetooth. Android 12+: scan/connect, and scanning is declared as never used to derive location. -->

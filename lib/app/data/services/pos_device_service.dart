@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_device_repository.dart';
 import 'package:solvexo_pos/app/data/services/offline_approval_service.dart';
 import 'package:solvexo_pos/app/data/services/owner_session.dart';
+import 'package:solvexo_pos/app/data/services/push_service.dart';
 import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 
@@ -66,6 +67,7 @@ class PosDeviceService extends GetxController {
     await AppPreferences.clearDeviceCredentials();
     unawaited(OfflineApprovalService.shared.wipe()); // L2.3: a revoked device approves nothing
     OwnerSession.end();
+    unawaited(PushService.maybe?.stop(server: false));
     revokedNotice.value = code == 'POS_DEVICE_REVOKED'
         ? 'The store owner removed this device. Sign in as the owner to set it up again — your unsynced sales are kept and will upload once it is set up for the same store.'
         : 'This device needs to be set up again. Sign in as the owner. Your unsynced sales are kept.';
@@ -76,7 +78,10 @@ class PosDeviceService extends GetxController {
   /// is the only copy of that money).
   Future<DeviceResetResult> reset() async {
     if (await _unresolved() > 0) return DeviceResetResult.blockedByUnsyncedSales;
-    if (AppPreferences.cachedDeviceMode) await _repo.signOutSelf();
+    if (AppPreferences.cachedDeviceMode) {
+      await PushService.maybe?.stop(); // L3.2: leave the push list while the token still works
+      await _repo.signOutSelf();
+    }
     OwnerSession.end();
     await OfflineApprovalService.shared.wipe();
     await AppPreferences.clearPreference(wipeQueueKey: true);

@@ -7,6 +7,9 @@ import 'package:solvexo_pos/app/data/services/online_order_sync_service.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/pos_scan_camera_view.dart';
 import 'package:solvexo_pos/app/modules/pos_online_orders/controllers/online_orders_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_online_orders/views/online_order_detail_view.dart';
+import 'package:solvexo_pos/app/data/services/push_service.dart';
+import 'package:solvexo_pos/app/modules/pos/controllers/pos_bottom_nav_controller.dart';
+import 'package:solvexo_pos/app/modules/pos_online_orders/views/orders_host.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
 /// L3 — the Online orders list (a segment of the Orders tab): filter chips by stage, search by number / name / phone, scan the order QR, and the
@@ -187,4 +190,23 @@ void listenForArrivals(OnlineOrderSyncService s) {
     final n = s.lastArrivalCount.value;
     CustomAppSnackbar.success(n == 1 ? 'New online order' : '$n new online orders');
   });
+}
+
+/// A tapped "New online order #1234" push: Orders tab → Online orders → that order. Never throws; if the till is not on the shell yet it does
+/// nothing (the badge and the list show the order anyway).
+Future<void> openOrderFromPush(TillPush push) async {
+  try {
+    if (!Get.isRegistered<PosBottomNavController>()) return;
+    Get.find<PosBottomNavController>().selectedIndex.value = PosBottomNavController.ordersTab;
+    PosOrdersHost.segment.value = 1;
+    final c = Get.isRegistered<OnlineOrdersController>() ? Get.find<OnlineOrdersController>() : Get.put(OnlineOrdersController());
+    final ref = (push.orderNumber ?? '').isNotEmpty ? push.orderNumber! : (push.orderId ?? '');
+    if (ref.isEmpty) return;
+    final o = await c.find(ref);
+    if (o == null) return;
+    await Get.to(() => OnlineOrderDetailView(orderId: o.id, controller: c));
+    await c.load();
+  } catch (e) {
+    debugPrint('open order from push: $e');
+  }
 }
