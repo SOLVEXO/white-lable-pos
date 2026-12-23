@@ -93,7 +93,7 @@ class _PosModifierSheetState extends State<PosModifierSheet> {
           const SizedBox(height: Space.s2),
           AppButton(
             key: const Key('modifierAdd'),
-            label: 'Add · ${Money.format(unit)}',
+            label: 'Add · @a0'.trParams({'a0': Money.format(unit)}),
             onPressed: _valid
                 ? () {
                     Get.back();

@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -45,7 +46,7 @@ class SaleCatalog extends StatelessWidget {
                     onSelected: (i) => c.selectCategory(cats[i]),
                   ),
                 ),
-                IconButton(key: const Key('allCategoriesButton'), tooltip: 'All categories', constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch), icon: const Icon(Icons.grid_view_rounded), onPressed: () => CategorySheet.open(c)),
+                IconButton(key: const Key('allCategoriesButton'), tooltip: 'All categories'.tr, constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch), icon: const Icon(Icons.grid_view_rounded), onPressed: () => CategorySheet.open(c)),
               ],
             ),
           );
@@ -73,7 +74,7 @@ class _Header extends StatelessWidget {
               children: [
                 Semantics(
                   header: true,
-                  child: Text('Quick Sale', style: context.type.headline.copyWith(color: p.textPrimary)),
+                  child: Text('Quick Sale'.tr, style: context.type.headline.copyWith(color: p.textPrimary)),
                 ),
                 PriceAgeLabel(c: c),
               ],
@@ -81,7 +82,7 @@ class _Header extends StatelessWidget {
           ),
           IconButton(
             key: const Key('heldSalesButton'),
-            tooltip: 'Held sales',
+            tooltip: 'Held sales'.tr,
             constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
             icon: Icon(Icons.pause_circle_outline_rounded, color: p.textSecondary),
             onPressed: () {
@@ -108,7 +109,7 @@ class _StaleDataBar extends StatelessWidget {
     return Obx(() {
       if (!c.isDataStale) return const SizedBox.shrink();
       final at = c.catalogFromCache.value ? c.catalogUpdatedAt.value : c.settingsUpdatedAt.value;
-      final when = at == null ? 'earlier' : DateFormat('d MMM, HH:mm').format(at.toLocal());
+      final when = at == null ? 'earlier' : localDigits(DateFormat('d MMM, HH:mm').format(at.toLocal()));
       return Container(
         key: const Key('staleDataBar'),
         width: double.infinity,
@@ -121,14 +122,14 @@ class _StaleDataBar extends StatelessWidget {
             const SizedBox(width: Space.s2),
             Expanded(
               child: Text(
-                'Offline — prices and tax from $when. They may be out of date; sales are checked against the server when they sync.',
+                'Offline — prices and tax from @a0. They may be out of date; sales are checked against the server when they sync.'.trParams({'a0': when}),
                 style: context.type.caption.copyWith(color: p.warningFg),
               ),
             ),
             TextButton(
               onPressed: c.refreshCatalogAndSettings,
               style: TextButton.styleFrom(minimumSize: const Size(Space.minTouch, Space.minTouch), foregroundColor: p.warningFg),
-              child: Text('Refresh', style: context.type.label.copyWith(color: p.warningFg)),
+              child: Text('Refresh'.tr, style: context.type.label.copyWith(color: p.warningFg)),
             ),
           ],
         ),
@@ -171,7 +172,7 @@ class _SearchAreaState extends State<_SearchArea> {
         AppSearchBar(
           controller: c.searchController,
           focusNode: _focus,
-          hint: 'Search products or SKU',
+          hint: 'Search products or SKU'.tr,
           onChanged: c.onSearchChanged,
           onSubmitted: c.rememberSearch,
           onScan: () => Get.bottomSheet(PosBarcodeSheet(c: c), isScrollControlled: true, backgroundColor: Colors.transparent),
@@ -196,7 +197,7 @@ class _SearchAreaState extends State<_SearchArea> {
                     label: Text(term),
                     onPressed: () => c.useRecentSearch(term),
                   ),
-                TextButton(key: const Key('clearRecent'), onPressed: c.clearRecentSearches, child: const Text('Clear')),
+                TextButton(key: const Key('clearRecent'), onPressed: c.clearRecentSearches, child: Text('Clear'.tr)),
               ],
             ),
           );

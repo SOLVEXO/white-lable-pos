@@ -55,7 +55,7 @@ class _PersonCard extends StatelessWidget {
             ),
             const SizedBox(height: Space.s2),
             Text(
-              'Rostered ${formatHm(p.rosteredMinutes)} · worked ${formatHm(p.workedMinutes)}',
+              'Rostered @a0 · worked @a1'.trParams({'a0': formatHm(p.rosteredMinutes), 'a1': formatHm(p.workedMinutes)}),
               key: Key('repRostered_${p.employeeId}'),
               style: t.caption.copyWith(color: pal.textMuted),
             ),
@@ -83,7 +83,7 @@ class TeamReportView extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Attendance report',
+      title: 'Attendance report'.tr,
       maxWidth: 760,
       actions: [
         Obx(
@@ -91,11 +91,11 @@ class TeamReportView extends StatelessWidget {
               ? const SizedBox.shrink()
               : PopupMenuButton<String?>(
                   key: const Key('repPerson'),
-                  tooltip: 'Person',
+                  tooltip: 'Person'.tr,
                   icon: Icon(c.personId.value == null ? Icons.groups_2_outlined : Icons.person_rounded),
                   onSelected: c.setPerson,
                   itemBuilder: (_) => [
-                    const PopupMenuItem<String?>(value: null, child: Text('Everyone')),
+                    PopupMenuItem<String?>(value: null, child: Text('Everyone'.tr)),
                     for (final e in c.people) PopupMenuItem<String?>(key: Key('repPerson_${e.id}'), value: e.id, child: Text(e.name)),
                   ],
                 ),
@@ -142,7 +142,7 @@ class TeamReportView extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Total hours worked', style: t.caption.copyWith(color: p.textSecondary)),
+                          Text('Total hours worked'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                           Text(
                             formatHm(r.totalWorkedMinutes),
                             key: const Key('reportTotalHours'),
@@ -158,12 +158,12 @@ class TeamReportView extends StatelessWidget {
                     ),
                     const SizedBox(height: Space.s3),
                     if (r.people.isEmpty)
-                      const EmptyState(icon: Icons.insights_outlined, title: 'No attendance', message: 'Nobody clocked in during this period.')
+                      EmptyState(icon: Icons.insights_outlined, title: 'No attendance'.tr, message: 'Nobody clocked in during this period.'.tr)
                     else
                       for (final person in r.people) _PersonCard(p: person, grace: r.lateGraceMinutes),
                     if (r.people.isNotEmpty) ...[
                       const SizedBox(height: Space.s3),
-                      AppButton(key: const Key('reportShare'), label: 'Share PDF', icon: Icons.ios_share_rounded, loading: c.busy.value, onPressed: c.sharePdf),
+                      AppButton(key: const Key('reportShare'), label: 'Share PDF'.tr, icon: Icons.ios_share_rounded, loading: c.busy.value, onPressed: c.sharePdf),
                     ],
                   ],
                 ),

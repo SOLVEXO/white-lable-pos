@@ -29,8 +29,8 @@ class ExpenseListView extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Expenses',
-      actions: [IconButton(key: const Key('expenseAdd'), tooltip: 'Add expense', icon: const Icon(Icons.add_rounded), onPressed: _add)],
+      title: 'Expenses'.tr,
+      actions: [IconButton(key: const Key('expenseAdd'), tooltip: 'Add expense'.tr, icon: const Icon(Icons.add_rounded), onPressed: _add)],
       body: Obx(() {
         if (!cashOnlineRx().value) return const CashNeedsInternet(subject: 'The expense list');
         if (c.loading.value && c.items.isEmpty) return const Center(child: CircularProgressIndicator(key: Key('cashLoading')));
@@ -82,7 +82,7 @@ class ExpenseListView extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Total (not counting rejected)', style: t.caption.copyWith(color: p.textSecondary)),
+                            Text('Total (not counting rejected)'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                             AmountText(total, key: const Key('expenseTotal'), style: t.amountLg, animate: false),
                             const SizedBox(height: Space.s2),
                             for (final e in (c.totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value))))
@@ -104,7 +104,7 @@ class ExpenseListView extends StatelessWidget {
                       ),
                     const SizedBox(height: Space.s3),
                     if (c.items.isEmpty)
-                      const EmptyState(icon: Icons.receipt_long_outlined, title: 'No expenses', message: 'Expenses in this period and status will show here.')
+                      EmptyState(icon: Icons.receipt_long_outlined, title: 'No expenses'.tr, message: 'Expenses in this period and status will show here.'.tr)
                     else
                       for (final e in c.items)
                         ExpenseTile(

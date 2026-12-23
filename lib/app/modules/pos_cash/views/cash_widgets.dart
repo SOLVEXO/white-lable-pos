@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_cash_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
@@ -16,8 +17,8 @@ class CashNeedsInternet extends StatelessWidget {
   Widget build(BuildContext context) => EmptyState(
     key: const Key('cashNeedsInternet'),
     icon: Icons.wifi_off_rounded,
-    title: 'Needs internet',
-    message: '$subject needs an internet connection. Connect the till and it will load by itself.',
+    title: 'Needs internet'.tr,
+    message: '@a0 needs an internet connection. Connect the till and it will load by itself.'.trParams({'a0': subject}),
     tone: context.palette.warningFg,
   );
 }

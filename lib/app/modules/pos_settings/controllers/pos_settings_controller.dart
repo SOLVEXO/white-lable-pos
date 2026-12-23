@@ -120,7 +120,7 @@ class PosSettingsController extends GetxController {
   final RxList<Denomination> closingDenominations = <Denomination>[].obs;
 
   Future<void> countClosingCash() async {
-    final rows = await DenominationSheet.open(initial: closingDenominations, title: 'Count the drawer');
+    final rows = await DenominationSheet.open(initial: closingDenominations, title: 'Count the drawer'.tr);
     if (rows == null) return;
     closingDenominations.assignAll(rows);
     closingCashController.text = Money.plain(Money.fromMinor(denominationTotal(rows)));
@@ -151,12 +151,12 @@ class PosSettingsController extends GetxController {
       tiles: [
         PosSettingsTile(
           emoji: AppIcons.profileIcon,
-          title: 'Register Name',
+          title: 'Register Name'.tr,
           trailing: registerName.value,
         ),
         PosSettingsTile(
           emoji: AppIcons.taxesIcon,
-          title: 'Tax Rate',
+          title: 'Tax Rate'.tr,
           trailing: settings.value?.taxRatePercentLabel ?? '0%',
           onTap: _editTaxRate,
         ),
@@ -167,26 +167,26 @@ class PosSettingsController extends GetxController {
       tiles: [
         PosSettingsTile(
           emoji: AppIcons.profileIcon,
-          title: 'Business Name',
+          title: 'Business Name'.tr,
           trailing: settings.value?.businessName?.isNotEmpty == true ? settings.value!.businessName : 'Not set',
           onTap: () => _editTextSetting(
-            title: 'Business Name',
+            title: 'Business Name'.tr,
             initial: settings.value?.businessName ?? '',
             onSave: (v) => _posRepo.updatePosSettings(_storeId, {'businessName': v}),
           ),
         ),
         PosSettingsTile(
           emoji: AppIcons.profileIcon,
-          title: 'Business Tax ID',
+          title: 'Business Tax ID'.tr,
           trailing: settings.value?.businessTaxId?.isNotEmpty == true ? settings.value!.businessTaxId : (isManager ? 'Not set' : 'Managers only'),
           onTap: () {
             // Printed on every receipt, so owner/manager only (the backend stores it with the other POS settings).
             if (!isManager) {
-              CustomAppSnackbar.warning('Only a manager can change the business tax ID.');
+              CustomAppSnackbar.warning('Only a manager can change the business tax ID.'.tr);
               return;
             }
             _editTextSetting(
-              title: 'Business Tax ID',
+              title: 'Business Tax ID'.tr,
               initial: settings.value?.businessTaxId ?? '',
               onSave: (v) => _posRepo.updatePosSettings(_storeId, {'businessTaxId': v}),
             );
@@ -194,27 +194,27 @@ class PosSettingsController extends GetxController {
         ),
         PosSettingsTile(
           emoji: AppIcons.profileIcon,
-          title: 'Receipt Header',
+          title: 'Receipt Header'.tr,
           trailing: settings.value?.receiptHeader?.isNotEmpty == true ? 'Set' : 'Not set',
           onTap: () => _editTextSetting(
-            title: 'Receipt Header',
+            title: 'Receipt Header'.tr,
             initial: settings.value?.receiptHeader ?? '',
             onSave: (v) => _posRepo.updatePosSettings(_storeId, {'receiptHeader': v}),
           ),
         ),
         PosSettingsTile(
           emoji: AppIcons.profileIcon,
-          title: 'Receipt Footer',
+          title: 'Receipt Footer'.tr,
           trailing: settings.value?.receiptFooter?.isNotEmpty == true ? 'Set' : 'Not set',
           onTap: () => _editTextSetting(
-            title: 'Receipt Footer',
+            title: 'Receipt Footer'.tr,
             initial: settings.value?.receiptFooter ?? '',
             onSave: (v) => _posRepo.updatePosSettings(_storeId, {'receiptFooter': v}),
           ),
         ),
         PosSettingsTile(
           emoji: AppIcons.profileIcon,
-          title: 'Receipt Printer',
+          title: 'Receipt Printer'.tr,
           trailing: _printerService.hasSavedPrinter
               ? _printerService.savedPrinterName.value
               : 'Not connected',
@@ -222,13 +222,13 @@ class PosSettingsController extends GetxController {
         ),
         PosSettingsTile(
           emoji: AppIcons.settingIcon,
-          title: 'Printers',
+          title: 'Printers'.tr,
           trailing: _printerService.profiles.isEmpty ? 'None set up' : '${_printerService.profiles.length} set up',
           onTap: showPrinters,
         ),
         PosSettingsTile(
           emoji: AppIcons.settingIcon,
-          title: 'Printer settings',
+          title: 'Printer settings'.tr,
           trailing: '${_printerService.paperMm.value} mm · ${_printerService.autoPrint.value ? 'auto-print' : 'manual'}',
           onTap: showPrinterSettings,
         ),
@@ -239,18 +239,18 @@ class PosSettingsController extends GetxController {
       tiles: [
         PosSettingsTile(
           emoji: AppIcons.barcodeIcon,
-          title: 'Inventory',
+          title: 'Inventory'.tr,
           trailing: 'Stock levels & adjustments',
           onTap: () => Get.toNamed(Routes.posInventory),
         ),
         PosSettingsTile(
           emoji: AppIcons.anylaticsIcon,
-          title: 'Stock Activity',
+          title: 'Stock Activity'.tr,
           onTap: () => Get.toNamed(Routes.posStockActivity),
         ),
         PosSettingsTile(
           emoji: AppIcons.profileIcon,
-          title: 'Customers',
+          title: 'Customers'.tr,
           onTap: () => Get.toNamed(Routes.posCustomers),
         ),
       ],
@@ -266,23 +266,23 @@ class PosSettingsController extends GetxController {
         ),
         PosSettingsTile(
           emoji: AppIcons.cashIcon,
-          title: 'Opening Float',
+          title: 'Opening Float'.tr,
           trailing: Money.format(openingFloat.value),
         ),
         PosSettingsTile(
           emoji: AppIcons.anylaticsIcon,
-          title: 'Shift History',
+          title: 'Shift History'.tr,
           onTap: () => Get.toNamed(Routes.posSessionHistory),
         ),
         PosSettingsTile(
           emoji: AppIcons.cashIcon,
-          title: 'Cash Management',
+          title: 'Cash Management'.tr,
           trailing: 'Cash in / out, expenses',
           onTap: showCashAdjustmentDialog,
         ),
         PosSettingsTile(
           emoji: AppIcons.anylaticsIcon,
-          title: 'Sync & needs attention',
+          title: 'Sync & needs attention'.tr,
           trailing: Get.isRegistered<PendingSaleSyncService>() && Get.find<PendingSaleSyncService>().unresolvedCount.value > 0
               ? '${Get.find<PendingSaleSyncService>().unresolvedCount.value} unsynced'
               : 'All synced',
@@ -290,7 +290,7 @@ class PosSettingsController extends GetxController {
         ),
         PosSettingsTile(
           emoji: AppIcons.logoutIcon,
-          title: 'Close Shift',
+          title: 'Close Shift'.tr,
           onTap: showCloseShiftDialog,
         ),
       ],
@@ -300,7 +300,7 @@ class PosSettingsController extends GetxController {
       tiles: [
         PosSettingsTile(
           emoji: AppIcons.cardIcon,
-          title: 'Plan status',
+          title: 'Plan status'.tr,
           trailing: _currentPlanLabel, // read-only; the details screen is owner-only
           onTap: () => Get.toNamed(Routes.posPlanStatus),
         ),
@@ -311,19 +311,19 @@ class PosSettingsController extends GetxController {
       tiles: [
         PosSettingsTile(
           emoji: AppIcons.settingIcon,
-          title: 'Store time zone',
+          title: 'Store time zone'.tr,
           trailing: StoreDay.cached?.timeZone,
           onTap: () => Get.toNamed(Routes.posStoreTimeZone),
         ),
         PosSettingsTile(
           emoji: AppIcons.notificationIcon,
-          title: 'Sound Effects',
+          title: 'Sound Effects'.tr,
           trailing: soundEffects.value ? 'On' : 'Off',
           onTap: _toggleSoundEffects,
         ),
         PosSettingsTile(
           emoji: AppIcons.settingIcon,
-          title: 'Auto-Lock',
+          title: 'Auto-Lock'.tr,
           trailing: '${autoLockMinutes.value} min',
           onTap: _cycleAutoLock,
         ),
@@ -334,19 +334,19 @@ class PosSettingsController extends GetxController {
       tiles: [
         PosSettingsTile(
           emoji: AppIcons.settingIcon,
-          title: 'Devices',
+          title: 'Devices'.tr,
           trailing: 'Owner only',
           onTap: () => Get.toNamed(Routes.posDevices),
         ),
         PosSettingsTile(
           emoji: AppIcons.logoutIcon,
-          title: 'Delete account',
+          title: 'Delete account'.tr,
           trailing: 'Owner only',
           onTap: () => Get.toNamed(Routes.posDeleteAccount),
         ),
         PosSettingsTile(
           emoji: AppIcons.logoutIcon,
-          title: 'Sign out this device',
+          title: 'Sign out this device'.tr,
           trailing: isManager ? null : 'Managers only',
           onTap: signOutDevice,
         ),
@@ -437,10 +437,10 @@ class PosSettingsController extends GetxController {
     if (ctx == null) return;
     CustomConfirmDialog.show(
       ctx,
-      title: 'Tax Rate',
+      title: 'Tax Rate'.tr,
       confirmLabel: 'Save',
       contentBuilder: (c) => AppTextField(
-        label: 'Tax rate',
+        label: 'Tax rate'.tr,
         controller: ctrl,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         mono: true,
@@ -452,7 +452,7 @@ class PosSettingsController extends GetxController {
       onConfirm: () async {
         final pct = double.tryParse(ctrl.text.trim());
         if (pct == null || pct < 0 || pct > 100) {
-          CustomAppSnackbar.warning('Enter a tax rate between 0 and 100.');
+          CustomAppSnackbar.warning('Enter a tax rate between 0 and 100.'.tr);
           return;
         }
         isSavingSettings.value = true;
@@ -460,7 +460,7 @@ class PosSettingsController extends GetxController {
         isSavingSettings.value = false;
         if (updated != null) {
           settings.value = updated;
-          CustomAppSnackbar.success('Tax rate updated.');
+          CustomAppSnackbar.success('Tax rate updated.'.tr);
         }
       },
     );
@@ -523,7 +523,7 @@ class PosSettingsController extends GetxController {
         isSavingSettings.value = false;
         if (updated != null) {
           settings.value = updated;
-          CustomAppSnackbar.success('$title updated.');
+          CustomAppSnackbar.success('@a0 updated.'.trParams({'a0': title}));
         }
       },
     );
@@ -559,7 +559,7 @@ class PosSettingsController extends GetxController {
   /// Full sign-out / reset of this terminal. Managers/owner only, and never while sales are still unsynced.
   Future<void> signOutDevice() async {
     if (!isManager) {
-      CustomAppSnackbar.warning('Only a manager can sign this device out.');
+      CustomAppSnackbar.warning('Only a manager can sign this device out.'.tr);
       return;
     }
     final ctx = Get.context;
@@ -567,15 +567,15 @@ class PosSettingsController extends GetxController {
     if (await UnsyncedGuard.blockIfUnsynced(action: 'sign this device out') || !ctx.mounted) return;
     CustomConfirmDialog.show(
       ctx,
-      title: 'Sign out this device?',
-      message: 'This removes the device from the store and clears everything stored on it. Someone will need the owner password to set it up again.',
+      title: 'Sign out this device?'.tr,
+      message: 'This removes the device from the store and clears everything stored on it. Someone will need the owner password to set it up again.'.tr,
       confirmLabel: 'Sign out',
       destructive: true,
       onConfirm: () async {
         unawaited(_posRepo.pinLogout(_storeId));
         final r = await Get.find<PosDeviceService>().reset();
         if (r == DeviceResetResult.blockedByUnsyncedSales) {
-          CustomAppSnackbar.error('Some sales have not synced yet — they are still on this device.');
+          CustomAppSnackbar.error('Some sales have not synced yet — they are still on this device.'.tr);
           return;
         }
         Get.offAllNamed(Routes.posLogin);
@@ -592,7 +592,7 @@ class PosSettingsController extends GetxController {
   /// to only surface after closing, via a separate screen.
   Future<void> showCloseShiftDialog() async {
     if (_sessionId.isEmpty) {
-      CustomAppSnackbar.error('No active session found.');
+      CustomAppSnackbar.error('No active session found.'.tr);
       return;
     }
     // The queue is the only copy of any sale not yet on the server: the shift can't close over it. (A manager
@@ -612,7 +612,7 @@ class PosSettingsController extends GetxController {
       barrierDismissible: false,
       builder: (_) => _ShiftDialogFrame(
         child: AppDialogCard(
-          title: 'Close Shift',
+          title: 'Close Shift'.tr,
           content: Builder(
             builder: (dctx) {
               final p = dctx.palette;
@@ -622,12 +622,12 @@ class PosSettingsController extends GetxController {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (report != null) ...[
-                    _CashFlowRow(label: 'Opening Cash', amount: report.cashFlow.openingCash),
-                    _CashFlowRow(label: 'Cash Sales', amount: report.cashFlow.cashSales),
-                    _CashFlowRow(label: 'Cash In', amount: report.cashFlow.cashIn),
-                    _CashFlowRow(label: 'Cash Out', amount: -report.cashFlow.cashOut),
+                    _CashFlowRow(label: 'Opening Cash'.tr, amount: report.cashFlow.openingCash),
+                    _CashFlowRow(label: 'Cash Sales'.tr, amount: report.cashFlow.cashSales),
+                    _CashFlowRow(label: 'Cash In'.tr, amount: report.cashFlow.cashIn),
+                    _CashFlowRow(label: 'Cash Out'.tr, amount: -report.cashFlow.cashOut),
                     Padding(padding: const EdgeInsets.symmetric(vertical: Space.s2), child: Divider(height: 1, color: p.border)),
-                    _CashFlowRow(label: 'Expected Cash', amount: report.cashFlow.expectedCash, bold: true),
+                    _CashFlowRow(label: 'Expected Cash'.tr, amount: report.cashFlow.expectedCash, bold: true),
                     const SizedBox(height: Space.s4),
                   ] else
                     Padding(
@@ -637,10 +637,10 @@ class PosSettingsController extends GetxController {
                         style: t.bodySmall.copyWith(color: p.warningFg),
                       ),
                     ),
-                  Text('Count the drawer and enter the actual cash amount.', style: t.bodySmall.copyWith(color: p.textSecondary)),
+                  Text('Count the drawer and enter the actual cash amount.'.tr, style: t.bodySmall.copyWith(color: p.textSecondary)),
                   const SizedBox(height: Space.s3),
                   AppTextField(
-                    label: 'Counted cash',
+                    label: 'Counted cash'.tr,
                     prefixText: '${Money.symbol()} ',
                     controller: closingCashController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -666,15 +666,15 @@ class PosSettingsController extends GetxController {
                       ),
                     ),
                   const SizedBox(height: Space.s4),
-                  Text('Card total from the terminal slip (optional).', style: t.bodySmall.copyWith(color: p.textSecondary)),
+                  Text('Card total from the terminal slip (optional).'.tr, style: t.bodySmall.copyWith(color: p.textSecondary)),
                   const SizedBox(height: Space.s3),
                   AppTextField(
                     key: const Key('cardSlipField'),
-                    label: 'Card total',
+                    label: 'Card total'.tr,
                     prefixText: '${Money.symbol()} ',
                     controller: cardSlipController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    hint: 'Leave empty to skip',
+                    hint: 'Leave empty to skip'.tr,
                     mono: true,
                   ),
                   if (report != null)
@@ -716,12 +716,12 @@ class PosSettingsController extends GetxController {
           ),
           actions: [
             AppButton(
-              label: 'Cancel',
+              label: 'Cancel'.tr,
               variant: AppButtonVariant.secondary,
               onPressed: () => Navigator.pop(ctx),
             ),
             Obx(() => AppButton(
-              label: 'Close Shift',
+              label: 'Close Shift'.tr,
               variant: AppButtonVariant.danger,
               loading: isClosing.value,
               onPressed: () {
@@ -737,18 +737,18 @@ class PosSettingsController extends GetxController {
 
   Future<void> _closeShift() async {
     if (_sessionId.isEmpty) {
-      CustomAppSnackbar.error('No active session found.');
+      CustomAppSnackbar.error('No active session found.'.tr);
       return;
     }
     final closingCash = double.tryParse(closingCashController.text.trim());
     if (closingCash == null || closingCash < 0) {
-      CustomAppSnackbar.warning('Enter a valid closing cash amount.');
+      CustomAppSnackbar.warning('Enter a valid closing cash amount.'.tr);
       return;
     }
     final slipText = cardSlipController.text.trim();
     final slip = slipText.isEmpty ? null : double.tryParse(slipText);
     if (slipText.isNotEmpty && (slip == null || slip < 0)) {
-      CustomAppSnackbar.warning('Enter a valid card total from the slip, or leave it empty.');
+      CustomAppSnackbar.warning('Enter a valid card total from the slip, or leave it empty.'.tr);
       return;
     }
     if (isClosing.value) return; // double-submit protection
@@ -768,7 +768,7 @@ class PosSettingsController extends GetxController {
       if (!result.success || session == null) {
         if (_posRepo.lastErrorCode == 'DENOMINATION_MISMATCH' || _posRepo.lastErrorCode == 'DENOMINATION_TWICE') {
           closingDenominations.clear();
-          CustomAppSnackbar.error('The notes and coins counted do not add up to the closing cash. Count again, or enter the amount only.');
+          CustomAppSnackbar.error('The notes and coins counted do not add up to the closing cash. Count again, or enter the amount only.'.tr);
           return;
         }
         CustomAppSnackbar.error(_friendlyError(result.message ?? ''));
@@ -797,7 +797,7 @@ class PosSettingsController extends GetxController {
       barrierDismissible: false,
       builder: (_) => _ShiftDialogFrame(
         child: AppDialogCard(
-          title: 'Shift Closed',
+          title: 'Shift Closed'.tr,
           content: Builder(
             builder: (dctx) {
               final p = dctx.palette;
@@ -806,8 +806,8 @@ class PosSettingsController extends GetxController {
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _CashFlowRow(label: 'Expected Cash', amount: expected),
-                  _CashFlowRow(label: 'Counted Cash', amount: counted),
+                  _CashFlowRow(label: 'Expected Cash'.tr, amount: expected),
+                  _CashFlowRow(label: 'Counted Cash'.tr, amount: counted),
                   Padding(padding: const EdgeInsets.symmetric(vertical: Space.s2), child: Divider(height: 1, color: p.border)),
                   Row(
                     children: [
@@ -829,7 +829,7 @@ class PosSettingsController extends GetxController {
           ),
           actions: [
             AppButton(
-              label: 'Done',
+              label: 'Done'.tr,
               onPressed: () {
                 Navigator.pop(ctx);
                 Get.offAllNamed(Routes.posPinLogin);

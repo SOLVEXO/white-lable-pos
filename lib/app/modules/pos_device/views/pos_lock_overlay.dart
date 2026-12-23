@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -117,7 +118,7 @@ class _PosLockScreenState extends State<PosLockScreen> {
           final p = context.palette;
           final header = GateHeader(
             icon: Icons.lock_outline_rounded,
-            title: 'Locked',
+            title: 'Locked'.tr,
             subtitle: name == null || name.isEmpty
                 ? 'Enter your PIN to continue'
                 : '$name — enter your PIN to continue',
@@ -196,7 +197,7 @@ class _PosLockScreenState extends State<PosLockScreen> {
               const SizedBox(height: Space.s2),
               AppButton(
                 key: const Key('lockSwitchUser'),
-                label: 'Switch user',
+                label: 'Switch user'.tr,
                 variant: AppButtonVariant.ghost,
                 expand: false,
                 icon: Icons.swap_horiz_rounded,
@@ -302,9 +303,9 @@ class _LockClockState extends State<_LockClock> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = context.type;
-    final time = DateFormat(
+    final time = localDigits(DateFormat(
       MediaQuery.alwaysUse24HourFormatOf(context) ? 'HH:mm' : 'h:mm a',
-    ).format(_now);
+    ).format(_now));
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -325,7 +326,7 @@ class _LockClockState extends State<_LockClock> {
           ),
         ),
         Text(
-          DateFormat.MMMMEEEEd().format(_now),
+          localDigits(DateFormat.MMMMEEEEd().format(_now)),
           style: t.body.copyWith(color: p.textSecondary),
         ),
       ],

@@ -13,26 +13,26 @@ class SupplyHomeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Suppliers & orders',
+      title: 'Suppliers & orders'.tr,
       body: ListView(
         key: const Key('supplyHome'),
         padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s2),
-            child: HubRow(icon: Icons.local_shipping_outlined, title: 'Purchase orders', subtitle: 'Create, approve, send and receive orders', onTap: () => Get.toNamed(Routes.posSupplyOrders)),
+            child: HubRow(icon: Icons.local_shipping_outlined, title: 'Purchase orders'.tr, subtitle: 'Create, approve, send and receive orders'.tr, onTap: () => Get.toNamed(Routes.posSupplyOrders)),
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s2),
-            child: HubRow(icon: Icons.move_to_inbox_outlined, title: 'Receive stock', subtitle: 'Receive goods without a purchase order', onTap: () => Get.toNamed(Routes.posSupplyReceive)),
+            child: HubRow(icon: Icons.move_to_inbox_outlined, title: 'Receive stock'.tr, subtitle: 'Receive goods without a purchase order'.tr, onTap: () => Get.toNamed(Routes.posSupplyReceive)),
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s2),
-            child: HubRow(icon: Icons.storefront_outlined, title: 'Suppliers', subtitle: 'Contacts, tax details and balances', onTap: () => Get.toNamed(Routes.posSupplySuppliers)),
+            child: HubRow(icon: Icons.storefront_outlined, title: 'Suppliers'.tr, subtitle: 'Contacts, tax details and balances'.tr, onTap: () => Get.toNamed(Routes.posSupplySuppliers)),
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: Space.s2),
-            child: HubRow(icon: Icons.payments_outlined, title: 'Payables', subtitle: 'What you owe, by supplier and age', onTap: () => Get.toNamed(Routes.posSupplyPayables)),
+            child: HubRow(icon: Icons.payments_outlined, title: 'Payables'.tr, subtitle: 'What you owe, by supplier and age'.tr, onTap: () => Get.toNamed(Routes.posSupplyPayables)),
           ),
         ],
       ),

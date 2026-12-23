@@ -37,7 +37,7 @@ class PosOrdersHost extends StatelessWidget {
                 key: const Key('ordersSegment'),
                 showSelectedIcon: false,
                 segments: [
-                  const ButtonSegment(value: 0, label: Text('Sales'), icon: Icon(Icons.receipt_long_outlined)),
+                  ButtonSegment(value: 0, label: Text('Sales'.tr), icon: Icon(Icons.receipt_long_outlined)),
                   ButtonSegment(value: 1, label: Text(s.newCount.value > 0 ? 'Online orders (${s.newCount.value})' : 'Online orders'), icon: const Icon(Icons.storefront_outlined)),
                 ],
                 selected: {segment.value},

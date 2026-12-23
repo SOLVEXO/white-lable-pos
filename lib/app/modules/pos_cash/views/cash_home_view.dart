@@ -30,7 +30,7 @@ class CashHomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final queue = cashQueue();
     return InvScaffold(
-      title: 'Cash & expenses',
+      title: 'Cash & expenses'.tr,
       body: ListView(
         key: const Key('cashHome'),
         padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),
@@ -48,19 +48,19 @@ class CashHomeView extends StatelessWidget {
                         children: [
                           WaitingToSyncBadge(count: queue.pendingCount.value),
                           if (queue.failedCount.value > 0)
-                            TextButton(key: const Key('cashNeedsAttention'), onPressed: () => Get.toNamed(Routes.posNeedsAttention), child: Text('${queue.failedCount.value} need attention')),
+                            TextButton(key: const Key('cashNeedsAttention'), onPressed: () => Get.toNamed(Routes.posNeedsAttention), child: Text('@a0 need attention'.trParams({'a0': '${queue.failedCount.value}'}))),
                         ],
                       ),
                     ),
             ),
-          _gap(HubRow(key: const Key('cashIn'), icon: Icons.south_west_rounded, title: 'Cash in', subtitle: 'Float top-up, owner injection, other', onTap: () => _move('cash_in'))),
-          _gap(HubRow(key: const Key('cashOut'), icon: Icons.north_east_rounded, title: 'Cash out', subtitle: 'Bank deposit, safe drop, petty cash, owner draw', onTap: () => _move('cash_out'))),
+          _gap(HubRow(key: const Key('cashIn'), icon: Icons.south_west_rounded, title: 'Cash in'.tr, subtitle: 'Float top-up, owner injection, other'.tr, onTap: () => _move('cash_in'))),
+          _gap(HubRow(key: const Key('cashOut'), icon: Icons.north_east_rounded, title: 'Cash out'.tr, subtitle: 'Bank deposit, safe drop, petty cash, owner draw'.tr, onTap: () => _move('cash_out'))),
           _gap(
             HubRow(
               key: const Key('cashExpenses'),
               icon: Icons.receipt_long_outlined,
-              title: 'Expenses',
-              subtitle: 'Record and review expenses, with receipts',
+              title: 'Expenses'.tr,
+              subtitle: 'Record and review expenses, with receipts'.tr,
               onTap: () => Get.toNamed(Routes.posCashExpenses),
             ),
           ),
@@ -68,8 +68,8 @@ class CashHomeView extends StatelessWidget {
             HubRow(
               key: const Key('cashDaybook'),
               icon: Icons.menu_book_outlined,
-              title: 'Daybook',
-              subtitle: 'Every cash movement of a day, shift by shift',
+              title: 'Daybook'.tr,
+              subtitle: 'Every cash movement of a day, shift by shift'.tr,
               onTap: () => Get.toNamed(Routes.posCashDaybook),
             ),
           ),

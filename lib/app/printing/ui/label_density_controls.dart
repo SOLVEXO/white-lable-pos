@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/printing/models/label_density.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
@@ -23,12 +24,12 @@ class LabelDensityControls extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
-          Expanded(child: Text('Darkness', style: t.label.copyWith(color: p.textPrimary))),
+          Expanded(child: Text('Darkness'.tr, style: t.label.copyWith(color: p.textPrimary))),
           Text('$v', key: const Key('darknessValue'), style: t.subtitle.copyWith(color: p.textPrimary)),
           TextButton(key: const Key('darknessReset'), onPressed: v == defaultDarkness && speed == defaultSpeed ? null : () {
             onDarkness(defaultDarkness);
             onSpeed(defaultSpeed);
-          }, child: const Text('Preset default')),
+          }, child: Text('Preset default'.tr)),
         ]),
         Slider(
           key: const Key('darknessSlider'),
@@ -39,16 +40,16 @@ class LabelDensityControls extends StatelessWidget {
           label: '$v',
           onChanged: (x) => onDarkness(d.clampValue(x.round())),
         ),
-        Text('${d.command}. Lighter prints are crisper on small barcodes; darker is easier to read on poor labels. Print the test label after changing it.', key: const Key('darknessNote'), style: t.caption.copyWith(color: p.textSecondary)),
+        Text('@a0. Lighter prints are crisper on small barcodes; darker is easier to read on poor labels. Print the test label after changing it.'.trParams({'a0': d.command}), key: const Key('darknessNote'), style: t.caption.copyWith(color: p.textSecondary)),
         if (d.supportsSpeed) ...[
           const SizedBox(height: Space.s2),
-          Text('Speed', style: t.label.copyWith(color: p.textPrimary)),
+          Text('Speed'.tr, style: t.label.copyWith(color: p.textPrimary)),
           const SizedBox(height: Space.s1),
           Wrap(spacing: Space.s2, children: [
             for (var s = 1; s <= 6; s++)
               ChoiceChip(key: Key('speed_$s'), label: Text('$s'), selected: speed == s, onSelected: (_) => onSpeed(s)),
           ]),
-          Text('1 = slowest and most precise, 6 = fastest.', style: t.caption.copyWith(color: p.textSecondary)),
+          Text('1 = slowest and most precise, 6 = fastest.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
         ],
       ],
     );

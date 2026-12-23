@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -38,13 +39,13 @@ class _TeamMembersViewState extends State<TeamMembersView> {
     final p = context.palette;
     final people = _people;
     return HubScaffold(
-      title: 'Team members',
+      title: 'Team members'.tr,
       listKey: const Key('teamMembersList'),
       children: [
         if (people == null)
           const Padding(padding: EdgeInsets.all(Space.s6), child: Center(child: CircularProgressIndicator()))
         else if (people.isEmpty)
-          const EmptyState(icon: Icons.groups_2_outlined, title: 'No team members', message: 'Add employees from Registers & team.')
+          EmptyState(icon: Icons.groups_2_outlined, title: 'No team members'.tr, message: 'Add employees from Registers & team.'.tr)
         else
           for (final e in people)
             HubRow(
@@ -54,7 +55,7 @@ class _TeamMembersViewState extends State<TeamMembersView> {
               subtitle: '${e.role == 'manager' ? 'Manager' : 'Cashier'}${e.status == 'inactive' ? ' · deactivated' : ''}',
               onTap: () => Get.to(() => StaffProfileView(employeeId: e.id, repository: widget.repository, storeId: widget.storeId)),
             ),
-        if (people != null && people.isNotEmpty) Padding(padding: const EdgeInsets.all(Space.s3), child: Text('Edit people and PINs in Settings → Registers & team.', style: context.type.caption.copyWith(color: p.textMuted))),
+        if (people != null && people.isNotEmpty) Padding(padding: const EdgeInsets.all(Space.s3), child: Text('Edit people and PINs in Settings → Registers & team.'.tr, style: context.type.caption.copyWith(color: p.textMuted))),
       ],
     );
   }
@@ -97,7 +98,7 @@ class _StaffProfileViewState extends State<StaffProfileView> {
     });
   }
 
-  String _when(DateTime? d) => d == null ? 'Never' : DateFormat('d MMM yyyy, HH:mm').format(d);
+  String _when(DateTime? d) => d == null ? 'Never' : localDigits(DateFormat('d MMM yyyy, HH:mm').format(d));
 
   @override
   Widget build(BuildContext context) {
@@ -132,16 +133,16 @@ class _StaffProfileViewState extends State<StaffProfileView> {
             ),
           ),
           HubSection('Activity', [
-            ReportRow(key: const Key('staffLastLogin'), title: 'Last PIN login', value: _when(p.lastLoginAt)),
-            if (p.clockedIn) ReportRow(title: 'Clocked in since', value: _when(p.clockedInSince)),
+            ReportRow(key: const Key('staffLastLogin'), title: 'Last PIN login'.tr, value: _when(p.lastLoginAt)),
+            if (p.clockedIn) ReportRow(title: 'Clocked in since'.tr, value: _when(p.clockedInSince)),
           ]),
           HubSection('Sales they rang up', [
-            ReportRow(key: const Key('staffSalesToday'), title: 'Today', value: money(p.today)),
-            ReportRow(key: const Key('staffSales7'), title: 'Last 7 days', value: money(p.last7)),
-            ReportRow(key: const Key('staffSales30'), title: 'Last 30 days', value: money(p.last30)),
+            ReportRow(key: const Key('staffSalesToday'), title: 'Today'.tr, value: money(p.today)),
+            ReportRow(key: const Key('staffSales7'), title: 'Last 7 days'.tr, value: money(p.last7)),
+            ReportRow(key: const Key('staffSales30'), title: 'Last 30 days'.tr, value: money(p.last30)),
           ]),
           HubSection('More', [
-            HubRow(icon: Icons.fact_check_outlined, title: 'Attendance', subtitle: 'Hours and clock events', onTap: () => Get.toNamed(Routes.posTeamAttendance, arguments: {'employeeId': p.employeeId})),
+            HubRow(icon: Icons.fact_check_outlined, title: 'Attendance'.tr, subtitle: 'Hours and clock events'.tr, onTap: () => Get.toNamed(Routes.posTeamAttendance, arguments: {'employeeId': p.employeeId})),
           ]),
         ],
       ],

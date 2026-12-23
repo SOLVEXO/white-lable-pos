@@ -19,13 +19,13 @@ class PoListView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Purchase orders',
+      title: 'Purchase orders'.tr,
       actions: [
         Obx(
           () => c.canManage && !c.readOnly
               ? IconButton(
                   key: const Key('poNew'),
-                  tooltip: 'New purchase order',
+                  tooltip: 'New purchase order'.tr,
                   icon: const Icon(Icons.add_rounded),
                   onPressed: supplyOnlineRx().value ? () => Get.toNamed(Routes.posSupplyOrderForm)?.then((_) => c.load()) : null,
                 )

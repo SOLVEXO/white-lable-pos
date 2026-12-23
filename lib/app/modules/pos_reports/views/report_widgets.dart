@@ -13,8 +13,8 @@ class ReportsNeedsInternet extends StatelessWidget {
   Widget build(BuildContext context) => EmptyState(
     key: const Key('reportsNeedsInternet'),
     icon: Icons.wifi_off_rounded,
-    title: 'Needs internet',
-    message: '$subject needs an internet connection. Connect the till and it will load by itself.',
+    title: 'Needs internet'.tr,
+    message: '@a0 needs an internet connection. Connect the till and it will load by itself.'.trParams({'a0': subject}),
     tone: context.palette.warningFg,
   );
 }
@@ -286,7 +286,7 @@ class ReportControls extends StatelessWidget {
                 key: const Key('reportCompare'),
                 dense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: Space.s2),
-                title: Text('Compare with previous period', style: t.body.copyWith(color: p.textPrimary)),
+                title: Text('Compare with previous period'.tr, style: t.body.copyWith(color: p.textPrimary)),
                 value: c.compare.value,
                 onChanged: c.setCompare,
               ),
@@ -322,12 +322,12 @@ class ReportExportButton extends StatelessWidget {
         ? const SizedBox.shrink()
         : PopupMenuButton<String>(
             key: const Key('reportExport'),
-            tooltip: 'Export',
+            tooltip: 'Export'.tr,
             icon: c.busy.value ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.ios_share_rounded),
             onSelected: (v) => v == 'csv' ? c.shareCsv() : c.sharePdf(),
-            itemBuilder: (_) => const [
-              PopupMenuItem(key: Key('exportCsv'), value: 'csv', child: Text('Share CSV (spreadsheet)')),
-              PopupMenuItem(key: Key('exportPdf'), value: 'pdf', child: Text('Share PDF (A4)')),
+            itemBuilder: (_) => [
+              PopupMenuItem(key: Key('exportCsv'), value: 'csv', child: Text('Share CSV (spreadsheet)'.tr)),
+              PopupMenuItem(key: Key('exportPdf'), value: 'pdf', child: Text('Share PDF (A4)'.tr)),
             ],
           ),
   );

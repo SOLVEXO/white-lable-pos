@@ -126,3 +126,9 @@ Reachability: shared keep-alive probe, adaptive timeout (4–8 s), any answer = 
 - Manager approval prompt when the promotion discount is above the store's max % (below-cost is checked by the server — the till has no cost data).
 - Gift cards: `GiftCardSheet` (balance / sell+activate / top up / pay), tender as a split row (`other`, masked reference `GC:••1234` on the wire), redeemed at Charge (online-only, fast-fail), given back on a definite failure or abandoned checkout, persistent reversal retry (`GiftCardReversals`), "Gift card" line on receipts.
 - Tests: `w_l5_cart_promotions_test`, `w_l5_gift_card_cart_test` (+ the existing L5 engine/tender tests).
+
+## UI wiring round — L10 Urdu
+- Every static user-visible string in `lib/app/modules`, `app/printing/ui`, `app/components`, `core/design/components`, `data/services` and the repository's user messages now goes through `.tr` (≈1,270 strings), and values-in-strings through `'… @a0 …'.trParams({...})` (134 templates). Urdu texts live in `lib/app/l10n/ur_part1..5.dart` (English text = key; a missing entry falls back to English).
+- Not converted (101, listed in `test/fixtures/untranslated_baseline.txt`): strings whose values are built with nested quotes / plural conditionals — TO ADD LATER, mostly plural suffixes.
+- Urdu digits (۰-۹): `Money.format` (all on-screen amounts) and every `DateFormat(...).format(...)` in the screens (44 sites) go through `localDigits` when Urdu + the digit switch are on. Receipts/labels keep their own formatters (image mode prints Urdu receipts — round 1).
+- Guard tests: `w_l10n_guard_test` fails on (a) a new bare `Text('…')`/label/title/hint/tooltip/snackbar string, (b) a `.tr` string with no Urdu entry. `w_l10n_rtl_test` mounts the sale screen in Urdu at phone + tablet size (RTL, Urdu words, no overflow) and checks Urdu digits.

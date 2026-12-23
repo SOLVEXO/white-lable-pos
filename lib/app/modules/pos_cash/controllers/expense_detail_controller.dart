@@ -120,7 +120,7 @@ class ExpenseDetailController extends GetxController {
     }
     final url = l.url;
     final no = expense.value?.number ?? '';
-    await _openPdf(PdfDoc(title: 'Expense receipt', fileName: 'expense-receipt${no.isEmpty ? '' : '-$no'}.pdf', bytes: () => _fetchBytes(url)));
+    await _openPdf(PdfDoc(title: 'Expense receipt'.tr, fileName: 'expense-receipt${no.isEmpty ? '' : '-$no'}.pdf', bytes: () => _fetchBytes(url)));
   }
 
   /// [approve] true = approve; false = reject (needs [note]).

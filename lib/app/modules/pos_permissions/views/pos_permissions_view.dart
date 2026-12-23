@@ -22,7 +22,7 @@ class PosPermissionsView extends StatelessWidget {
     final t = context.type;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Permissions'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0, automaticallyImplyLeading: !c.afterSetup),
+      appBar: AppBar(title: Text('Permissions'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0, automaticallyImplyLeading: !c.afterSetup),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -33,7 +33,7 @@ class PosPermissionsView extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4),
                     children: [
-                      Text('Allow only what you need. Everything keeps working without these; you can change them any time in More → Permissions.', key: const Key('permissionsIntro'), style: t.body.copyWith(color: p.textSecondary)),
+                      Text('Allow only what you need. Everything keeps working without these; you can change them any time in More → Permissions.'.tr, key: const Key('permissionsIntro'), style: t.body.copyWith(color: p.textSecondary)),
                       const SizedBox(height: Space.s4),
                       for (final r in c.rows)
                         Padding(
@@ -56,11 +56,11 @@ class PosPermissionsView extends StatelessWidget {
                                   const SizedBox(height: Space.s2),
                                   Text(r.why, style: t.body.copyWith(color: p.textSecondary)),
                                   const SizedBox(height: Space.s1),
-                                  Text('Without it: ${r.without}', key: Key('permWithout_${r.permission.name}'), style: t.caption.copyWith(color: p.textMuted)),
+                                  Text('Without it: @a0'.trParams({'a0': r.without}), key: Key('permWithout_${r.permission.name}'), style: t.caption.copyWith(color: p.textMuted)),
                                   if (s == PermState.permanentlyDenied)
                                     Padding(
                                       padding: const EdgeInsets.only(top: Space.s2),
-                                      child: Text('This was turned off. Open Settings to turn it back on.', key: Key('permBlocked_${r.permission.name}'), style: t.caption.copyWith(color: p.warningFg)),
+                                      child: Text('This was turned off. Open Settings to turn it back on.'.tr, key: Key('permBlocked_${r.permission.name}'), style: t.caption.copyWith(color: p.warningFg)),
                                     ),
                                   if (label != null)
                                     Padding(

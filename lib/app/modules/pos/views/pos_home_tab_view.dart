@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -87,8 +88,8 @@ class PosHomeTabView extends StatelessWidget {
                     SizedBox(height: MediaQuery.sizeOf(context).height * 0.18),
                     EmptyState(
                       icon: Icons.cloud_off_rounded,
-                      title: 'Couldn\'t load your numbers',
-                      message: 'Check the connection and try again. Selling still works.',
+                      title: 'Couldn\'t load your numbers'.tr,
+                      message: 'Check the connection and try again. Selling still works.'.tr,
                       actionLabel: 'Try again',
                       onAction: c.load,
                       tone: p.danger,
@@ -217,7 +218,7 @@ class _RegisterCard extends StatelessWidget {
     }
     final facts = [
       if (by != null) 'Opened by $by',
-      if (s != null) 'since ${DateFormat('HH:mm').format(s.openedAt.toLocal())}',
+      if (s != null) 'since ${localDigits(DateFormat('HH:mm').format(s.openedAt.toLocal()))}',
     ].join(' · ');
     final close = Get.isRegistered<PosSettingsController>();
     return AppCard(
@@ -255,7 +256,7 @@ class _RegisterCard extends StatelessWidget {
             const SizedBox(height: Space.s3),
             Row(
               children: [
-                Expanded(child: _Fact(label: 'Float', value: Money.format(s.openingCash))),
+                Expanded(child: _Fact(label: 'Float'.tr, value: Money.format(s.openingCash))),
                 const SizedBox(width: Space.s2),
                 Expanded(child: _Fact(label: report!.cashFlow.expectedIsLive ? 'Expected cash (so far)' : 'Expected cash', value: Money.format(report.cashFlow.expectedCash))),
               ],
@@ -263,19 +264,19 @@ class _RegisterCard extends StatelessWidget {
           ],
           const SizedBox(height: Space.s3),
           if (open) ...[
-            AppButton(key: const Key('homeRegisterSell'), label: 'Continue selling', icon: Icons.point_of_sale_rounded, onPressed: onSell),
+            AppButton(key: const Key('homeRegisterSell'), label: 'Continue selling'.tr, icon: Icons.point_of_sale_rounded, onPressed: onSell),
             const SizedBox(height: Space.s2),
             Builder(builder: (context) {
               final summary = AppButton(
                 key: const Key('homeRegisterSummary'),
-                label: 'Shift summary',
+                label: 'Shift summary'.tr,
                 variant: AppButtonVariant.secondary,
                 onPressed: () => Get.toNamed(Routes.posSessionReport),
               );
               final closeBtn = close
                   ? AppButton(
                       key: const Key('homeRegisterClose'),
-                      label: 'Close shift',
+                      label: 'Close shift'.tr,
                       variant: AppButtonVariant.ghost,
                       onPressed: () => Get.find<PosSettingsController>().showCloseShiftDialog(),
                     )
@@ -287,7 +288,7 @@ class _RegisterCard extends StatelessWidget {
               return Row(children: [Expanded(child: summary), if (closeBtn != null) ...[const SizedBox(width: Space.s2), Expanded(child: closeBtn)]]);
             }),
           ] else
-            AppButton(key: const Key('homeRegisterOpen'), label: 'Open register', icon: Icons.lock_open_rounded, onPressed: () => Get.toNamed(Routes.posPinLogin)),
+            AppButton(key: const Key('homeRegisterOpen'), label: 'Open register'.tr, icon: Icons.lock_open_rounded, onPressed: () => Get.toNamed(Routes.posPinLogin)),
         ],
       ),
     );
@@ -361,14 +362,14 @@ class _Tiles extends StatelessWidget {
     final shift = c.shift.value;
     final tiles = access.canManage
         ? [
-            _Tile(keyName: 'orders', label: 'Orders', value: '${today?.totalTransactions ?? '—'}'),
-            _Tile(keyName: 'avg', label: 'Avg. sale', value: today == null ? '—' : Money.format(today.avgTransactionValue), amount: today != null),
-            _Tile(keyName: 'refunds', label: 'Refunds', value: today == null ? '—' : Money.format(today.refundsTotal), amount: today != null),
+            _Tile(keyName: 'orders', label: 'Orders'.tr, value: '${today?.totalTransactions ?? '—'}'),
+            _Tile(keyName: 'avg', label: 'Avg. sale'.tr, value: today == null ? '—' : Money.format(today.avgTransactionValue), amount: today != null),
+            _Tile(keyName: 'refunds', label: 'Refunds'.tr, value: today == null ? '—' : Money.format(today.refundsTotal), amount: today != null),
           ]
         : [
-            _Tile(keyName: 'cash', label: 'Cash', value: shift == null ? '—' : Money.format(shift.session.cashSales), amount: shift != null),
-            _Tile(keyName: 'card', label: 'Card', value: shift == null ? '—' : Money.format(shift.session.cardSales), amount: shift != null),
-            _Tile(keyName: 'refunds', label: 'Refunds', value: '${shift?.refundsCount ?? '—'}'),
+            _Tile(keyName: 'cash', label: 'Cash'.tr, value: shift == null ? '—' : Money.format(shift.session.cashSales), amount: shift != null),
+            _Tile(keyName: 'card', label: 'Card'.tr, value: shift == null ? '—' : Money.format(shift.session.cardSales), amount: shift != null),
+            _Tile(keyName: 'refunds', label: 'Refunds'.tr, value: '${shift?.refundsCount ?? '—'}'),
           ];
     // Large text: three tiles side by side stop fitting, so they stack (a number must never be clipped or wrapped mid-digit).
     final big = MediaQuery.textScalerOf(context).scale(16) > 22;
@@ -431,16 +432,16 @@ class _Actions extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = access.canManage;
     final items = <_Action>[
-      _Action(keyName: 'newSale', icon: Icons.point_of_sale_rounded, label: 'New sale', primary: true, onTap: () => PosHomeTabView.goTab(PosBottomNavController.saleTab)),
-      _Action(keyName: 'heldSales', icon: Icons.pause_circle_outline_rounded, label: 'Held sales', onTap: () => Get.toNamed(Routes.posHeldSales)),
-      _Action(keyName: 'products', icon: Icons.inventory_2_outlined, label: 'Products', onTap: () => Get.toNamed(Routes.posProducts)),
-      _Action(keyName: 'orders', icon: Icons.receipt_long_outlined, label: 'Orders', onTap: () => PosHomeTabView.goTab(PosBottomNavController.ordersTab)),
-      _Action(keyName: 'cash', icon: Icons.swap_vert_rounded, label: 'Cash in / out', onTap: () => Get.toNamed(Routes.posCash)),
-      if (m) _Action(keyName: 'expense', icon: Icons.remove_circle_outline_rounded, label: 'Expenses', onTap: () => Get.toNamed(Routes.posCashExpenses)),
-      if (m) _Action(keyName: 'count', icon: Icons.checklist_rounded, label: 'Stock count', onTap: () => Get.toNamed(Routes.posStockCount)),
-      if (m) _Action(keyName: 'reports', icon: Icons.insights_rounded, label: 'Reports', onTap: () => Get.toNamed(Routes.posReports)),
-      if (m) _Action(keyName: 'team', icon: Icons.groups_2_outlined, label: 'Team', onTap: () => Get.toNamed(Routes.posTeamAttendance)),
-      if (!m) _Action(keyName: 'mySales', icon: Icons.insights_rounded, label: 'My sales', onTap: () => Get.toNamed(Routes.posReport, arguments: {'kind': 'cashiers'})),
+      _Action(keyName: 'newSale', icon: Icons.point_of_sale_rounded, label: 'New sale'.tr, primary: true, onTap: () => PosHomeTabView.goTab(PosBottomNavController.saleTab)),
+      _Action(keyName: 'heldSales', icon: Icons.pause_circle_outline_rounded, label: 'Held sales'.tr, onTap: () => Get.toNamed(Routes.posHeldSales)),
+      _Action(keyName: 'products', icon: Icons.inventory_2_outlined, label: 'Products'.tr, onTap: () => Get.toNamed(Routes.posProducts)),
+      _Action(keyName: 'orders', icon: Icons.receipt_long_outlined, label: 'Orders'.tr, onTap: () => PosHomeTabView.goTab(PosBottomNavController.ordersTab)),
+      _Action(keyName: 'cash', icon: Icons.swap_vert_rounded, label: 'Cash in / out'.tr, onTap: () => Get.toNamed(Routes.posCash)),
+      if (m) _Action(keyName: 'expense', icon: Icons.remove_circle_outline_rounded, label: 'Expenses'.tr, onTap: () => Get.toNamed(Routes.posCashExpenses)),
+      if (m) _Action(keyName: 'count', icon: Icons.checklist_rounded, label: 'Stock count'.tr, onTap: () => Get.toNamed(Routes.posStockCount)),
+      if (m) _Action(keyName: 'reports', icon: Icons.insights_rounded, label: 'Reports'.tr, onTap: () => Get.toNamed(Routes.posReports)),
+      if (m) _Action(keyName: 'team', icon: Icons.groups_2_outlined, label: 'Team'.tr, onTap: () => Get.toNamed(Routes.posTeamAttendance)),
+      if (!m) _Action(keyName: 'mySales', icon: Icons.insights_rounded, label: 'My sales'.tr, onTap: () => Get.toNamed(Routes.posReport, arguments: {'kind': 'cashiers'})),
     ];
     return LayoutBuilder(
       builder: (context, box) {
@@ -537,7 +538,7 @@ class _Trend extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '7-day sales',
+                '7-day sales'.tr,
                 style: context.type.caption.copyWith(color: p.textSecondary),
               ),
               AmountText(
@@ -655,7 +656,7 @@ class _Attention extends StatelessWidget {
           children: [
             Icon(Icons.check_circle_outline_rounded, color: p.successFg),
             const SizedBox(width: Space.s3),
-            Expanded(child: Text('All clear — nothing needs your attention.', style: context.type.body.copyWith(color: p.textPrimary))),
+            Expanded(child: Text('All clear — nothing needs your attention.'.tr, style: context.type.body.copyWith(color: p.textPrimary))),
           ],
         ),
       );
@@ -699,7 +700,7 @@ class _KybCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Business verification', style: context.type.subtitle.copyWith(color: p.textPrimary))),
+              Expanded(child: Text('Business verification'.tr, style: context.type.subtitle.copyWith(color: p.textPrimary))),
               StatusBadge(status.state.label, tone: tone, icon: icon),
             ],
           ),

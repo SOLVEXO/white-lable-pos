@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -65,7 +66,7 @@ class _LabelPreviewState extends State<LabelPreview> {
       padding: const EdgeInsets.all(Space.s2),
       decoration: BoxDecoration(color: p.fill, borderRadius: Radii.rMd),
       child: _image == null || b == null
-          ? SizedBox(height: widget.maxHeight / 2, child: Center(child: Text('No preview', style: context.type.caption.copyWith(color: p.textMuted))))
+          ? SizedBox(height: widget.maxHeight / 2, child: Center(child: Text('No preview'.tr, style: context.type.caption.copyWith(color: p.textMuted))))
           : ConstrainedBox(
               constraints: BoxConstraints(maxHeight: widget.maxHeight),
               child: AspectRatio(

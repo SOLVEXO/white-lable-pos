@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/app/data/models/inventory/inventory_models.dart';
 import 'package:solvexo_pos/app/modules/pos_stock_activity/controllers/pos_stock_activity_controller.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -19,13 +20,13 @@ class PosStockActivityView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppPage(
-      title: 'Stock Activity',
+      title: 'Stock Activity'.tr,
       body: Obx(() {
         if (c.isLoading.value) {
           return const SkeletonList(padding: EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s6));
         }
         if (c.entries.isEmpty) {
-          return const EmptyState(icon: Icons.history_rounded, title: 'No stock adjustments yet.');
+          return EmptyState(icon: Icons.history_rounded, title: 'No stock adjustments yet.'.tr);
         }
         return RefreshIndicator(
           onRefresh: c.refreshData,
@@ -86,7 +87,7 @@ class _ActivityTile extends StatelessWidget {
                 ),
                 const SizedBox(height: Space.s1),
                 Text(
-                  '${entry.actorName.isNotEmpty ? '${entry.actorName} · ' : ''}${DateFormat('MMM d, h:mm a').format(entry.createdAt.toLocal())}',
+                  '${entry.actorName.isNotEmpty ? '${entry.actorName} · ' : ''}${localDigits(DateFormat('MMM d, h:mm a').format(entry.createdAt.toLocal()))}',
                   style: t.caption.copyWith(color: p.textMuted),
                 ),
               ]),

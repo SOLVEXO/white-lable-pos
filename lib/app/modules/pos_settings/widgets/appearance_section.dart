@@ -23,8 +23,8 @@ class AppearanceSection extends StatelessWidget {
         AppListRow(
           key: const Key('settingsAppearance'),
           icon: switch (c) { AppearanceChoice.system => Icons.brightness_auto_rounded, AppearanceChoice.light => Icons.light_mode_outlined, AppearanceChoice.dark => Icons.dark_mode_outlined },
-          title: 'Appearance',
-          subtitle: 'This device only',
+          title: 'Appearance'.tr,
+          subtitle: 'This device only'.tr,
           trailing: Text(c.label, style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
           onTap: () => showAppearanceSheet(context, pref),
         ),
@@ -36,7 +36,7 @@ class AppearanceSection extends StatelessWidget {
 /// The three choices as rows with a check on the current one; picking one applies it immediately and closes the sheet.
 Future<void> showAppearanceSheet(BuildContext context, ThemePreference pref) => AppBottomSheet.show<void>(
       context,
-      title: 'Appearance',
+      title: 'Appearance'.tr,
       builder: (ctx) => Obx(() {
         final current = pref.choice.value;
         return Column(
@@ -76,12 +76,12 @@ class PriceFreshnessSection extends StatelessWidget {
         AppListRow(
           key: const Key('settingsPriceFreshness'),
           icon: Icons.update_rounded,
-          title: 'Warn when prices are old',
-          subtitle: 'The sale screen shows when prices were last updated and turns amber after this long. This device only.',
+          title: 'Warn when prices are old'.tr,
+          subtitle: 'The sale screen shows when prices were last updated and turns amber after this long. This device only.'.tr,
           trailing: Text(PriceFreshness.hoursLabel(h), style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
           onTap: () => AppBottomSheet.show<void>(
             context,
-            title: 'Warn when prices are older than',
+            title: 'Warn when prices are older than'.tr,
             builder: (ctx) => Obx(
               () => Column(
                 mainAxisSize: MainAxisSize.min,
@@ -126,12 +126,12 @@ class LanguageSection extends StatelessWidget {
         AppListRow(
           key: const Key('settingsLanguage'),
           icon: Icons.translate_rounded,
-          title: 'Language',
-          subtitle: 'This device only',
+          title: 'Language'.tr,
+          subtitle: 'This device only'.tr,
           trailing: Text(l.nativeName, style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
           onTap: () => AppBottomSheet.show<void>(
             context,
-            title: 'Language',
+            title: 'Language'.tr,
             builder: (ctx) => Obx(
               () => Column(
                 mainAxisSize: MainAxisSize.min,
@@ -157,8 +157,8 @@ class LanguageSection extends StatelessWidget {
                     AppListRow(
                       key: const Key('languageDigits'),
                       icon: Icons.pin_outlined,
-                      title: 'Urdu digits (۰۱۲۳)',
-                      subtitle: 'Off = 0123 (default)',
+                      title: 'Urdu digits (۰۱۲۳)'.tr,
+                      subtitle: 'Off = 0123 (default)'.tr,
                       chevron: false,
                       trailing: Icon(pref.easternDigits.value ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded, color: ctx.palette.accentFg),
                       onTap: () => pref.setEasternDigits(!pref.easternDigits.value),

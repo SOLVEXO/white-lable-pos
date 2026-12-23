@@ -128,16 +128,16 @@ class AppImagePicker {
     final result = await Get.dialog<bool>(
       _DialogFrame(
         child: AppDialogCard(
-          title: '$permissionName Access',
-          message: 'This app needs access to your $permissionName to let you upload photos.',
+          title: '@a0 Access'.trParams({'a0': permissionName}),
+          message: 'This app needs access to your @a0 to let you upload photos.'.trParams({'a0': permissionName}),
           actions: [
             AppButton(
-              label: 'Not Now',
+              label: 'Not Now'.tr,
               variant: AppButtonVariant.secondary,
               onPressed: () => Get.back(result: false),
             ),
             AppButton(
-              label: 'Allow',
+              label: 'Allow'.tr,
               onPressed: () => Get.back(result: true),
             ),
           ],
@@ -152,16 +152,16 @@ class AppImagePicker {
     Get.dialog(
       _DialogFrame(
         child: AppDialogCard(
-          title: '$permissionName Blocked',
-          message: '$permissionName access was denied. Please enable it in your device settings to upload photos.',
+          title: '@a0 Blocked'.trParams({'a0': permissionName}),
+          message: '@a0 access was denied. Please enable it in your device settings to upload photos.'.trParams({'a0': permissionName}),
           actions: [
             AppButton(
-              label: 'Cancel',
+              label: 'Cancel'.tr,
               variant: AppButtonVariant.secondary,
               onPressed: () => Get.back(),
             ),
             AppButton(
-              label: 'Open Settings',
+              label: 'Open Settings'.tr,
               onPressed: () {
                 Get.back();
                 openAppSettings();
@@ -216,14 +216,14 @@ class _PickerSheet extends StatelessWidget {
       children: [
         AppListRow(
           icon: Icons.camera_alt_rounded,
-          title: 'Take Photo',
+          title: 'Take Photo'.tr,
           onTap: onCamera,
           chevron: false,
         ),
         const SizedBox(height: Space.s2),
         AppListRow(
           icon: Icons.photo_library_rounded,
-          title: 'Choose from Gallery',
+          title: 'Choose from Gallery'.tr,
           onTap: onGallery,
           chevron: false,
         ),
@@ -231,7 +231,7 @@ class _PickerSheet extends StatelessWidget {
           const SizedBox(height: Space.s2),
           AppListRow(
             icon: Icons.delete_outline_rounded,
-            title: 'Remove Photo',
+            title: 'Remove Photo'.tr,
             onTap: onRemove,
             tone: StatusTone.danger,
             chevron: false,

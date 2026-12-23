@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -6,10 +7,10 @@ class PosTransactionsEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const EmptyState(
+    return EmptyState(
       icon: Icons.receipt_long_outlined,
-      title: 'No transactions today',
-      message: 'Completed sales will appear here',
+      title: 'No transactions today'.tr,
+      message: 'Completed sales will appear here'.tr,
     );
   }
 }

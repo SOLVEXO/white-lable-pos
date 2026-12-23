@@ -21,16 +21,16 @@ class CustomerListView extends StatelessWidget {
     if (saved == null) return;
     c.upsert(saved);
     if (saved.existing) {
-      CustomAppSnackbar.warning('${saved.name} already has that phone number, so that customer is shown.');
+      CustomAppSnackbar.warning('@a0 already has that phone number, so that customer is shown.'.trParams({'a0': saved.name}));
     } else {
-      CustomAppSnackbar.success('${saved.name} added.');
+      CustomAppSnackbar.success('@a0 added.'.trParams({'a0': saved.name}));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Customers',
+      title: 'Customers'.tr,
       actions: [
         Obx(
           () => IconButton(
@@ -45,7 +45,7 @@ class CustomerListView extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s2),
-            child: AppSearchBar(hint: 'Search name, phone or e-mail', onChanged: c.onQueryChanged),
+            child: AppSearchBar(hint: 'Search name, phone or e-mail'.tr, onChanged: c.onQueryChanged),
           ),
           Obx(
             () => c.asOf.value == null

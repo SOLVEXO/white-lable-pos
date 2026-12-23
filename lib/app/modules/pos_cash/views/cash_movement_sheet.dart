@@ -18,7 +18,7 @@ class CashMovementSheet extends StatefulWidget {
 
   static Future<CashOutcome?> open({String type = 'cash_in', CashMovementController? controller}) => AppBottomSheet.showGet<CashOutcome>(
     CashMovementSheet(controller: controller ?? CashMovementController(initialType: type)),
-    title: 'Cash in / out',
+    title: 'Cash in / out'.tr,
   );
 
   @override
@@ -78,7 +78,7 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
               Expanded(
                 child: ChoiceChip(
                   key: const Key('cmIn'),
-                  label: const Center(child: Text('Cash in')),
+                  label: Center(child: Text('Cash in'.tr)),
                   selected: c.isIn,
                   onSelected: (_) => c.setType('cash_in'),
                 ),
@@ -87,7 +87,7 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
               Expanded(
                 child: ChoiceChip(
                   key: const Key('cmOut'),
-                  label: const Center(child: Text('Cash out')),
+                  label: Center(child: Text('Cash out'.tr)),
                   selected: !c.isIn,
                   onSelected: (_) => c.setType('cash_out'),
                 ),
@@ -96,7 +96,7 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
           ),
         ),
         const SizedBox(height: Space.s3),
-        Text('Reason', style: t.caption.copyWith(color: p.textSecondary)),
+        Text('Reason'.tr, style: t.caption.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s1),
         Obx(
           () => Wrap(
@@ -127,7 +127,7 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
               : Padding(
                   padding: const EdgeInsets.only(top: Space.s3),
                   child: Text(
-                    'Open a shift to record cash in or out.',
+                    'Open a shift to record cash in or out.'.tr,
                     key: const Key('cmNoShift'),
                     style: t.caption.copyWith(color: p.warningFg),
                   ),
@@ -138,7 +138,7 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
               ? Padding(
                   padding: const EdgeInsets.only(top: Space.s3),
                   child: Text(
-                    'Connect once so the till can learn the store currency.',
+                    'Connect once so the till can learn the store currency.'.tr,
                     key: const Key('cmNoCurrency'),
                     style: t.caption.copyWith(color: p.warningFg),
                   ),
@@ -152,7 +152,7 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
               : Padding(
                   padding: const EdgeInsets.only(top: Space.s3),
                   child: Text(
-                    'Offline. This will be saved on this device and sent when the till is online.',
+                    'Offline. This will be saved on this device and sent when the till is online.'.tr,
                     key: const Key('cmOffline'),
                     style: t.caption.copyWith(color: p.textSecondary),
                   ),
@@ -166,7 +166,7 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
             label: c.photo.value == null ? 'Add a photo of the slip' : 'Photo added — change',
             icon: c.photo.value == null ? Icons.add_a_photo_outlined : Icons.check_circle_outline_rounded,
             variant: AppButtonVariant.ghost,
-            onPressed: () => AppImagePicker.show(onPicked: c.setPhoto, title: 'Slip photo', canRemove: c.photo.value != null, onRemove: () => c.setPhoto(null)),
+            onPressed: () => AppImagePicker.show(onPicked: c.setPhoto, title: 'Slip photo'.tr, canRemove: c.photo.value != null, onRemove: () => c.setPhoto(null)),
           ),
         ),
         const SizedBox(height: Space.s2),

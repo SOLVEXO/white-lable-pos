@@ -57,7 +57,7 @@ class _PoLineRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(total, style: t.amountMd.copyWith(color: p.textPrimary)),
-                  if (unit != null) Text('$unit each', style: t.caption.copyWith(color: p.textMuted)),
+                  if (unit != null) Text('@a0 each'.trParams({'a0': unit}), style: t.caption.copyWith(color: p.textMuted)),
                 ],
               ),
           ],
@@ -80,7 +80,7 @@ class PoDetailView extends StatelessWidget {
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Not now')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text('Not now'.tr)),
           TextButton(key: const Key('poConfirmYes'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(yes)),
         ],
       ),
@@ -91,7 +91,7 @@ class PoDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Purchase order',
+      title: 'Purchase order'.tr,
       maxWidth: 760,
       body: Obx(() {
         if (!supplyOnlineRx().value && c.detail.value == null) return const SupplyNeedsInternet(subject: 'Purchase orders');
@@ -173,17 +173,17 @@ class PoDetailView extends StatelessWidget {
               if (c.canReceive)
                 AppButton(
                   key: const Key('poReceive'),
-                  label: 'Receive',
+                  label: 'Receive'.tr,
                   expand: false,
                   icon: Icons.move_to_inbox_outlined,
                   onPressed: () => Get.toNamed(Routes.posSupplyReceive, arguments: {'orderId': o.id})?.then((_) => c.load(silent: true)),
                 ),
-              if (c.canApprove) AppButton(key: const Key('poApprove'), label: 'Approve', expand: false, loading: c.busy.value, onPressed: () => c.run('approve')),
-              if (c.canSend) AppButton(key: const Key('poSend'), label: 'Send', expand: false, variant: AppButtonVariant.secondary, loading: c.busy.value, onPressed: () => c.run('send')),
+              if (c.canApprove) AppButton(key: const Key('poApprove'), label: 'Approve'.tr, expand: false, loading: c.busy.value, onPressed: () => c.run('approve')),
+              if (c.canSend) AppButton(key: const Key('poSend'), label: 'Send'.tr, expand: false, variant: AppButtonVariant.secondary, loading: c.busy.value, onPressed: () => c.run('send')),
               if (c.canEdit)
                 AppButton(
                   key: const Key('poEdit'),
-                  label: 'Edit',
+                  label: 'Edit'.tr,
                   expand: false,
                   variant: AppButtonVariant.secondary,
                   onPressed: () => Get.toNamed(Routes.posSupplyOrderForm, arguments: {'orderId': o.id})?.then((_) => c.load(silent: true)),
@@ -191,7 +191,7 @@ class PoDetailView extends StatelessWidget {
               if (c.canCloseShort)
                 AppButton(
                   key: const Key('poCloseShort'),
-                  label: 'Close short',
+                  label: 'Close short'.tr,
                   expand: false,
                   variant: AppButtonVariant.secondary,
                   onPressed: () => _confirm(context, 'Close short?', 'The remaining units will not be received on this order.', 'close-short', 'Close short'),
@@ -199,7 +199,7 @@ class PoDetailView extends StatelessWidget {
               if (c.canCancel)
                 AppButton(
                   key: const Key('poCancel'),
-                  label: 'Cancel order',
+                  label: 'Cancel order'.tr,
                   expand: false,
                   variant: AppButtonVariant.danger,
                   onPressed: () => _confirm(context, 'Cancel this order?', 'A cancelled order cannot be received.', 'cancel', 'Cancel order'),

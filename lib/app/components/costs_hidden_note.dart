@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -19,7 +20,7 @@ class CostsHiddenNote extends StatelessWidget {
         children: [
           Icon(Icons.visibility_off_outlined, size: 18, color: p.textSecondary),
           const SizedBox(width: Space.s2),
-          Expanded(child: Text('$what are hidden for your role by the owner.', style: context.type.bodySmall.copyWith(color: p.textSecondary))),
+          Expanded(child: Text('@a0 are hidden for your role by the owner.'.trParams({'a0': what}), style: context.type.bodySmall.copyWith(color: p.textSecondary))),
         ],
       ),
     );

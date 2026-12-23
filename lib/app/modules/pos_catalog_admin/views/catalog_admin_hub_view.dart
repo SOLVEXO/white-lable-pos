@@ -13,7 +13,7 @@ class CatalogAdminHubView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => HubScaffold(
-    title: 'Products & pricing',
+    title: 'Products & pricing'.tr,
     listKey: const Key('catalogHub'),
     children: [
       const ReportInfo('Changes here need an internet connection and apply on every till.'),
@@ -21,24 +21,24 @@ class CatalogAdminHubView extends StatelessWidget {
         HubRow(
           key: const Key('hubNewProduct'),
           icon: Icons.add_box_outlined,
-          title: 'New product',
-          subtitle: 'Name, category, variants, prices and starting stock',
+          title: 'New product'.tr,
+          subtitle: 'Name, category, variants, prices and starting stock'.tr,
           onTap: () => Get.toNamed(Routes.posCatalogNewProduct),
         ),
-        HubRow(key: const Key('hubCategories'), icon: Icons.category_outlined, title: 'Categories', subtitle: 'Add, rename and delete', onTap: () => Get.toNamed(Routes.posCatalogCategories)),
+        HubRow(key: const Key('hubCategories'), icon: Icons.category_outlined, title: 'Categories'.tr, subtitle: 'Add, rename and delete'.tr, onTap: () => Get.toNamed(Routes.posCatalogCategories)),
         if (ServerCapabilities.has('barcodeGenerate'))
           HubRow(
             key: const Key('hubBulkBarcodes'),
             icon: Icons.qr_code_2_rounded,
-            title: 'Generate missing barcodes',
-            subtitle: 'Give every item without a barcode its own EAN-13',
+            title: 'Generate missing barcodes'.tr,
+            subtitle: 'Give every item without a barcode its own EAN-13'.tr,
             onTap: () => showBulkBarcodeSheet(context),
           ),
         HubRow(
           key: const Key('hubImport'),
           icon: Icons.upload_file_rounded,
-          title: 'Import from CSV',
-          subtitle: 'Products or categories, same columns as the dashboard',
+          title: 'Import from CSV'.tr,
+          subtitle: 'Products or categories, same columns as the dashboard'.tr,
           onTap: () => Get.toNamed(Routes.posCatalogImport),
         ),
       ]),
@@ -46,15 +46,15 @@ class CatalogAdminHubView extends StatelessWidget {
         HubRow(
           key: const Key('hubModifiers'),
           icon: Icons.tune_rounded,
-          title: 'Modifier groups',
-          subtitle: 'Options sold with a product, like size or extras',
+          title: 'Modifier groups'.tr,
+          subtitle: 'Options sold with a product, like size or extras'.tr,
           onTap: () => Get.toNamed(Routes.posModifierGroups),
         ),
         HubRow(
           key: const Key('hubPriceBooks'),
           icon: Icons.sell_outlined,
-          title: 'Price books',
-          subtitle: 'Other prices for some items, for a time or a customer',
+          title: 'Price books'.tr,
+          subtitle: 'Other prices for some items, for a time or a customer'.tr,
           onTap: () => Get.toNamed(Routes.posPriceBooks),
         ),
       ]),

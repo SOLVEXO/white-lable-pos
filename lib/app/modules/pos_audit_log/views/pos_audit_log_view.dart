@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -28,15 +29,15 @@ class PosAuditLogView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Activity log',
+      title: 'Activity log'.tr,
       maxWidth: 900,
       actions: [
         // L2.3: approvals a manager gave without internet
-        IconButton(key: const Key('auditOfflineApprovals'), tooltip: 'Offline approvals', icon: const Icon(Icons.verified_user_outlined), onPressed: () => Get.toNamed(Routes.posOfflineApprovals)),
+        IconButton(key: const Key('auditOfflineApprovals'), tooltip: 'Offline approvals'.tr, icon: const Icon(Icons.verified_user_outlined), onPressed: () => Get.toNamed(Routes.posOfflineApprovals)),
         Obx(
           () => IconButton(
             key: const Key('auditExport'),
-            tooltip: 'Export CSV',
+            tooltip: 'Export CSV'.tr,
             icon: const Icon(Icons.ios_share_rounded),
             onPressed: c.logs.isEmpty || c.exporting.value ? null : c.exportCsv,
           ),
@@ -64,7 +65,7 @@ class PosAuditLogView extends StatelessWidget {
                 else if (c.error.value != null && c.logs.isEmpty)
                   InvErrorState(message: c.error.value!, onRetry: c.loadLogs)
                 else if (c.logs.isEmpty)
-                  const EmptyState(key: Key('auditEmpty'), icon: Icons.history_rounded, title: 'Nothing recorded', message: 'No activity matches these filters.')
+                  EmptyState(key: Key('auditEmpty'), icon: Icons.history_rounded, title: 'Nothing recorded'.tr, message: 'No activity matches these filters.'.tr)
                 else ...[
                   for (final l in c.logs) _LogRow(log: l, who: c.nameOf(l.employeeId)),
                   if (c.isLoadingMore.value) const Padding(padding: EdgeInsets.all(Space.s3), child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
@@ -181,7 +182,7 @@ class _IntegrityPanel extends StatelessWidget {
                 color: v == null ? p.textSecondary : (v.ok ? p.success : p.danger),
               ),
               const SizedBox(width: Space.s2),
-              Expanded(child: Text('Integrity', style: t.title.copyWith(color: p.textPrimary))),
+              Expanded(child: Text('Integrity'.tr, style: t.title.copyWith(color: p.textPrimary))),
               TextButton(
                 key: const Key('auditCheck'),
                 onPressed: c.checking.value ? null : c.checkIntegrity,
@@ -193,9 +194,9 @@ class _IntegrityPanel extends StatelessWidget {
           if (c.integrityError.value != null)
             Text(c.integrityError.value!, key: const Key('auditIntegrityError'), style: t.bodySmall.copyWith(color: p.dangerFg))
           else if (v == null)
-            Text('Each night the day\'s records are sealed. Check that nothing was changed since.', style: t.bodySmall.copyWith(color: p.textSecondary))
+            Text('Each night the day\'s records are sealed. Check that nothing was changed since.'.tr, style: t.bodySmall.copyWith(color: p.textSecondary))
           else if (v.days == 0)
-            Text('No sealed days in this period yet (a day is sealed the night after).', key: const Key('auditNoSeals'), style: t.bodySmall.copyWith(color: p.textSecondary))
+            Text('No sealed days in this period yet (a day is sealed the night after).'.tr, key: const Key('auditNoSeals'), style: t.bodySmall.copyWith(color: p.textSecondary))
           else if (v.ok)
             Text('All ${v.days} sealed day${v.days == 1 ? '' : 's'} still match. Nothing was changed.', key: const Key('auditIntegrityOk'), style: t.bodySmall.copyWith(color: p.textSecondary))
           else ...[
@@ -213,10 +214,10 @@ class _IntegrityPanel extends StatelessWidget {
                   children: [
                     Text(storeDayLabel(d.day), style: t.body.copyWith(color: p.textPrimary, fontWeight: FontWeight.w600)),
                     if (d.status == 'broken_chain')
-                      Text('The seal itself was altered or removed (broken chain).', style: t.bodySmall.copyWith(color: p.dangerFg))
+                      Text('The seal itself was altered or removed (broken chain).'.tr, style: t.bodySmall.copyWith(color: p.dangerFg))
                     else
                       for (final part in d.changedParts)
-                        Text('${part.label}: ${part.sealedCount} sealed, ${part.nowCount} now', style: t.bodySmall.copyWith(color: p.textSecondary)),
+                        Text('@a0: @a1 sealed, @a2 now'.trParams({'a0': part.label, 'a1': '${part.sealedCount}', 'a2': '${part.nowCount}'}), style: t.bodySmall.copyWith(color: p.textSecondary)),
                   ],
                 ),
               ),
@@ -237,6 +238,6 @@ class _LogRow extends StatelessWidget {
     key: Key('audit_${log.id}'),
     title: log.actionLabel,
     subtitle: [who, if (auditTypes[log.targetType] != null) auditTypes[log.targetType]!].join(' · '),
-    value: DateFormat('d MMM, HH:mm').format(log.createdAt.toLocal()),
+    value: localDigits(DateFormat('d MMM, HH:mm').format(log.createdAt.toLocal())),
   );
 }

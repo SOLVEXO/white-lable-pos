@@ -37,7 +37,7 @@ class CartLotInfo extends StatelessWidget {
               ),
             if (preview != null && !live && preview.asOf != null)
               Text(
-                'Suggested lot as of ${invDateTime(preview.asOf)}',
+                'Suggested lot as of @a0'.trParams({'a0': invDateTime(preview.asOf)}),
                 key: Key('lotAsOf_${item.cartKey}'),
                 style: t.caption.copyWith(color: p.textMuted),
               ),
@@ -48,11 +48,11 @@ class CartLotInfo extends StatelessWidget {
               ),
             if (canAsk) ...[
               const SizedBox(height: Space.s1),
-              Text('Only ${preview!.qty - preview.shortBy} sellable; ${preview.expiredUnits} expired.', style: t.caption.copyWith(color: p.dangerFg)),
+              Text('Only @a0 sellable; @a1 expired.'.trParams({'a0': '${preview!.qty - preview.shortBy}', 'a1': '${preview.expiredUnits}'}), style: t.caption.copyWith(color: p.dangerFg)),
               const SizedBox(height: Space.s1),
               AppButton(
                 key: Key('sellExpired_${item.cartKey}'),
-                label: 'Sell expired stock (manager)',
+                label: 'Sell expired stock (manager)'.tr,
                 icon: Icons.lock_person_outlined,
                 variant: AppButtonVariant.secondary,
                 expand: false,
@@ -67,7 +67,7 @@ class CartLotInfo extends StatelessWidget {
                   const SizedBox(width: Space.s1),
                   Expanded(
                     child: Text(
-                      'Expired stock approved by a manager',
+                      'Expired stock approved by a manager'.tr,
                       key: Key('expiredApproved_${item.cartKey}'),
                       style: t.caption.copyWith(color: p.dangerFg),
                     ),
@@ -76,7 +76,7 @@ class CartLotInfo extends StatelessWidget {
                     key: Key('withdrawExpired_${item.cartKey}'),
                     onPressed: () => c.withdrawSellExpired(item),
                     style: TextButton.styleFrom(minimumSize: const Size(Space.minTouch, Space.minTouch), foregroundColor: p.accentFg),
-                    child: Text('Undo', style: t.label.copyWith(color: p.accentFg)),
+                    child: Text('Undo'.tr, style: t.label.copyWith(color: p.accentFg)),
                   ),
                 ],
               ),

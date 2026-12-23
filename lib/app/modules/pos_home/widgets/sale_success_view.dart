@@ -108,7 +108,7 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
         AppToast.success('Receipt printed.');
       } else {
         AppToast.error('$error You can also share it as PDF.');
-        await PrintFallbackSheet.offer(message: error, title: 'Receipt ${r.receiptNumber}', pdf: () async => Uint8List.fromList(await ReceiptPdfBuilder.build(data: r)));
+        await PrintFallbackSheet.offer(message: error, title: 'Receipt @a0'.trParams({'a0': r.receiptNumber}), pdf: () async => Uint8List.fromList(await ReceiptPdfBuilder.build(data: r)));
       }
     } finally {
       if (mounted) setState(() => _printing = false);
@@ -214,7 +214,7 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
                       Expanded(
                         child: AppButton(
                           key: const Key('printAgain'),
-                          label: 'Print again',
+                          label: 'Print again'.tr,
                           icon: Icons.print_outlined,
                           variant: AppButtonVariant.secondary,
                           loading: _printing,
@@ -225,7 +225,7 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
                       Expanded(
                         child: AppButton(
                           key: const Key('shareReceipt'),
-                          label: 'Share',
+                          label: 'Share'.tr,
                           icon: Icons.ios_share_rounded,
                           variant: AppButtonVariant.secondary,
                           loading: _sharing,
@@ -235,7 +235,7 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
                     ],
                   ),
                   const SizedBox(height: Space.s3),
-                  AppButton(key: const Key('newSale'), label: 'New sale', icon: Icons.add_rounded, size: AppButtonSize.lg, onPressed: () => Get.back<void>()),
+                  AppButton(key: const Key('newSale'), label: 'New sale'.tr, icon: Icons.add_rounded, size: AppButtonSize.lg, onPressed: () => Get.back<void>()),
                 ],
                );
                return short ? SingleChildScrollView(child: column) : column;
@@ -306,7 +306,7 @@ class _Paper extends StatelessWidget {
             const ReceiptDivider(padding: EdgeInsets.symmetric(vertical: Space.s2)),
             Row(
               children: [
-                Expanded(child: Text('Total', style: t.subtitle.copyWith(color: p.textPrimary))),
+                Expanded(child: Text('Total'.tr, style: t.subtitle.copyWith(color: p.textPrimary))),
                 AmountText(receipt.total, key: const Key('successTotal'), style: t.amountLg),
               ],
             ),
@@ -335,7 +335,7 @@ class _DigitalReceipt extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     if (offline && link == null) {
-      return Text('The digital receipt (QR) is available once this sale syncs.', key: const Key('digitalReceiptOffline'), textAlign: TextAlign.center, style: t.caption.copyWith(color: p.textMuted));
+      return Text('The digital receipt (QR) is available once this sale syncs.'.tr, key: const Key('digitalReceiptOffline'), textAlign: TextAlign.center, style: t.caption.copyWith(color: p.textMuted));
     }
     if (link == null) {
       return loading ? const SizedBox(height: 4, child: LinearProgressIndicator(key: Key('digitalReceiptLoading'))) : const SizedBox.shrink();
@@ -355,9 +355,9 @@ class _DigitalReceipt extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Digital receipt', style: t.subtitle.copyWith(color: p.textPrimary)),
+                Text('Digital receipt'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
                 Text(offline ? 'The customer can scan it now — it shows "syncing" until this sale reaches the server.' : 'The customer scans this to see their receipt — no personal details on it.', style: t.caption.copyWith(color: p.textSecondary)),
-                TextButton.icon(key: const Key('shareReceiptLink'), onPressed: onShare, icon: const Icon(Icons.link_rounded, size: 18), label: const Text('Share link')),
+                TextButton.icon(key: const Key('shareReceiptLink'), onPressed: onShare, icon: const Icon(Icons.link_rounded, size: 18), label: Text('Share link'.tr)),
               ],
             ),
           ),

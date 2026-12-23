@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -48,12 +49,12 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
     final ok = await Get.dialog<bool>(
       AlertDialog(
         key: const Key('trackingDialog'),
-        title: Text('Ship #${o.orderNumber}'),
+        title: Text('Ship #@a0'.trParams({'a0': o.orderNumber})),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(key: const Key('trackingCarrier'), controller: carrier, decoration: const InputDecoration(labelText: 'Courier name (optional)')),
-          TextField(key: const Key('trackingNumber'), controller: number, decoration: const InputDecoration(labelText: 'Tracking number (optional)')),
+          TextField(key: const Key('trackingCarrier'), controller: carrier, decoration: InputDecoration(labelText: 'Courier name (optional)'.tr)),
+          TextField(key: const Key('trackingNumber'), controller: number, decoration: InputDecoration(labelText: 'Tracking number (optional)'.tr)),
         ]),
-        actions: [TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')), TextButton(key: const Key('trackingConfirm'), onPressed: () => Get.back(result: true), child: const Text('Mark shipped'))],
+        actions: [TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)), TextButton(key: const Key('trackingConfirm'), onPressed: () => Get.back(result: true), child: Text('Mark shipped'.tr))],
       ),
     );
     final out = <String, String>{if (carrier.text.trim().isNotEmpty) 'carrier': carrier.text.trim(), if (number.text.trim().isNotEmpty) 'trackingNumber': number.text.trim()};
@@ -65,12 +66,12 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
   Future<String?> _askCollect(OnlineOrder o) => Get.dialog<String>(
     AlertDialog(
       key: const Key('collectDialog'),
-      title: const Text('Collect the payment'),
+      title: Text('Collect the payment'.tr),
       content: Text('This order is not paid yet. Collect ${o.currency ?? ''} ${o.total.toStringAsFixed(2)} before handing it over.'),
       actions: [
-        TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
-        TextButton(key: const Key('collectCash'), onPressed: () => Get.back(result: 'cash'), child: const Text('Cash received')),
-        TextButton(key: const Key('collectCard'), onPressed: () => Get.back(result: 'card'), child: const Text('Card received')),
+        TextButton(onPressed: () => Get.back(), child: Text('Cancel'.tr)),
+        TextButton(key: const Key('collectCash'), onPressed: () => Get.back(result: 'cash'), child: Text('Cash received'.tr)),
+        TextButton(key: const Key('collectCard'), onPressed: () => Get.back(result: 'card'), child: Text('Card received'.tr)),
       ],
     ),
   );
@@ -79,9 +80,9 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
     final reasonCtl = TextEditingController();
     final ok = await Get.dialog<bool>(
       AlertDialog(
-        title: Text('Cancel #${o.orderNumber}?'),
-        content: TextField(key: const Key('cancelReason'), controller: reasonCtl, decoration: const InputDecoration(labelText: 'Why is it cancelled?')),
-        actions: [TextButton(onPressed: () => Get.back(result: false), child: const Text('Keep it')), TextButton(key: const Key('cancelConfirm'), onPressed: () => Get.back(result: true), child: const Text('Cancel order'))],
+        title: Text('Cancel #@a0?'.trParams({'a0': o.orderNumber})),
+        content: TextField(key: const Key('cancelReason'), controller: reasonCtl, decoration: InputDecoration(labelText: 'Why is it cancelled?'.tr)),
+        actions: [TextButton(onPressed: () => Get.back(result: false), child: Text('Keep it'.tr)), TextButton(key: const Key('cancelConfirm'), onPressed: () => Get.back(result: true), child: Text('Cancel order'.tr))],
       ),
     );
     if (ok != true || reasonCtl.text.trim().isEmpty) return;
@@ -101,7 +102,7 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
   Future<void> _print(OnlineOrder o) async {
     final err = await c.printPackingSlip(o);
     if (err == null) {
-      CustomAppSnackbar.success('Packing slip printed');
+      CustomAppSnackbar.success('Packing slip printed'.tr);
     } else {
       CustomAppSnackbar.error(err);
     }
@@ -114,13 +115,13 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
     final go = await Get.dialog<bool>(
       AlertDialog(
         key: const Key('returnDialog'),
-        title: Text('Return from #${o.orderNumber}'),
+        title: Text('Return from #@a0'.trParams({'a0': o.orderNumber})),
         content: StatefulBuilder(
           builder: (ctx, set) => SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (final i in o.items.where((i) => i.returnable > 0))
                 Row(children: [
-                  Expanded(child: Text('${i.name} (${i.returnable} left)')),
+                  Expanded(child: Text('@a0 (@a1 left)'.trParams({'a0': i.name, 'a1': '${i.returnable}'}))),
                   IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: () => set(() => qty[i.itemId] = ((qty[i.itemId] ?? 0) - 1).clamp(0, i.returnable))),
                   Text('${qty[i.itemId] ?? 0}', key: Key('retQty_${i.itemId}')),
                   IconButton(key: Key('retPlus_${i.itemId}'), icon: const Icon(Icons.add_circle_outline), onPressed: () => set(() => qty[i.itemId] = ((qty[i.itemId] ?? 0) + 1).clamp(0, i.returnable))),
@@ -130,7 +131,7 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
             ]),
           ),
         ),
-        actions: [TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')), TextButton(key: const Key('returnConfirm'), onPressed: () => Get.back(result: true), child: const Text('Return'))],
+        actions: [TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)), TextButton(key: const Key('returnConfirm'), onPressed: () => Get.back(result: true), child: Text('Return'.tr))],
       ),
     );
     if (go != true || qty.values.every((v) => v == 0)) return;
@@ -151,7 +152,7 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
     final t = context.type;
     return Obx(() {
       final o = order;
-      if (o == null) return InvScaffold(title: 'Order', body: const Center(child: Text('This order is no longer on the till.')));
+      if (o == null) return InvScaffold(title: 'Order'.tr, body: Center(child: Text('This order is no longer on the till.'.tr)));
       final stage = o.queuedStage ?? o.stage;
       return InvScaffold(
         title: '#${o.orderNumber}',
@@ -161,13 +162,13 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
             radius: Radii.rMd,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${o.stageLabel(stage)} · ${o.typeLabel}', key: const Key('detailStage'), style: t.title.copyWith(color: p.textPrimary)),
-              if (o.queuedStage != null) Text('This change is waiting to sync.', style: t.caption.copyWith(color: p.warning)),
+              if (o.queuedStage != null) Text('This change is waiting to sync.'.tr, style: t.caption.copyWith(color: p.warning)),
               const SizedBox(height: Space.s2),
               Text(o.customerName ?? 'Customer', style: t.body.copyWith(color: p.textPrimary)),
               if ((o.customerPhone ?? '').isNotEmpty) Text(o.customerPhone!, style: t.caption.copyWith(color: p.textSecondary)),
               if (!o.isPickup && (o.address ?? '').isNotEmpty) Text(o.address!, style: t.caption.copyWith(color: p.textSecondary)),
-              if (o.isPickup && (o.pickupLocationName ?? '').isNotEmpty) Text('Pickup at ${o.pickupLocationName}', style: t.caption.copyWith(color: p.textSecondary)),
-              if (o.createdAt != null) Text('Placed ${DateFormat('d MMM HH:mm').format(o.createdAt!.toLocal())}', style: t.caption.copyWith(color: p.textMuted)),
+              if (o.isPickup && (o.pickupLocationName ?? '').isNotEmpty) Text('Pickup at @a0'.trParams({'a0': '${o.pickupLocationName}'}), style: t.caption.copyWith(color: p.textSecondary)),
+              if (o.createdAt != null) Text('Placed ${localDigits(DateFormat('d MMM HH:mm').format(o.createdAt!.toLocal()))}', style: t.caption.copyWith(color: p.textMuted)),
             ]),
           ),
           if (o.shipping != null) ...[
@@ -176,10 +177,10 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
               key: const Key('shippingCard'),
               radius: Radii.rMd,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Shipping', style: t.subtitle.copyWith(color: p.textPrimary)),
-                if ((o.shipping!.carrier ?? '').isNotEmpty) Text('Courier: ${o.shipping!.carrier}', key: const Key('shipCarrier'), style: t.body.copyWith(color: p.textPrimary)),
+                Text('Shipping'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
+                if ((o.shipping!.carrier ?? '').isNotEmpty) Text('Courier: @a0'.trParams({'a0': '${o.shipping!.carrier}'}), key: const Key('shipCarrier'), style: t.body.copyWith(color: p.textPrimary)),
                 if ((o.shipping!.trackingNumber ?? '').isNotEmpty) SelectableText('Tracking number: ${o.shipping!.trackingNumber}', key: const Key('shipNumber'), style: t.body.copyWith(color: p.textPrimary)),
-                if (o.shipping!.shippedAt != null) Text('Shipped ${DateFormat('d MMM HH:mm').format(o.shipping!.shippedAt!.toLocal())}${(o.shipping!.shippedBy ?? '').isNotEmpty ? ' by ${o.shipping!.shippedBy}' : ''}', key: const Key('shipWhen'), style: t.caption.copyWith(color: p.textSecondary)),
+                if (o.shipping!.shippedAt != null) Text('Shipped ${localDigits(DateFormat('d MMM HH:mm').format(o.shipping!.shippedAt!.toLocal()))}${(o.shipping!.shippedBy ?? '').isNotEmpty ? ' by ${o.shipping!.shippedBy}' : ''}', key: const Key('shipWhen'), style: t.caption.copyWith(color: p.textSecondary)),
               ]),
             ),
           ],
@@ -189,7 +190,7 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
             child: Column(children: [
               for (final i in o.items) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [Expanded(child: Text('${i.qty} × ${i.name}${i.returnedQty > 0 ? ' (${i.returnedQty} returned)' : ''}')), Text(i.total.toStringAsFixed(2))])),
               const Divider(),
-              if (o.shippingFee > 0) Row(children: [const Expanded(child: Text('Delivery')), Text(o.shippingFee.toStringAsFixed(2))]),
+              if (o.shippingFee > 0) Row(children: [Expanded(child: Text('Delivery'.tr)), Text(o.shippingFee.toStringAsFixed(2))]),
               Row(children: [Expanded(child: Text(o.isPaid ? 'Total (paid)' : 'Total due', style: t.subtitle)), Text('${o.currency ?? ''} ${o.total.toStringAsFixed(2)}'.trim(), style: t.subtitle)]),
             ]),
           ),
@@ -197,16 +198,16 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
           for (final s in o.nextStages.take(1))
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s2),
-              child: AppButton(key: Key('step_${s.wire}'), label: 'Mark ${o.stageLabel(s).toLowerCase()}', onPressed: c.busy.value ? null : () => _step(o, s)),
+              child: AppButton(key: Key('step_${s.wire}'), label: 'Mark @a0'.trParams({'a0': o.stageLabel(s).toLowerCase()}), onPressed: c.busy.value ? null : () => _step(o, s)),
             ),
           if (o.nextStages.length > 1)
-            Wrap(spacing: Space.s2, children: [for (final s in o.nextStages.skip(1)) OutlinedButton(key: Key('skip_${s.wire}'), onPressed: c.busy.value ? null : () => _step(o, s), child: Text('Skip to ${o.stageLabel(s).toLowerCase()}'))]),
+            Wrap(spacing: Space.s2, children: [for (final s in o.nextStages.skip(1)) OutlinedButton(key: Key('skip_${s.wire}'), onPressed: c.busy.value ? null : () => _step(o, s), child: Text('Skip to @a0'.trParams({'a0': o.stageLabel(s).toLowerCase()})))]),
           const SizedBox(height: Space.s2),
-          AppButton(key: const Key('printSlip'), label: 'Print packing slip', variant: AppButtonVariant.secondary, icon: Icons.print_outlined, onPressed: () => _print(o)),
-          if (!o.stage.isFinished) ...[const SizedBox(height: Space.s2), AppButton(key: const Key('cancelOrder'), label: 'Cancel order', variant: AppButtonVariant.ghost, onPressed: c.busy.value ? null : () => _cancel(o))],
+          AppButton(key: const Key('printSlip'), label: 'Print packing slip'.tr, variant: AppButtonVariant.secondary, icon: Icons.print_outlined, onPressed: () => _print(o)),
+          if (!o.stage.isFinished) ...[const SizedBox(height: Space.s2), AppButton(key: const Key('cancelOrder'), label: 'Cancel order'.tr, variant: AppButtonVariant.ghost, onPressed: c.busy.value ? null : () => _cancel(o))],
           if ((o.stage == OnlineStage.handedOver || o.stage == OnlineStage.delivered) && o.isPaid && o.items.any((i) => i.returnable > 0)) ...[
             const SizedBox(height: Space.s2),
-            AppButton(key: const Key('returnOrder'), label: 'Return items', variant: AppButtonVariant.secondary, icon: Icons.assignment_return_outlined, onPressed: c.busy.value ? null : () => _return(o)),
+            AppButton(key: const Key('returnOrder'), label: 'Return items'.tr, variant: AppButtonVariant.secondary, icon: Icons.assignment_return_outlined, onPressed: c.busy.value ? null : () => _return(o)),
           ],
         ]),
       );

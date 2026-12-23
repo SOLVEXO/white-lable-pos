@@ -18,7 +18,7 @@ class ReportEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: Space.s6),
-    child: EmptyState(key: const Key('reportEmpty'), icon: Icons.insights_outlined, title: 'Nothing to show', message: message),
+    child: EmptyState(key: const Key('reportEmpty'), icon: Icons.insights_outlined, title: 'Nothing to show'.tr, message: message),
   );
 }
 
@@ -80,17 +80,17 @@ class _Sales extends StatelessWidget {
     final stats = ReportStatGrid(
       children: [
         ReportStat(
-          label: 'Net sales (ex tax, after returns)',
+          label: 'Net sales (ex tax, after returns)'.tr,
           value: r.head.money(t.netSalesMinor),
           change: prev == null ? null : changePercent(t.netSalesMinor, prev.netSalesMinor),
           valueKey: const Key('salesNet'),
         ),
-        ReportStat(label: 'Transactions', value: '${t.transactions}', change: prev == null ? null : changePercent(t.transactions, prev.transactions)),
-        ReportStat(label: 'Average basket', value: r.head.money(t.averageBasketMinor), change: prev == null ? null : changePercent(t.averageBasketMinor, prev.averageBasketMinor)),
-        ReportStat(label: 'Gross sales (incl. tax)', value: r.head.money(t.grossSalesMinor)),
-        ReportStat(label: 'Tax', value: r.head.money(t.taxMinor)),
-        ReportStat(label: 'Discounts', value: r.head.money(t.discountMinor)),
-        ReportStat(label: 'Returns', value: '${t.returns} · ${r.head.money(t.returnsMinor)}', change: prev == null ? null : changePercent(t.returnsMinor, prev.returnsMinor), goodWhenUp: false),
+        ReportStat(label: 'Transactions'.tr, value: '${t.transactions}', change: prev == null ? null : changePercent(t.transactions, prev.transactions)),
+        ReportStat(label: 'Average basket'.tr, value: r.head.money(t.averageBasketMinor), change: prev == null ? null : changePercent(t.averageBasketMinor, prev.averageBasketMinor)),
+        ReportStat(label: 'Gross sales (incl. tax)'.tr, value: r.head.money(t.grossSalesMinor)),
+        ReportStat(label: 'Tax'.tr, value: r.head.money(t.taxMinor)),
+        ReportStat(label: 'Discounts'.tr, value: r.head.money(t.discountMinor)),
+        ReportStat(label: 'Returns'.tr, value: '${t.returns} · ${r.head.money(t.returnsMinor)}', change: prev == null ? null : changePercent(t.returnsMinor, prev.returnsMinor), goodWhenUp: false),
       ],
     );
     final chart = r.byDay.length < 2
@@ -152,37 +152,37 @@ class _Profit extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (t.netSalesMinor == 0 && t.expensesMinor == 0) const ReportEmpty(message: 'No sales and no expenses in this period. Pick another period above.'),
+        if (t.netSalesMinor == 0 && t.expensesMinor == 0) ReportEmpty(message: 'No sales and no expenses in this period. Pick another period above.'.tr),
         ReportStatGrid(
           children: [
-            ReportStat(label: 'Net sales (ex tax)', value: m(t.netSalesMinor), change: prev == null ? null : changePercent(t.netSalesMinor, prev.netSalesMinor)),
+            ReportStat(label: 'Net sales (ex tax)'.tr, value: m(t.netSalesMinor), change: prev == null ? null : changePercent(t.netSalesMinor, prev.netSalesMinor)),
             if (!r.head.costsHidden) ...[
               // G4.8: no cost figures at all when the owner hides them from managers (never zeros)
-              ReportStat(label: 'Cost of goods sold', value: m(t.costOfGoodsSoldMinor)),
+              ReportStat(label: 'Cost of goods sold'.tr, value: m(t.costOfGoodsSoldMinor)),
               ReportStat(
-                label: 'Gross margin',
+                label: 'Gross margin'.tr,
                 value: m(t.grossMarginMinor),
                 valueKey: const Key('profitGross'),
                 note: t.marginPercent == null ? null : '${t.marginPercent!.toStringAsFixed(1)} % of sales with a cost',
                 change: prev == null ? null : changePercent(t.grossMarginMinor, prev.grossMarginMinor),
               ),
             ],
-            ReportStat(label: 'Expenses', value: m(t.expensesMinor), change: prev == null ? null : changePercent(t.expensesMinor, prev.expensesMinor), goodWhenUp: false),
+            ReportStat(label: 'Expenses'.tr, value: m(t.expensesMinor), change: prev == null ? null : changePercent(t.expensesMinor, prev.expensesMinor), goodWhenUp: false),
             if (!r.head.costsHidden) ...[
               ReportStat(
-                label: 'After expenses',
+                label: 'After expenses'.tr,
                 value: m(t.afterExpensesMinor),
                 valueKey: const Key('profitAfter'),
                 change: prev == null ? null : changePercent(t.afterExpensesMinor, prev.afterExpensesMinor),
               ),
-              ReportStat(label: 'Cost coverage', value: t.costCoveragePercent == null ? '—' : '${t.costCoveragePercent!.toStringAsFixed(1)} %', valueKey: const Key('profitCoverage')),
+              ReportStat(label: 'Cost coverage'.tr, value: t.costCoveragePercent == null ? '—' : '${t.costCoveragePercent!.toStringAsFixed(1)} %', valueKey: const Key('profitCoverage')),
             ],
           ],
         ),
 
         const SizedBox(height: Space.s3),
         if (!r.head.costsHidden) ...[
-        Text('What the figures mean', style: context.type.subtitle.copyWith(color: pal.textPrimary)),
+        Text('What the figures mean'.tr, style: context.type.subtitle.copyWith(color: pal.textPrimary)),
         const SizedBox(height: Space.s1),
         Text(
           r.grossMarginLabel ?? 'Gross margin: net sales − cost of goods sold',
@@ -237,7 +237,7 @@ class _Products extends StatelessWidget {
         if (r.products.isEmpty)
           const ReportEmpty()
         else ...[
-          if (r.count > r.products.length) Text('Top ${r.products.length} of ${r.count}', style: context.type.caption.copyWith(color: context.palette.textMuted)),
+          if (r.count > r.products.length) Text('Top @a0 of @a1'.trParams({'a0': '${r.products.length}', 'a1': '${r.count}'}), style: context.type.caption.copyWith(color: context.palette.textMuted)),
           for (final x in r.products)
             ReportRow(
               key: Key('product_${x.variantId ?? 'custom'}'),
@@ -278,7 +278,7 @@ class _Categories extends StatelessWidget {
       right: Column(
         children: [
           for (final x in r.categories)
-            ReportRow(title: x.name, subtitle: '${_q(x.qty)} sold', value: m(x.netSalesMinor), detail: r.head.costsHidden ? null : (x.marginPercent == null ? 'Margin unknown' : 'Margin ${x.marginPercent!.toStringAsFixed(1)} %')),
+            ReportRow(title: x.name, subtitle: '@a0 sold'.trParams({'a0': _q(x.qty)}), value: m(x.netSalesMinor), detail: r.head.costsHidden ? null : (x.marginPercent == null ? 'Margin unknown' : 'Margin ${x.marginPercent!.toStringAsFixed(1)} %')),
         ],
       ),
     );
@@ -298,13 +298,13 @@ class _Tax extends StatelessWidget {
       children: [
         ReportStatGrid(
           children: [
-            ReportStat(label: 'Net tax', value: m(tt.netTaxMinor), valueKey: const Key('taxNet')),
-            ReportStat(label: 'Invoices', value: '${tt.invoices}', note: 'Tax ${m(tt.invoiceTaxMinor)}'),
-            ReportStat(label: 'Credit notes', value: '${tt.creditNotes}', note: 'Tax ${m(tt.creditNoteTaxMinor)}'),
+            ReportStat(label: 'Net tax'.tr, value: m(tt.netTaxMinor), valueKey: const Key('taxNet')),
+            ReportStat(label: 'Invoices'.tr, value: '${tt.invoices}', note: 'Tax ${m(tt.invoiceTaxMinor)}'),
+            ReportStat(label: 'Credit notes'.tr, value: '${tt.creditNotes}', note: 'Tax ${m(tt.creditNoteTaxMinor)}'),
           ],
         ),
         const SizedBox(height: Space.s2),
-        Text('Net tax = tax on invoices − tax on credit notes.', style: context.type.caption.copyWith(color: context.palette.textMuted)),
+        Text('Net tax = tax on invoices − tax on credit notes.'.tr, style: context.type.caption.copyWith(color: context.palette.textMuted)),
         const InvSectionTitle('By tax category and HS code'),
         if (r.rows.isEmpty)
           const ReportEmpty()
@@ -354,7 +354,7 @@ class _Payments extends StatelessWidget {
           if (r.cardTerminal != null)
             ReportRow(
               key: const Key('pay_card_terminal'),
-              title: 'of which on a bank terminal',
+              title: 'of which on a bank terminal'.tr,
               subtitle: '${r.cardTerminal!.payments} payment${r.cardTerminal!.payments == 1 ? '' : 's'} · part of Card',
               value: m(r.cardTerminal!.netMinor),
               detail: 'Paid ${m(r.cardTerminal!.paidMinor)} · refunded ${m(r.cardTerminal!.refundedMinor)}',
@@ -383,7 +383,7 @@ class _Cashiers extends StatelessWidget {
             child: InputChip(key: const Key('cashierFilterChip'), label: Text(r.cashiers.firstOrNull?.name ?? 'One cashier'), onDeleted: () => c.setEmployee(null)),
           ),
         if (r.cashiers.isEmpty)
-          const ReportEmpty(message: 'No sales or shifts in this period. Pick another period above.')
+          ReportEmpty(message: 'No sales or shifts in this period. Pick another period above.'.tr)
         else
           for (final x in r.cashiers)
             ReportRow(

@@ -126,7 +126,7 @@ class _Info extends StatelessWidget {
     final open = phase == QrPhase.waiting || phase == QrPhase.checking;
     final ended = phase == QrPhase.expired || phase == QrPhase.failed || phase == QrPhase.cancelled;
     final top = <Widget>[
-        Text('Raast QR', style: context.type.label.copyWith(color: p.textSecondary), textAlign: TextAlign.center),
+        Text('Raast QR'.tr, style: context.type.label.copyWith(color: p.textSecondary), textAlign: TextAlign.center),
         const SizedBox(height: Space.s1),
         // the customer reads this from across the counter
         Center(child: AmountText(amount, key: const Key('qrAmount'), style: context.type.amountDisplay)),
@@ -147,20 +147,20 @@ class _Info extends StatelessWidget {
       ];
     final bottom = <Widget>[
         const SizedBox(height: Space.s6),
-        if (open) AppButton(key: const Key('qrCancel'), label: 'Cancel payment', variant: AppButtonVariant.secondary, size: AppButtonSize.lg, loading: busy, onPressed: busy ? null : c.cancel),
+        if (open) AppButton(key: const Key('qrCancel'), label: 'Cancel payment'.tr, variant: AppButtonVariant.secondary, size: AppButtonSize.lg, loading: busy, onPressed: busy ? null : c.cancel),
         if (ended) ...[
-          AppButton(key: const Key('qrRegenerate'), label: 'Generate new QR', size: AppButtonSize.lg, icon: Icons.qr_code_2_rounded, loading: busy, onPressed: busy ? null : c.regenerate),
+          AppButton(key: const Key('qrRegenerate'), label: 'Generate new QR'.tr, size: AppButtonSize.lg, icon: Icons.qr_code_2_rounded, loading: busy, onPressed: busy ? null : c.regenerate),
           const SizedBox(height: Space.s3),
-          AppButton(key: const Key('qrAnother'), label: 'Choose another method', variant: AppButtonVariant.secondary, size: AppButtonSize.lg, onPressed: busy ? null : c.giveUp),
+          AppButton(key: const Key('qrAnother'), label: 'Choose another method'.tr, variant: AppButtonVariant.secondary, size: AppButtonSize.lg, onPressed: busy ? null : c.giveUp),
         ],
         if (phase == QrPhase.unavailable) ...[
-          AppButton(key: const Key('qrRetry'), label: 'Try again', size: AppButtonSize.lg, onPressed: busy ? null : c.regenerate),
+          AppButton(key: const Key('qrRetry'), label: 'Try again'.tr, size: AppButtonSize.lg, onPressed: busy ? null : c.regenerate),
           const SizedBox(height: Space.s3),
-          AppButton(key: const Key('qrBack'), label: 'Choose another method', variant: AppButtonVariant.secondary, size: AppButtonSize.lg, onPressed: c.giveUp),
+          AppButton(key: const Key('qrBack'), label: 'Choose another method'.tr, variant: AppButtonVariant.secondary, size: AppButtonSize.lg, onPressed: c.giveUp),
         ],
         if (showSimulate && kDebugMode && open) ...[
           const SizedBox(height: Space.s4),
-          AppButton(key: const Key('qrSimulate'), label: 'Simulate customer paid (mock)', variant: AppButtonVariant.ghost, onPressed: c.simulatePaid),
+          AppButton(key: const Key('qrSimulate'), label: 'Simulate customer paid (mock)'.tr, variant: AppButtonVariant.ghost, onPressed: c.simulatePaid),
         ],
       ];
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [if (showTop) ...top, if (showActions) ...bottom]);
@@ -181,7 +181,7 @@ class _Countdown extends StatelessWidget {
       final low = left <= 30;
       return Semantics(
         liveRegion: true,
-        label: 'QR valid for ${_mmss(left)}',
+        label: 'QR valid for @a0'.trParams({'a0': _mmss(left)}),
         child: Column(
           children: [
             Text(_mmss(left), key: const Key('qrCountdown'), style: context.type.amountXl.copyWith(color: low ? p.warningFg : p.textPrimary)),

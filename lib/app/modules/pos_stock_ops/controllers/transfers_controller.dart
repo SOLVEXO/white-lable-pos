@@ -68,7 +68,7 @@ class TransfersController extends GetxController {
     final r = await _repo.getTransfers(await reportsStoreId(_storeIdOverride), status: status.value == 'open' ? 'all' : status.value);
     if (ticket != _ticket) return;
     if (r == null) {
-      error.value = stockOpsErrorMessage(_repo.lastErrorCode, message: 'Could not load the transfers. Try again.');
+      error.value = stockOpsErrorMessage(_repo.lastErrorCode, message: 'Could not load the transfers. Try again.'.tr);
     } else {
       transfers.assignAll(status.value == 'open' ? r.where((t) => t.open) : r);
     }

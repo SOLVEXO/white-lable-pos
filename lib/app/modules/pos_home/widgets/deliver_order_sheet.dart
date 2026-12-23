@@ -75,11 +75,11 @@ class _DeliverOrderSheetState extends State<DeliverOrderSheet> {
       padding: EdgeInsets.fromLTRB(Space.s4, Space.s4, Space.s4, Space.s4 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Deliver to customer', style: context.type.title),
+          Text('Deliver to customer'.tr, style: context.type.title),
           const SizedBox(height: Space.s3),
           SegmentedButton<String>(
             key: const Key('deliverType'),
-            segments: const [ButtonSegment(value: 'pickup', label: Text('Pickup')), ButtonSegment(value: 'local_delivery', label: Text('Local')), ButtonSegment(value: 'ship', label: Text('Ship'))],
+            segments: [ButtonSegment(value: 'pickup', label: Text('Pickup'.tr)), ButtonSegment(value: 'local_delivery', label: Text('Local'.tr)), ButtonSegment(value: 'ship', label: Text('Ship'.tr))],
             selected: {type},
             onSelectionChanged: (v) => setState(() => type = v.first),
           ),
@@ -89,7 +89,7 @@ class _DeliverOrderSheetState extends State<DeliverOrderSheet> {
           if (type != 'pickup') ...[f('deliverAddress', 'Address', address), f('deliverCity', 'City', city), f('deliverFee', 'Delivery fee', fee, k: TextInputType.number)],
           SegmentedButton<String>(
             key: const Key('deliverPay'),
-            segments: const [ButtonSegment(value: 'cod', label: Text('Pay on delivery')), ButtonSegment(value: 'cash', label: Text('Cash now')), ButtonSegment(value: 'card', label: Text('Card now'))],
+            segments: [ButtonSegment(value: 'cod', label: Text('Pay on delivery'.tr)), ButtonSegment(value: 'cash', label: Text('Cash now'.tr)), ButtonSegment(value: 'card', label: Text('Card now'.tr))],
             selected: {pay},
             onSelectionChanged: (v) => setState(() => pay = v.first),
           ),

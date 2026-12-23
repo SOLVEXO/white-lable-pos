@@ -55,7 +55,7 @@ class _ClockHomeCardState extends State<ClockHomeCard> {
                       key: const Key('clockHomeShift'),
                       style: t.body.copyWith(color: p.textPrimary),
                     ),
-                    if (s.clockedIn) Text('Since ${teamTime(s.since)}', style: t.caption.copyWith(color: p.textMuted)),
+                    if (s.clockedIn) Text('Since @a0'.trParams({'a0': teamTime(s.since)}), style: t.caption.copyWith(color: p.textMuted)),
                   ],
                 ),
               ),

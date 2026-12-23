@@ -113,7 +113,7 @@ class _DueHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Amount due', style: context.type.label.copyWith(color: p.textSecondary)),
+              Text('Amount due'.tr, style: context.type.label.copyWith(color: p.textSecondary)),
               // its own Obx: this widget's build is not inside the sheet's Obx, so reads here would never refresh
               Obx(() => AmountText(Money.format(c.total), style: context.type.amountXl)),
             ],
@@ -121,7 +121,7 @@ class _DueHeader extends StatelessWidget {
         ),
         IconButton(
           key: const Key('paymentClose'),
-          tooltip: 'Close',
+          tooltip: 'Close'.tr,
           constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
           icon: Icon(Icons.close_rounded, color: busy ? p.textMuted.withValues(alpha: 0.4) : p.textSecondary),
           onPressed: busy ? null : () => Get.back(),
@@ -161,7 +161,7 @@ class _MethodTiles extends StatelessWidget {
                 children: [
                   Icon(qr.availability == QrAvailability.needsInternet ? Icons.cloud_off_rounded : Icons.lock_outline_rounded, size: 16, color: p.textMuted),
                   const SizedBox(width: Space.s2),
-                  Expanded(child: Text('Raast QR: ${qr.message}', style: context.type.caption.copyWith(color: p.textSecondary))),
+                  Expanded(child: Text('Raast QR: @a0'.trParams({'a0': '${qr.message}'}), style: context.type.caption.copyWith(color: p.textSecondary))),
                 ],
               ),
             ),
@@ -215,7 +215,7 @@ class _QrHint extends StatelessWidget {
             const SizedBox(width: Space.s3),
             Expanded(
               child: Text(
-                'A QR code is shown for the customer to scan with their bank app. The sale is completed only after the payment is confirmed.',
+                'A QR code is shown for the customer to scan with their bank app. The sale is completed only after the payment is confirmed.'.tr,
                 style: context.type.bodySmall.copyWith(color: p.textPrimary),
               ),
             ),
@@ -246,7 +246,7 @@ class _CashEntry extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Cash received', style: context.type.label.copyWith(color: p.textSecondary)),
+          Text('Cash received'.tr, style: context.type.label.copyWith(color: p.textSecondary)),
           const SizedBox(height: Space.s1),
           Container(
             key: const Key('cashReceivedDisplay'),
@@ -288,19 +288,19 @@ class _CashEntry extends StatelessWidget {
           Semantics(
             liveRegion: true,
             child: !typed
-                ? Text('Enter the amount received', textAlign: TextAlign.center, style: context.type.bodySmall.copyWith(color: p.textMuted))
+                ? Text('Enter the amount received'.tr, textAlign: TextAlign.center, style: context.type.bodySmall.copyWith(color: p.textMuted))
                 : (c.isCashUnderTendered
                     ? Row(
                         key: const Key('amountShort'),
                         children: [
-                          Expanded(child: Text('Amount short', style: context.type.subtitle.copyWith(color: p.dangerFg))),
+                          Expanded(child: Text('Amount short'.tr, style: context.type.subtitle.copyWith(color: p.dangerFg))),
                           AmountText(Money.format(check.shortBy), style: context.type.amountLg, color: p.dangerFg),
                         ],
                       )
                     : Row(
                         key: const Key('changeDue'),
                         children: [
-                          Expanded(child: Text('Change due', style: context.type.subtitle.copyWith(color: p.successFg))),
+                          Expanded(child: Text('Change due'.tr, style: context.type.subtitle.copyWith(color: p.successFg))),
                           AmountText(Money.format(c.changeDue), style: context.type.amountXl, color: p.successFg),
                         ],
                       )),
@@ -321,7 +321,7 @@ class _QuickChip extends StatelessWidget {
     final p = context.palette;
     return Semantics(
       button: true,
-      label: 'Cash $label',
+      label: 'Cash @a0'.trParams({'a0': label}),
       excludeSemantics: true,
       child: Material(
         color: p.accentSoft,
@@ -424,13 +424,13 @@ class _SplitPanel extends StatelessWidget {
                 onPressed: busy ? null : c.addSplitLine,
                 style: TextButton.styleFrom(minimumSize: const Size(Space.minTouch, Space.minTouch), foregroundColor: p.accentFg),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text('Add payment', style: context.type.label.copyWith(color: p.accentFg)),
+                label: Text('Add payment'.tr, style: context.type.label.copyWith(color: p.accentFg)),
               ),
             ),
           const ReceiptDivider(),
           ReceiptRow('Paid', Money.format(check.paid)),
           if (check.nonCashExceedsTotal)
-            Text('Card or other payments cannot be more than the total.', key: const Key('splitExceeds'), style: context.type.caption.copyWith(color: p.dangerFg))
+            Text('Card or other payments cannot be more than the total.'.tr, key: const Key('splitExceeds'), style: context.type.caption.copyWith(color: p.dangerFg))
           else if (!check.covered)
             ReceiptRow('Remaining', Money.format(check.shortBy), strong: true, valueColor: p.dangerFg, key: const Key('splitRemaining'))
           else if (check.change > 0)
@@ -482,7 +482,7 @@ class _SplitLineCard extends StatelessWidget {
                 if (removable)
                   IconButton(
                     key: Key('removeSplit-$index'),
-                    tooltip: 'Remove payment',
+                    tooltip: 'Remove payment'.tr,
                     constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
                     icon: Icon(Icons.close_rounded, color: p.textSecondary),
                     onPressed: busy ? null : () => c.removeSplitLine(index),
@@ -503,7 +503,7 @@ class _SplitLineCard extends StatelessWidget {
                 key: Key('fillRemaining-$index'),
                 onPressed: busy ? null : () => c.fillRemaining(index),
                 style: TextButton.styleFrom(minimumSize: const Size(Space.minTouch, Space.minTouch), foregroundColor: p.accentFg),
-                child: Text('Fill rest', style: context.type.label.copyWith(color: p.accentFg)),
+                child: Text('Fill rest'.tr, style: context.type.label.copyWith(color: p.accentFg)),
               ),
             ),
             if (method != PosPaymentMethod.cash && method != PosPaymentMethod.raastQr && method != PosPaymentMethod.storeCredit) ...[

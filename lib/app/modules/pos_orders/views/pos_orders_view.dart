@@ -24,7 +24,7 @@ class PosOrdersView extends StatelessWidget {
         // tablet: a centred column, not a stretched phone (G6.3)
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: Column(
         children: [
-          const PosAppBar(title: 'Transactions'),
+          PosAppBar(title: 'Transactions'.tr),
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s1),
             child: TextField(
@@ -34,7 +34,7 @@ class PosOrdersView extends StatelessWidget {
               style: context.type.body.copyWith(color: p.textPrimary),
               decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search_rounded, color: p.textMuted),
-                hintText: 'Find by receipt no. (R1-000123, INV-…, CN-…)',
+                hintText: 'Find by receipt no. (R1-000123, INV-…, CN-…)'.tr,
                 isDense: true,
               ),
               onSubmitted: controller.searchByReceipt,
@@ -47,15 +47,15 @@ class PosOrdersView extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s1),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(key: const Key('startExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: const Text('Start an exchange'), onPressed: () => Get.toNamed(Routes.posExchange)),
+              child: TextButton.icon(key: const Key('startExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: Text('Start an exchange'.tr), onPressed: () => Get.toNamed(Routes.posExchange)),
             ),
           ),
           // L2.2: a return / exchange from the till's own sale ledger — works without the internet
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s1),
             child: Wrap(spacing: Space.s2, children: [
-              TextButton.icon(key: const Key('startOfflineReturn'), icon: const Icon(Icons.assignment_return_rounded, size: 18), label: const Text('Return without internet'), onPressed: () => Get.toNamed(Routes.posOfflineReturn, arguments: 'return')),
-              TextButton.icon(key: const Key('startOfflineExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: const Text('Exchange without internet'), onPressed: () => Get.toNamed(Routes.posOfflineReturn, arguments: 'exchange')),
+              TextButton.icon(key: const Key('startOfflineReturn'), icon: const Icon(Icons.assignment_return_rounded, size: 18), label: Text('Return without internet'.tr), onPressed: () => Get.toNamed(Routes.posOfflineReturn, arguments: 'return')),
+              TextButton.icon(key: const Key('startOfflineExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: Text('Exchange without internet'.tr), onPressed: () => Get.toNamed(Routes.posOfflineReturn, arguments: 'exchange')),
             ]),
           ),
           ])),
@@ -123,7 +123,7 @@ class PosOrdersView extends StatelessWidget {
                             else if (controller.hasMore)
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s4),
-                                child: OutlinedButton(key: const Key('loadMoreSales'), onPressed: controller.loadMore, child: const Text('Load more')),
+                                child: OutlinedButton(key: const Key('loadMoreSales'), onPressed: controller.loadMore, child: Text('Load more'.tr)),
                               ),
                           ],
                         ),
@@ -159,7 +159,7 @@ class _FilterHeader extends StatelessWidget {
             spacing: Space.s2,
             children: [
               Text(
-                'Transactions',
+                'Transactions'.tr,
                 style: context.type.title.copyWith(color: p.textPrimary),
               ),
               _buildFilterRow(context),
@@ -216,7 +216,7 @@ class _FilterHeader extends StatelessWidget {
   void _showStatusFilterSheet(BuildContext context) {
     AppBottomSheet.show<void>(
       context,
-      title: 'Filter by Status',
+      title: 'Filter by Status'.tr,
       useRootNavigator: false,
       builder: (_) => Column(
         mainAxisSize: MainAxisSize.min,
@@ -244,7 +244,7 @@ class _FilterHeader extends StatelessWidget {
   void _showFilterSheet(BuildContext context) {
     AppBottomSheet.show<void>(
       context,
-      title: 'Filter by Payment',
+      title: 'Filter by Payment'.tr,
       useRootNavigator: false,
       builder: (_) => Column(
         mainAxisSize: MainAxisSize.min,
@@ -301,7 +301,7 @@ class _DateFilterChip extends StatelessWidget {
           ),
           if (active)
             IconButton(
-              tooltip: 'Clear dates',
+              tooltip: 'Clear dates'.tr,
               constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
               onPressed: () => controller.setDateRange(null, null),
               icon: Icon(Icons.close_rounded, size: IconSizes.sm, color: p.accentFg),
@@ -324,10 +324,10 @@ class OrdersPeopleFilters extends StatelessWidget {
       Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(key: const Key('ordersPickAll'), title: const Text('Everyone / all'), trailing: current == null ? const Icon(Icons.check_rounded) : null, onTap: () => Get.back(result: (id: '', name: ''))),
+          ListTile(key: const Key('ordersPickAll'), title: Text('Everyone / all'.tr), trailing: current == null ? const Icon(Icons.check_rounded) : null, onTap: () => Get.back(result: (id: '', name: ''))),
           for (final o in options)
             ListTile(key: Key('ordersPick_${o.id}'), title: Text(o.name), trailing: current?.id == o.id ? const Icon(Icons.check_rounded) : null, onTap: () => Get.back(result: o)),
-          if (options.isEmpty) const Padding(padding: EdgeInsets.all(Space.s4), child: Text('Nothing to choose from.')),
+          if (options.isEmpty) Padding(padding: EdgeInsets.all(Space.s4), child: Text('Nothing to choose from.'.tr)),
         ],
       ),
       title: title,
@@ -362,7 +362,7 @@ class OrdersPeopleFilters extends StatelessWidget {
             onPressed: () => _pick(context, 'Register', controller.registerOptions, r, controller.setRegisterFilter),
             onDeleted: r == null ? null : () => controller.setRegisterFilter(null),
           ),
-          if (c != null || r != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Whole store, not only this shift', key: const Key('ordersStoreWide'), style: context.type.caption.copyWith(color: p.textMuted))),
+          if (c != null || r != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Whole store, not only this shift'.tr, key: const Key('ordersStoreWide'), style: context.type.caption.copyWith(color: p.textMuted))),
         ],
       );
     });

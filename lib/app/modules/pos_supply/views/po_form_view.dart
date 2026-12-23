@@ -52,7 +52,7 @@ class _PoFormLineCardState extends State<_PoFormLineCard> {
                       style: t.subtitle.copyWith(color: p.textPrimary),
                     ),
                   ),
-                  IconButton(key: Key('poLineRemove_${l.variantId}'), tooltip: 'Remove', icon: const Icon(Icons.close_rounded), onPressed: () => c.removeLine(l)),
+                  IconButton(key: Key('poLineRemove_${l.variantId}'), tooltip: 'Remove'.tr, icon: const Icon(Icons.close_rounded), onPressed: () => c.removeLine(l)),
                 ],
               ),
               if (l.optionsLabel.isNotEmpty || l.sku != null)
@@ -119,7 +119,7 @@ class _PoFormViewState extends State<PoFormView> {
   }
 
   Future<void> _pickSupplier() async {
-    final picked = await AppBottomSheet.showGet<Supplier>(_SupplierPicker(suppliers: c.suppliers), title: 'Choose a supplier');
+    final picked = await AppBottomSheet.showGet<Supplier>(_SupplierPicker(suppliers: c.suppliers), title: 'Choose a supplier'.tr);
     if (picked != null) c.pickSupplier(picked);
   }
 
@@ -154,7 +154,7 @@ class _PoFormViewState extends State<PoFormView> {
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s3),
                 child: Text(
-                  'Saving sends an approved order back to draft; it needs approving again.',
+                  'Saving sends an approved order back to draft; it needs approving again.'.tr,
                   key: const Key('poFormEditNote'),
                   style: t.caption.copyWith(color: p.textSecondary),
                 ),
@@ -175,20 +175,20 @@ class _PoFormViewState extends State<PoFormView> {
               ),
             ),
             const InvSectionTitle('Products'),
-            if (c.lines.isEmpty) Text('No products yet. Add the products you are ordering.', style: t.body.copyWith(color: p.textMuted)),
+            if (c.lines.isEmpty) Text('No products yet. Add the products you are ordering.'.tr, style: t.body.copyWith(color: p.textMuted)),
             for (final l in c.lines) _PoFormLineCard(key: ObjectKey(l), line: l, controller: c),
             const SizedBox(height: Space.s2),
-            AppButton(key: const Key('poAddProduct'), label: 'Add product', variant: AppButtonVariant.secondary, icon: Icons.add_rounded, onPressed: _addProduct),
+            AppButton(key: const Key('poAddProduct'), label: 'Add product'.tr, variant: AppButtonVariant.secondary, icon: Icons.add_rounded, onPressed: _addProduct),
             const SizedBox(height: Space.s2),
             // G5.1: scan item after item onto the order
-            AppButton(key: const Key('poScanAdd'), label: 'Scan to add', variant: AppButtonVariant.ghost, icon: Icons.qr_code_scanner_rounded, onPressed: () => Get.to<String>(() => PosScanCameraView(title: 'Scan to add', onCode: c.addByCode))),
+            AppButton(key: const Key('poScanAdd'), label: 'Scan to add'.tr, variant: AppButtonVariant.ghost, icon: Icons.qr_code_scanner_rounded, onPressed: () => Get.to<String>(() => PosScanCameraView(title: 'Scan to add'.tr, onCode: c.addByCode))),
             if (money != null)
               Padding(
                 padding: const EdgeInsets.only(top: Space.s3),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('Products total', style: t.body.copyWith(color: p.textSecondary)),
+                      child: Text('Products total'.tr, style: t.body.copyWith(color: p.textSecondary)),
                     ),
                     Text(
                       money,
@@ -200,7 +200,7 @@ class _PoFormViewState extends State<PoFormView> {
               ),
             const SizedBox(height: Space.s4),
             SupplyDateField(
-              label: 'Expected date',
+              label: 'Expected date'.tr,
               value: c.expectedAt.value,
               onPick: () async {
                 final d = await pickSupplyDate(context, initial: c.expectedAt.value, first: DateTime.now().subtract(const Duration(days: 1)));
@@ -209,7 +209,7 @@ class _PoFormViewState extends State<PoFormView> {
               onClear: () => c.expectedAt.value = null,
             ),
             const SizedBox(height: Space.s3),
-            AppTextField(key: const Key('poFormNotes'), label: 'Notes (optional)', controller: _notes, maxLines: 3, onChanged: (s) => c.notes.value = s),
+            AppTextField(key: const Key('poFormNotes'), label: 'Notes (optional)'.tr, controller: _notes, maxLines: 3, onChanged: (s) => c.notes.value = s),
             SupplyErrorText(c.error.value, errorKey: const Key('poFormError')),
             const SizedBox(height: Space.s4),
             AppButton(key: const Key('poFormSave'), label: c.isEdit ? 'Save changes' : 'Save as draft', loading: c.busy.value, onPressed: c.canSubmit ? _save : null),
@@ -227,9 +227,9 @@ class _SupplierPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     if (suppliers.isEmpty) {
-      return const SizedBox(
+      return SizedBox(
         height: 200,
-        child: EmptyState(icon: Icons.storefront_outlined, title: 'No suppliers', message: 'Add a supplier first (Suppliers).'),
+        child: EmptyState(icon: Icons.storefront_outlined, title: 'No suppliers'.tr, message: 'Add a supplier first (Suppliers).'.tr),
       );
     }
     return Column(

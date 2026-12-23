@@ -96,7 +96,7 @@ class StoreSettingsController extends GetxController {
     loading.value = true;
     final s = await _repo.getStoreSettings(await reportsStoreId(_storeIdOverride));
     if (s == null) {
-      error.value = settingsErrorMessage(_repo.lastErrorCode, message: 'Could not load the store settings. Try again.');
+      error.value = settingsErrorMessage(_repo.lastErrorCode, message: 'Could not load the store settings. Try again.'.tr);
     } else {
       _take(s);
       await _applySecurity();
@@ -277,7 +277,7 @@ class StoreSettingsController extends GetxController {
     syncLoading.value = true;
     final s = await _repo.getSyncStatus(await reportsStoreId(_storeIdOverride));
     if (s == null) {
-      syncError.value = settingsErrorMessage(_repo.lastErrorCode, message: 'Could not read the sync status. Try again.');
+      syncError.value = settingsErrorMessage(_repo.lastErrorCode, message: 'Could not read the sync status. Try again.'.tr);
     } else {
       sync.value = s;
     }

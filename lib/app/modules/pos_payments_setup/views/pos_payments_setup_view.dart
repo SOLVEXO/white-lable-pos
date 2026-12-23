@@ -16,7 +16,7 @@ class PosPaymentsSetupView extends StatelessWidget {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Payments setup'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
+      appBar: AppBar(title: Text('Payments setup'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -33,7 +33,7 @@ class PosPaymentsSetupView extends StatelessWidget {
                       const SizedBox(height: Space.s3),
                       Text(c.error.value ?? 'Could not load payment settings.', key: const Key('paySetupError'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
                       const SizedBox(height: Space.s4),
-                      AppButton(key: const Key('paySetupReload'), label: 'Reload', expand: false, onPressed: c.load),
+                      AppButton(key: const Key('paySetupReload'), label: 'Reload'.tr, expand: false, onPressed: c.load),
                     ]),
                   ),
                 );
@@ -50,7 +50,7 @@ class PosPaymentsSetupView extends StatelessWidget {
                     _SwitchCard(
                       key: const Key('cardTerminalCard'),
                       icon: Icons.point_of_sale_rounded,
-                      title: 'Card on a bank terminal',
+                      title: 'Card on a bank terminal'.tr,
                       text: 'Take cards on your own bank machine. The cashier types the approval code from the slip; it shows on the shift close, reports and refunds.',
                       value: s.cardExternalTerminal,
                       busy: c.saving.value == 'cardExternalTerminal',
@@ -61,7 +61,7 @@ class PosPaymentsSetupView extends StatelessWidget {
                     _ProviderCard(
                       key: const Key('cardGatewayCard'),
                       icon: Icons.credit_score_rounded,
-                      title: 'Card payments in the app',
+                      title: 'Card payments in the app'.tr,
                       provider: s.cardGateway,
                       offText: s.ui.cardGatewayStatusText ?? 'Not available yet. Solvexo is choosing a card provider; until then, use a bank terminal.', // G6.1: the server's words
                     ),
@@ -113,7 +113,7 @@ class _RaastCard extends StatelessWidget {
         Row(children: [
           Icon(Icons.qr_code_2_rounded, color: p.textPrimary),
           const SizedBox(width: Space.s2),
-          Expanded(child: Text('Raast QR', style: context.type.subtitle)),
+          Expanded(child: Text('Raast QR'.tr, style: context.type.subtitle)),
           if (r?.testMode == true) ...[const StatusBadge('Test mode', key: Key('raastTestMode'), tone: StatusTone.warning), const SizedBox(width: Space.s2)],
           StatusBadge(label, key: const Key('raastKybStatus'), tone: tone),
         ]),
@@ -124,12 +124,12 @@ class _RaastCard extends StatelessWidget {
           SwitchListTile.adaptive(
             key: const Key('raastSwitch'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('Accept Raast QR'),
+            title: Text('Accept Raast QR'.tr),
             value: on,
             onChanged: c.saving.value != null ? null : c.setRaast,
           )
         else
-          AppButton(key: const Key('raastVerify'), label: 'Business verification', variant: AppButtonVariant.secondary, expand: false, onPressed: () => Get.toNamed(Routes.posKyb)),
+          AppButton(key: const Key('raastVerify'), label: 'Business verification'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => Get.toNamed(Routes.posKyb)),
       ]),
     );
   }

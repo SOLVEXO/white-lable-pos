@@ -121,7 +121,7 @@ class SellerPosManagementController extends GetxController {
       recentSessions.assignAll((results[2] as PagedResult<PosSessionModel>).items);
       dailyReport.value = results[3] as PosDailyReportModel?;
     } catch (e) {
-      CustomAppSnackbar.error('Failed to load POS data.');
+      CustomAppSnackbar.error('Failed to load POS data.'.tr);
     } finally {
       isLoading.value = false;
     }
@@ -136,11 +136,11 @@ class SellerPosManagementController extends GetxController {
     final pin   = empPinCtrl.text.trim();
 
     if (name.isEmpty || email.isEmpty || pin.isEmpty) {
-      CustomAppSnackbar.warning('Fill in name, email and PIN.');
+      CustomAppSnackbar.warning('Fill in name, email and PIN.'.tr);
       return;
     }
     if (pin.length != 4 || int.tryParse(pin) == null) {
-      CustomAppSnackbar.warning('PIN must be exactly 4 digits.');
+      CustomAppSnackbar.warning('PIN must be exactly 4 digits.'.tr);
       return;
     }
 
@@ -158,7 +158,7 @@ class SellerPosManagementController extends GetxController {
         employees.add(emp);
         _clearEmpForm();
         Get.back();
-        CustomAppSnackbar.success('Employee added successfully.');
+        CustomAppSnackbar.success('Employee added successfully.'.tr);
       }
     } finally {
       isSavingEmployee.value = false;
@@ -181,7 +181,7 @@ class SellerPosManagementController extends GetxController {
     if (updated == null) return;
     final idx = employees.indexWhere((e) => e.id == emp.id);
     if (idx >= 0) employees[idx] = updated;
-    CustomAppSnackbar.success('Employee updated.');
+    CustomAppSnackbar.success('Employee updated.'.tr);
   }
 
   Future<void> resetEmployeePin(PosEmployeeModel emp, String newPin) async {
@@ -190,7 +190,7 @@ class SellerPosManagementController extends GetxController {
       employeeId: emp.id,
       newPin: newPin,
     );
-    if (ok) CustomAppSnackbar.success('PIN reset successfully.');
+    if (ok) CustomAppSnackbar.success('PIN reset successfully.'.tr);
   }
 
   Future<void> deleteEmployee(PosEmployeeModel emp) async {
@@ -199,7 +199,7 @@ class SellerPosManagementController extends GetxController {
       final ok = await _posRepo.deleteEmployee(storeId.value, emp.id);
       if (ok) {
         employees.remove(emp);
-        CustomAppSnackbar.success('Employee removed.');
+        CustomAppSnackbar.success('Employee removed.'.tr);
       }
     } finally {
       deletingEmployeeId.value = '';
@@ -217,7 +217,7 @@ class SellerPosManagementController extends GetxController {
   Future<void> addRegister() async {
     final name = regNameCtrl.text.trim();
     if (name.isEmpty) {
-      CustomAppSnackbar.warning('Enter a register name.');
+      CustomAppSnackbar.warning('Enter a register name.'.tr);
       return;
     }
     isSavingRegister.value = true;
@@ -227,7 +227,7 @@ class SellerPosManagementController extends GetxController {
       if (ok) {
         regNameCtrl.clear();
         Get.back();
-        CustomAppSnackbar.success('Register added.');
+        CustomAppSnackbar.success('Register added.'.tr);
         await _loadAll();
       }
     } finally {
@@ -247,7 +247,7 @@ class SellerPosManagementController extends GetxController {
       if (updated == null) return;
       final idx = registers.indexWhere((r) => r.id == reg.id);
       if (idx >= 0) registers[idx] = updated;
-      CustomAppSnackbar.success('Register updated.');
+      CustomAppSnackbar.success('Register updated.'.tr);
     } finally {
       processingRegisterId.value = '';
     }
@@ -259,7 +259,7 @@ class SellerPosManagementController extends GetxController {
       final ok = await _posRepo.deleteRegister(storeId.value, reg.id);
       if (ok) {
         registers.remove(reg);
-        CustomAppSnackbar.success('Register removed.');
+        CustomAppSnackbar.success('Register removed.'.tr);
       }
     } finally {
       processingRegisterId.value = '';
@@ -272,7 +272,7 @@ class SellerPosManagementController extends GetxController {
     final start = shiftStartCtrl.text.trim();
     final end   = shiftEndCtrl.text.trim();
     if (name.isEmpty || start.isEmpty || end.isEmpty) {
-      CustomAppSnackbar.warning('Fill in shift name, start and end times.');
+      CustomAppSnackbar.warning('Fill in shift name, start and end times.'.tr);
       return;
     }
     isSavingShift.value = true;
@@ -288,7 +288,7 @@ class SellerPosManagementController extends GetxController {
         shiftStartCtrl.clear();
         shiftEndCtrl.clear();
         Get.back();
-        CustomAppSnackbar.success('Shift added.');
+        CustomAppSnackbar.success('Shift added.'.tr);
         await _loadAll();
       }
     } finally {
@@ -309,7 +309,7 @@ class SellerPosManagementController extends GetxController {
       if (updated == null) return;
       final idx = shifts.indexWhere((s) => s.id == shift.id);
       if (idx >= 0) shifts[idx] = updated;
-      CustomAppSnackbar.success('Shift updated.');
+      CustomAppSnackbar.success('Shift updated.'.tr);
     } finally {
       processingShiftId.value = '';
     }
@@ -323,7 +323,7 @@ class SellerPosManagementController extends GetxController {
       final ok = await _posRepo.deleteShift(storeId.value, shift.id, force: force);
       if (ok) {
         shifts.remove(shift);
-        CustomAppSnackbar.success('Shift removed.');
+        CustomAppSnackbar.success('Shift removed.'.tr);
       }
       return ok;
     } finally {

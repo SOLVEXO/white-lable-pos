@@ -286,7 +286,7 @@ class RaastQrController extends GetxController {
     busy.value = true;
     try {
       if (i == null || !(phase.value == QrPhase.waiting || phase.value == QrPhase.checking)) {
-        await _finish(QrResult(QrResultKind.cancelled, message: 'Cancelled'));
+        await _finish(QrResult(QrResultKind.cancelled, message: 'Cancelled'.tr));
         return;
       }
       final r = await _repo.cancel(i.id);

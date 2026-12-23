@@ -26,23 +26,23 @@ class _ReasonDialogState extends State<_ReasonDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Reject this expense?'),
+    title: Text('Reject this expense?'.tr),
     content: TextField(
       key: const Key('rejectReason'),
       controller: _c,
       autofocus: true,
       maxLength: 300,
-      decoration: const InputDecoration(labelText: 'Reason (required)'),
+      decoration: InputDecoration(labelText: 'Reason (required)'.tr),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Not now')),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Not now'.tr)),
       TextButton(
         key: const Key('rejectConfirm'),
         onPressed: () {
           final t = _c.text.trim();
           if (t.isNotEmpty) Navigator.of(context).pop(t);
         },
-        child: const Text('Reject'),
+        child: Text('Reject'.tr),
       ),
     ],
   );
@@ -74,7 +74,7 @@ class _ReceiptViewerState extends State<ReceiptViewer> {
     if (widget.link.isPdf) {
       return AppButton(
         key: const Key('viewReceiptPdf'),
-        label: 'View PDF receipt',
+        label: 'View PDF receipt'.tr,
         variant: AppButtonVariant.secondary,
         icon: Icons.picture_as_pdf_outlined,
         onPressed: widget.onViewPdf,
@@ -89,7 +89,7 @@ class _ReceiptViewerState extends State<ReceiptViewer> {
         loadingBuilder: (_, child, progress) => progress == null ? child : const SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
         errorBuilder: (_, __, ___) => Padding(
           padding: const EdgeInsets.all(Space.s4),
-          child: Text('The receipt could not be shown. Try again.', style: t.body.copyWith(color: p.dangerFg)),
+          child: Text('The receipt could not be shown. Try again.'.tr, style: t.body.copyWith(color: p.dangerFg)),
         ),
       ),
     );
@@ -109,7 +109,7 @@ class ExpenseDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Expense',
+      title: 'Expense'.tr,
       maxWidth: 760,
       body: Obx(() {
         if (!cashOnlineRx().value && c.expense.value == null) return const CashNeedsInternet(subject: 'This expense');
@@ -188,7 +188,7 @@ class ExpenseDetailView extends StatelessWidget {
         const InvSectionTitle('Receipt'),
         if (!e.hasReceipt)
           Text(
-            'No receipt photo.',
+            'No receipt photo.'.tr,
             key: const Key('noReceipt'),
             style: t.body.copyWith(color: p.textMuted),
           )
@@ -200,7 +200,7 @@ class ExpenseDetailView extends StatelessWidget {
               children: [
                 AppButton(
                   key: const Key('viewReceiptPdf'),
-                  label: 'View PDF receipt',
+                  label: 'View PDF receipt'.tr,
                   variant: AppButtonVariant.secondary,
                   icon: Icons.picture_as_pdf_outlined,
                   loading: c.receiptLoading.value,
@@ -237,11 +237,11 @@ class ExpenseDetailView extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: AppButton(key: const Key('expenseApprove'), label: 'Approve', loading: c.busy.value, onPressed: () => c.decide(approve: true)),
+                        child: AppButton(key: const Key('expenseApprove'), label: 'Approve'.tr, loading: c.busy.value, onPressed: () => c.decide(approve: true)),
                       ),
                       const SizedBox(width: Space.s2),
                       Expanded(
-                        child: AppButton(key: const Key('expenseReject'), label: 'Reject', variant: AppButtonVariant.danger, onPressed: c.busy.value ? null : () => _reject(context)),
+                        child: AppButton(key: const Key('expenseReject'), label: 'Reject'.tr, variant: AppButtonVariant.danger, onPressed: c.busy.value ? null : () => _reject(context)),
                       ),
                     ],
                   ),

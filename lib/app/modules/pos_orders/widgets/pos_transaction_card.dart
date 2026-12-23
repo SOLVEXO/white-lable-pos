@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/app/modules/pos_orders/controllers/pos_orders_controller.dart';
@@ -91,7 +92,7 @@ class PosTransactionCard extends StatelessWidget {
 
   Widget _metaRow(BuildContext context) {
     final p = context.palette;
-    final timeStr = DateFormat('h:mm a').format(sale.createdAt.toLocal());
+    final timeStr = localDigits(DateFormat('h:mm a').format(sale.createdAt.toLocal()));
     final name = Text(
       sale.customerName.isEmpty || sale.customerName == 'Walk-in'
           ? 'Walk-in'
@@ -157,7 +158,7 @@ class PosTransactionCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '+${sale.items.length - 2} more',
+                '+@a0 more'.trParams({'a0': '${sale.items.length - 2}'}),
                 style: context.type.caption.copyWith(color: p.textMuted),
               ),
             ),

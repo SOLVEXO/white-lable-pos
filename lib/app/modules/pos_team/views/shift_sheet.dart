@@ -55,7 +55,7 @@ class _ShiftSheetState extends State<ShiftSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Team member', style: t.caption.copyWith(color: p.textSecondary)),
+        Text('Team member'.tr, style: t.caption.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s1),
         Obx(
           () => Wrap(
@@ -68,7 +68,7 @@ class _ShiftSheetState extends State<ShiftSheet> {
         Obx(
           () => TeamPickField(
             key: const Key('shiftDay'),
-            label: 'Day',
+            label: 'Day'.tr,
             icon: Icons.event_rounded,
             value: c.date.value == null ? null : teamDay(c.date.value),
             onPick: () async {
@@ -84,7 +84,7 @@ class _ShiftSheetState extends State<ShiftSheet> {
               Expanded(
                 child: TeamPickField(
                   key: const Key('shiftStart'),
-                  label: 'Start',
+                  label: 'Start'.tr,
                   value: time(c.start.value),
                   onPick: () async {
                     final x = await pickTeamTime(context, initial: c.start.value);
@@ -96,7 +96,7 @@ class _ShiftSheetState extends State<ShiftSheet> {
               Expanded(
                 child: TeamPickField(
                   key: const Key('shiftEnd'),
-                  label: 'End',
+                  label: 'End'.tr,
                   value: time(c.end.value),
                   onPick: () async {
                     final x = await pickTeamTime(context, initial: c.end.value);
@@ -136,7 +136,7 @@ class _ShiftSheetState extends State<ShiftSheet> {
                 ),
         ),
         const SizedBox(height: Space.s3),
-        AppTextField(key: const Key('shiftNote'), label: 'Note (optional)', controller: _note, onChanged: (s) => c.note.value = s),
+        AppTextField(key: const Key('shiftNote'), label: 'Note (optional)'.tr, controller: _note, onChanged: (s) => c.note.value = s),
         Obx(() => SupplyErrorText(c.error.value, errorKey: const Key('shiftError'))),
         Obx(
           () => teamOnlineRx().value
@@ -144,7 +144,7 @@ class _ShiftSheetState extends State<ShiftSheet> {
               : Padding(
                   padding: const EdgeInsets.only(top: Space.s3),
                   child: Text(
-                    'Needs internet. The roster can only be changed while the till is online.',
+                    'Needs internet. The roster can only be changed while the till is online.'.tr,
                     key: const Key('shiftOffline'),
                     style: t.caption.copyWith(color: p.textSecondary),
                   ),

@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/components/fiscal_status_card.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
@@ -27,14 +28,14 @@ class PosSaleDetailView extends StatelessWidget {
           child: CircularProgressIndicator(strokeWidth: 2, color: p.accentFg),
         );
     return AppPage(
-      title: 'Sale Detail',
+      title: 'Sale Detail'.tr,
       actions: [
         Obx(() {
           final sale = c.sale.value;
           if (sale == null) return const SizedBox.shrink();
           return Row(mainAxisSize: MainAxisSize.min, children: [
             IconButton(
-              tooltip: 'Print receipt',
+              tooltip: 'Print receipt'.tr,
               onPressed: c.isPrinting.value ? null : c.printReceipt,
               icon: c.isPrinting.value
                   ? busy()
@@ -43,12 +44,12 @@ class PosSaleDetailView extends StatelessWidget {
             // G5.8: view the receipt PDF in the app (print / share from the viewer)
             IconButton(
               key: const Key('saleViewPdf'),
-              tooltip: 'View receipt PDF',
+              tooltip: 'View receipt PDF'.tr,
               onPressed: () => c.viewReceiptPdf(),
               icon: Icon(Icons.preview_outlined, color: p.accentFg, size: IconSizes.sm),
             ),
             IconButton(
-              tooltip: 'Share receipt PDF',
+              tooltip: 'Share receipt PDF'.tr,
               onPressed: c.isExportingPdf.value ? null : c.shareReceiptPdf,
               icon: c.isExportingPdf.value
                   ? busy()
@@ -57,12 +58,12 @@ class PosSaleDetailView extends StatelessWidget {
             // G5.1: share the public receipt link (share sheet)
             IconButton(
               key: const Key('saleShareLink'),
-              tooltip: 'Send receipt link',
+              tooltip: 'Send receipt link'.tr,
               onPressed: () => c.openSendReceipt(), // G5.3: share / WhatsApp / e-mail / SMS
               icon: Icon(Icons.link_rounded, color: p.accentFg, size: IconSizes.sm),
             ),
             IconButton(
-              tooltip: 'Share receipt',
+              tooltip: 'Share receipt'.tr,
               onPressed: c.shareReceipt,
               icon: Icon(Icons.share_outlined, color: p.accentFg, size: IconSizes.sm),
             ),
@@ -76,7 +77,7 @@ class PosSaleDetailView extends StatelessWidget {
         }
         final sale = c.sale.value;
         if (sale == null) {
-          return const EmptyState(icon: Icons.receipt_long_outlined, title: 'Sale not found.');
+          return EmptyState(icon: Icons.receipt_long_outlined, title: 'Sale not found.'.tr);
         }
         return RefreshIndicator(
           onRefresh: c.refreshData,
@@ -122,7 +123,7 @@ class _HeaderCard extends StatelessWidget {
           PosStatusBadge(status: sale.status),
         ]),
         const SizedBox(height: Space.s2),
-        Text(DateFormat('MMM d, y  h:mm a').format(sale.createdAt.toLocal()), style: meta),
+        Text(localDigits(DateFormat('MMM d, y  h:mm a').format(sale.createdAt.toLocal())), style: meta),
         if (offlineRef != null) ...[
           const SizedBox(height: Space.s1),
           Text(receiptRefLine(offlineRef!), style: meta),
@@ -147,14 +148,14 @@ class _HeaderCard extends StatelessWidget {
         if (sale.isVoided) ...[
           const SizedBox(height: Space.s2),
           Text(
-            'Voided${sale.voidedAt != null ? ' on ${DateFormat('MMM d, h:mm a').format(sale.voidedAt!.toLocal())}' : ''}',
+            'Voided${sale.voidedAt != null ? ' on ${localDigits(DateFormat('MMM d, h:mm a').format(sale.voidedAt!.toLocal()))}' : ''}',
             style: meta,
           ),
         ],
         if (sale.refundedAmount > 0) ...[
           const SizedBox(height: Space.s2),
           Text(
-            'Refunded: ${Money.format(sale.refundedAmount)}',
+            'Refunded: @a0'.trParams({'a0': Money.format(sale.refundedAmount)}),
             style: context.type.caption.copyWith(color: p.dangerFg, fontWeight: FontWeight.w600),
           ),
         ],
@@ -317,7 +318,7 @@ class _ActionsSection extends StatelessWidget {
       return Column(children: [
         if (sale.canDiscard)
           _ActionButton(
-            label: 'Discard Held Sale',
+            label: 'Discard Held Sale'.tr,
             variant: AppButtonVariant.danger,
             icon: Icons.delete_outline_rounded,
             onTap: () => _confirm(context, 'Discard Sale', 'Permanently delete this held sale?', c.discard),
@@ -336,7 +337,7 @@ class _ActionsSection extends StatelessWidget {
         if (sale.canRefund || sale.canVoid)
           _ActionButton(
             key: const Key('openReturn'),
-            label: 'Return or void',
+            label: 'Return or void'.tr,
             variant: AppButtonVariant.danger,
             icon: Icons.undo_rounded,
             onTap: () => Get.toNamed(Routes.posReturn, arguments: sale.id),
@@ -345,7 +346,7 @@ class _ActionsSection extends StatelessWidget {
         if (sale.canRefund && ServerCapabilities.advertises('exchanges'))
           _ActionButton(
             key: const Key('openExchange'),
-            label: 'Exchange',
+            label: 'Exchange'.tr,
             variant: AppButtonVariant.secondary,
             icon: Icons.swap_horiz_rounded,
             onTap: () => Get.toNamed(Routes.posExchange, arguments: sale.id),

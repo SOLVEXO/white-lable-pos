@@ -91,7 +91,7 @@ class _VariantFormState extends State<VariantForm> {
                     key: Key('varOptName_${i}_$k'),
                     controller: d.options[k].name,
                     enabled: !widget.lockOptionNames,
-                    decoration: catField('Attribute', hint: 'e.g. Size'),
+                    decoration: catField('Attribute', hint: 'e.g. Size'.tr),
                   ),
                 ),
                 const SizedBox(width: Space.s2),
@@ -99,12 +99,12 @@ class _VariantFormState extends State<VariantForm> {
                   child: TextField(
                     key: Key('varOptValue_${i}_$k'),
                     controller: d.options[k].value,
-                    decoration: catField('Value', hint: 'e.g. Large'),
+                    decoration: catField('Value', hint: 'e.g. Large'.tr),
                   ),
                 ),
                 if (!widget.lockOptionNames)
                   IconButton(
-                    tooltip: 'Remove',
+                    tooltip: 'Remove'.tr,
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () {
                       final gone = d.options[k];
@@ -124,7 +124,7 @@ class _VariantFormState extends State<VariantForm> {
             child: TextButton.icon(
               key: Key('varAddOption_$i'),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Add an attribute (size, colour…)'),
+              label: Text('Add an attribute (size, colour…)'.tr),
               onPressed: () => setState(() => d.options.add((name: TextEditingController(), value: TextEditingController()))),
             ),
           ),
@@ -173,7 +173,7 @@ class _VariantFormState extends State<VariantForm> {
         SwitchListTile.adaptive(
           key: Key('varLots_$i'),
           contentPadding: EdgeInsets.zero,
-          title: Text('Track lots and expiry', style: t.body.copyWith(color: p.textPrimary)),
+          title: Text('Track lots and expiry'.tr, style: t.body.copyWith(color: p.textPrimary)),
           value: d.trackLots,
           onChanged: (v) => setState(() => d.trackLots = v),
         ),
@@ -241,18 +241,18 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
     final names = p.variants.isEmpty ? const <String>[] : [for (final o in p.variants.first.options) o.name];
     await AppBottomSheet.showGet<bool>(
       _AddVariantSheet(c: c, optionNames: names),
-      title: 'Add a variant',
+      title: 'Add a variant'.tr,
     );
   }
 
   Future<void> _archive(CatalogVariant v) async {
-    final ok = await AppDialog.confirm(context, title: 'Archive ${v.label}?', message: 'It stops selling. Past sales and stock history keep it.', confirmLabel: 'Archive', destructive: true);
+    final ok = await AppDialog.confirm(context, title: 'Archive @a0?'.trParams({'a0': v.label}), message: 'It stops selling. Past sales and stock history keep it.'.tr, confirmLabel: 'Archive', destructive: true);
     if (ok) await c.archiveVariant(v);
   }
 
   @override
   Widget build(BuildContext context) => InvScaffold(
-    title: 'New product',
+    title: 'New product'.tr,
     body: CatStateBody(
       c: c,
       subject: 'Creating products',
@@ -271,7 +271,7 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
       initialValue: _categoryId,
       decoration: catField('Category'),
       items: [
-        const DropdownMenuItem<String?>(value: null, child: Text('No category')),
+        DropdownMenuItem<String?>(value: null, child: Text('No category'.tr)),
         for (final cat in c.categories) DropdownMenuItem<String?>(value: cat.id, child: Text(cat.name)),
       ],
       onChanged: (v) => setState(() => _categoryId = v),
@@ -288,7 +288,7 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
           if (_variants.length > 1)
             IconButton(
               key: Key('prodRemoveVariant_$i'),
-              tooltip: 'Remove variant',
+              tooltip: 'Remove variant'.tr,
               icon: const Icon(Icons.delete_outline_rounded),
               onPressed: () {
                 final gone = _variants[i];
@@ -302,7 +302,7 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
     ],
     AppButton(
       key: const Key('prodAddVariant'),
-      label: 'Add another variant',
+      label: 'Add another variant'.tr,
       icon: Icons.add_rounded,
       variant: AppButtonVariant.secondary,
       onPressed: () => setState(() => _variants.add(VariantDraft(optionNames: [for (final o in _variants.first.options) o.name.text]))),
@@ -312,12 +312,12 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
       SwitchListTile.adaptive(
         key: const Key('prodAutoBarcodes'),
         contentPadding: EdgeInsets.zero,
-        title: Text('Generate barcodes automatically', style: context.type.body.copyWith(color: context.palette.textPrimary)),
-        subtitle: Text('Variants with an empty barcode get their own store-only EAN-13 when the product is created.', style: context.type.caption.copyWith(color: context.palette.textSecondary)),
+        title: Text('Generate barcodes automatically'.tr, style: context.type.body.copyWith(color: context.palette.textPrimary)),
+        subtitle: Text('Variants with an empty barcode get their own store-only EAN-13 when the product is created.'.tr, style: context.type.caption.copyWith(color: context.palette.textSecondary)),
         value: _autoBarcodes,
         onChanged: (v) => setState(() => _autoBarcodes = v),
       ),
-    AppButton(key: const Key('prodCreate'), label: 'Create product', loading: c.busy.value, onPressed: c.busy.value ? null : _create),
+    AppButton(key: const Key('prodCreate'), label: 'Create product'.tr, loading: c.busy.value, onPressed: c.busy.value ? null : _create),
   ];
 
   List<Widget> _result(BuildContext context, CatalogProduct made) {
@@ -363,7 +363,7 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
                         style: t.caption.copyWith(color: p.textSecondary),
                       ),
                       if (v.status != 'archived' && v.barcode == null && ServerCapabilities.has('barcodeGenerate'))
-                        TextButton.icon(key: Key('prodGenBarcode_${v.id}'), onPressed: c.busy.value ? null : () => c.generateBarcode(v), icon: const Icon(Icons.qr_code_2_rounded), label: const Text('Generate barcode')),
+                        TextButton.icon(key: Key('prodGenBarcode_${v.id}'), onPressed: c.busy.value ? null : () => c.generateBarcode(v), icon: const Icon(Icons.qr_code_2_rounded), label: Text('Generate barcode'.tr)),
                     ],
                   ),
                 ),
@@ -372,14 +372,14 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
                 if (v.status == 'archived')
                   const StatusBadge('Archived', tone: StatusTone.neutral)
                 else
-                  TextButton(key: Key('prodArchive_${v.id}'), onPressed: c.busy.value ? null : () => _archive(v), child: const Text('Archive')),
+                  TextButton(key: Key('prodArchive_${v.id}'), onPressed: c.busy.value ? null : () => _archive(v), child: Text('Archive'.tr)),
               ],
             ),
           ),
         ),
-      AppButton(key: const Key('prodAddVariantAfter'), label: 'Add variant', icon: Icons.add_rounded, variant: AppButtonVariant.secondary, onPressed: () => _addVariant(made)),
+      AppButton(key: const Key('prodAddVariantAfter'), label: 'Add variant'.tr, icon: Icons.add_rounded, variant: AppButtonVariant.secondary, onPressed: () => _addVariant(made)),
       const SizedBox(height: Space.s2),
-      AppButton(key: const Key('prodStartOver'), label: 'Create another product', variant: AppButtonVariant.ghost, onPressed: _startOver),
+      AppButton(key: const Key('prodStartOver'), label: 'Create another product'.tr, variant: AppButtonVariant.ghost, onPressed: _startOver),
     ];
   }
 }
@@ -417,7 +417,7 @@ class _AddVariantSheetState extends State<_AddVariantSheet> {
       CatBanners(c: widget.c),
       VariantForm(draft: _d, index: 99, currency: widget.c.cur.currency, lockOptionNames: widget.optionNames.isNotEmpty),
       const SizedBox(height: Space.s3),
-      Obx(() => AppButton(key: const Key('varSave'), label: 'Add variant', loading: widget.c.busy.value, onPressed: widget.c.busy.value ? null : _save)),
+      Obx(() => AppButton(key: const Key('varSave'), label: 'Add variant'.tr, loading: widget.c.busy.value, onPressed: widget.c.busy.value ? null : _save)),
     ],
   );
 }

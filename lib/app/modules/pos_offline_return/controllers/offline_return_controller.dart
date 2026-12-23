@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -422,17 +423,17 @@ class OfflineReturnController extends GetxController {
       address: clean(st?.businessAddress),
       taxId: clean(st?.businessTaxId),
       receiptNumber: number,
-      dateText: DateFormat('yyyy-MM-dd HH:mm').format(now.toLocal()),
+      dateText: localDigits(DateFormat('yyyy-MM-dd HH:mm').format(now.toLocal())),
       cashier: clean(c.cashier),
       customer: s.customerName,
       lines: [...fresh, ...returned],
       subtotal: m(exchange ? newTotalMinor : p.creditMinor),
       total: m(net.abs()),
       payments: [
-        if (exchange) ReceiptPaymentRow(label: 'Exchange credit', amount: m(min(p.creditMinor, newTotalMinor)), detail: 'from ${s.serverNumber ?? s.localNumber ?? ''}'),
-        if (net > 0) ReceiptPaymentRow(label: 'Cash', amount: m(net)),
+        if (exchange) ReceiptPaymentRow(label: 'Exchange credit'.tr, amount: m(min(p.creditMinor, newTotalMinor)), detail: 'from ${s.serverNumber ?? s.localNumber ?? ''}'),
+        if (net > 0) ReceiptPaymentRow(label: 'Cash'.tr, amount: m(net)),
       ],
-      refunds: [if (net < 0) ReceiptRefundRow(label: 'Cash refund', amount: m(-net))],
+      refunds: [if (net < 0) ReceiptRefundRow(label: 'Cash refund'.tr, amount: m(-net))],
       totalRefunded: net < 0 ? m(-net) : null,
       banner: exchange ? 'EXCHANGE' : 'RETURN',
       isCopy: false,

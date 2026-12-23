@@ -1,3 +1,5 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_subscription_status_model.dart';
@@ -37,7 +39,7 @@ class _PosPlanStatusViewState extends State<PosPlanStatusView> {
     });
   }
 
-  String _date(DateTime? d) => d == null ? '—' : DateFormat('MMM d, y').format(d.toLocal());
+  String _date(DateTime? d) => d == null ? '—' : localDigits(DateFormat('MMM d, y').format(d.toLocal()));
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +54,8 @@ class _PosPlanStatusViewState extends State<PosPlanStatusView> {
     final p = context.palette;
     final entitled = s?.status.isEntitled == true;
     return AppPage(
-      title: 'POS plan',
-      actions: [IconButton(tooltip: 'Refresh', onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
+      title: 'POS plan'.tr,
+      actions: [IconButton(tooltip: 'Refresh'.tr, onPressed: _load, icon: const Icon(Icons.refresh_rounded))],
       body: _loading
           ? Center(child: CircularProgressIndicator(color: p.accent))
           : ListView(padding: const EdgeInsets.all(Space.s4), children: [
@@ -69,7 +71,7 @@ class _PosPlanStatusViewState extends State<PosPlanStatusView> {
                 ]),
               ),
               const SizedBox(height: Space.s4),
-              AppButton(key: const Key('planStatusRefresh'), label: 'Refresh', variant: AppButtonVariant.ghost, icon: Icons.refresh_rounded, expand: true, onPressed: _load),
+              AppButton(key: const Key('planStatusRefresh'), label: 'Refresh'.tr, variant: AppButtonVariant.ghost, icon: Icons.refresh_rounded, expand: true, onPressed: _load),
             ]),
     );
   }

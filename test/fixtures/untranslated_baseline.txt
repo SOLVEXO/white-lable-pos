@@ -1,0 +1,101 @@
+lib/app/modules/pos/views/dashboard_pulse.dart|${d.attentionTotal} ${d.attentionTotal == 1 ? 
+lib/app/modules/pos_admin/views/roles_view.dart|${c.edits.length} action${c.edits.length == 1 ? 
+lib/app/modules/pos_admin/views/roles_view.dart|${diff.length} change${diff.length == 1 ? 
+lib/app/modules/pos_audit_log/views/pos_audit_log_view.dart|${bad.length} of ${v.days} sealed day${v.days == 1 ? 
+lib/app/modules/pos_audit_log/views/pos_audit_log_view.dart|All ${v.days} sealed day${v.days == 1 ? 
+lib/app/modules/pos_cash/views/daybook_view.dart|Does not reconcile${cashMoney(d.unreconciledMinor.abs(), d.cur) == null ? 
+lib/app/modules/pos_cash/views/daybook_view.dart|Does not reconcile${cashMoney(shift.unreconciledMinor.abs(), cur) == null ? 
+lib/app/modules/pos_catalog/views/pos_catalog_view.dart|${variant.sku}${(variant.barcode ?? 
+lib/app/modules/pos_catalog_admin/views/bulk_barcode_sheet.dart|Done: $done ${done == 1 ? 
+lib/app/modules/pos_catalog_admin/views/bulk_barcode_sheet.dart|Generate for $n ${n == 1 ? 
+lib/app/modules/pos_catalog_admin/views/categories_view.dart|${cat.products} product${cat.products == 1 ? 
+lib/app/modules/pos_catalog_admin/views/modifier_groups_view.dart|${g.rule} · ${g.options.length} option${g.options.length == 1 ? 
+lib/app/modules/pos_catalog_admin/views/modifier_groups_view.dart|${p.variants.length} variant${p.variants.length == 1 ? 
+lib/app/modules/pos_catalog_admin/views/price_books_view.dart|${b.entries.length} price${b.entries.length == 1 ? 
+lib/app/modules/pos_customers/views/customer_profile_view.dart|${e.amountMinor < 0 ? 
+lib/app/modules/pos_customers/views/pos_customers_view.dart|${customer.orderCount} order${customer.orderCount == 1 ? 
+lib/app/modules/pos_device/views/delete_account_view.dart|${m.hasPassword ? 
+lib/app/modules/pos_device/views/pos_devices_view.dart|${d.name}${d.id == _thisDeviceId ? 
+lib/app/modules/pos_documents/views/credit_note_view.dart|Against invoice ${n.invoiceNumber ?? 
+lib/app/modules/pos_documents/views/credit_note_view.dart|Backfilled ${n.backfilledAt!.toLocal().toString().substring(0, 10)} for an earlier ${n.backfilledFrom ?? 
+lib/app/modules/pos_documents/views/tax_invoice_view.dart|${i.qty} × ${m(i.price)}${i.hsCode != null ? 
+lib/app/modules/pos_documents/views/tax_invoice_view.dart|${n.kind == 
+lib/app/modules/pos_exchange/views/pos_exchange_view.dart|${c.splitMethod.value == 
+lib/app/modules/pos_exchange/views/pos_exchange_view.dart|${item.name}  ·  sold ${item.qty}${item.refundedQty > 0 ? 
+lib/app/modules/pos_exchange/views/pos_exchange_view.dart|${prod.name}${v.options.isEmpty ? 
+lib/app/modules/pos_exchange/views/pos_exchange_view.dart|Exchange credit ${c.fmtAbs(((d[
+lib/app/modules/pos_exchange/views/pos_exchange_view.dart|New sale · ${(sale[
+lib/app/modules/pos_exchange/views/pos_exchange_view.dart|Paid back ${c.fmtAbs(((d[
+lib/app/modules/pos_exchange/views/pos_exchange_view.dart|Paid by the customer ${c.fmtAbs(((d[
+lib/app/modules/pos_exchange/views/pos_exchange_view.dart|Returned · credit note ${note[
+lib/app/modules/pos_home/controllers/pos_home_controller.dart|${product.name} shows ${variant.stock < 0 ? variant.stock : 0} in stock on this till. The count may be behind (a delivery, a return). The sale is recorded either way and a manager sees any real oversell.
+lib/app/modules/pos_home/controllers/pos_home_controller.dart|Sale saved on this device${offline != null ? 
+lib/app/modules/pos_home/widgets/cart_panel.dart|Custom item${item.taxCategory == 
+lib/app/modules/pos_home/widgets/gift_card_sheet.dart|${_card![
+lib/app/modules/pos_home/widgets/hold_confirm_sheet.dart|${c.itemCount} ${c.itemCount == 1 ? 
+lib/app/modules/pos_home/widgets/phone_cart_sheet.dart|Cart, $n ${n == 1 ? 
+lib/app/modules/pos_home/widgets/pos_modifier_sheet.dart|Choose ${missing.join(
+lib/app/modules/pos_home/widgets/product_detail_sheet.dart|SKU ${product.sku.isEmpty ? 
+lib/app/modules/pos_integrations/views/pos_integrations_view.dart|${items.length} ${items.length == 1 ? 
+lib/app/modules/pos_integrations/views/pos_integrations_view.dart|Read-only keys for your own systems (accounting, spreadsheets). Keys never change anything and never see cost. Every use is logged. Limit: ${ks?.ratePerMinute ?? 60} requests a minute per key.
+lib/app/modules/pos_integrations/views/pos_integrations_view.dart|sxk_${k.prefix}_…  ·  ${k.scopes.map(StoreApiKey.scopeLabel).join(
+lib/app/modules/pos_inventory/controllers/pos_inventory_controller.dart|$productName${variant.label.isNotEmpty && variant.label != productName ? 
+lib/app/modules/pos_inventory/views/inv_limits_view.dart|Default ${l.format(l.defaultValue, c.cur.value) ?? 
+lib/app/modules/pos_inventory/views/inv_overview_view.dart|${o.variantsWithoutCost} item${o.variantsWithoutCost == 1 ? 
+lib/app/modules/pos_needs_attention/views/pos_needs_attention_view.dart|${a.title}${a.employeeName == null ? 
+lib/app/modules/pos_needs_attention/views/pos_needs_attention_view.dart|${r.deviceTotal != null ? Money.format(r.deviceTotal!) : 
+lib/app/modules/pos_offline_approvals/views/offline_approvals_view.dart|$what · till ${meta[
+lib/app/modules/pos_offline_approvals/views/offline_approvals_view.dart|Manager ${r[
+lib/app/modules/pos_offline_return/views/offline_return_view.dart|${l.name}\n${l.qty} × ${m(l.unitMinor)}${l.returnedQty > 0 ? 
+lib/app/modules/pos_offline_return/views/offline_return_view.dart|${prod.name}${v.options.isEmpty ? 
+lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|${i.qty} × ${i.name}${i.returnedQty > 0 ? 
+lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|${o.currency ?? 
+lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|Placed ${localDigits(DateFormat(
+lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|Shipped ${localDigits(DateFormat(
+lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|This order is not paid yet. Collect ${o.currency ?? 
+lib/app/modules/pos_online_orders/views/online_orders_view.dart|${(o.shipping!.carrier ?? 
+lib/app/modules/pos_online_orders/views/online_orders_view.dart|${o.currency ?? 
+lib/app/modules/pos_online_orders/views/online_orders_view.dart|${o.customerName ?? 
+lib/app/modules/pos_open_register/views/pos_open_register_view.dart|Last close${l.forced ? 
+lib/app/modules/pos_range_report/views/pos_range_report_view.dart|${localDigits(DateFormat(
+lib/app/modules/pos_reports/views/day_orders_view.dart|${c.total.value} sale${c.total.value == 1 ? 
+lib/app/modules/pos_reports/views/pulse_home_card.dart|${p.today.transactions} sale${p.today.transactions == 1 ? 
+lib/app/modules/pos_reports/views/pulse_home_card.dart|Today so far vs last ${p.comparedDay == null ? 
+lib/app/modules/pos_reports/views/pulse_view.dart|Today so far${p.asOf == null ? 
+lib/app/modules/pos_reports/views/report_bodies.dart|${d.transactions} sale${d.transactions == 1 ? 
+lib/app/modules/pos_reports/views/report_bodies.dart|${e.key[0].toUpperCase()}${e.key.substring(1).replaceAll(
+lib/app/modules/pos_reports/views/report_bodies.dart|${r.cardTerminal!.payments} payment${r.cardTerminal!.payments == 1 ? 
+lib/app/modules/pos_reports/views/report_bodies.dart|${x.hsCode == null ? 
+lib/app/modules/pos_reports/views/report_bodies.dart|${x.payments} payment${x.payments == 1 ? 
+lib/app/modules/pos_reports/views/report_bodies.dart|${x.transactions} sale${x.transactions == 1 ? 
+lib/app/modules/pos_reports/views/time_zone_view.dart|Not set yet: this is the default for the store\'s country${z.country == null ? 
+lib/app/modules/pos_returns/views/pos_return_view.dart|Sold ${item.qty}${item.refundedQty > 0 ? 
+lib/app/modules/pos_sale_detail/views/pos_sale_detail_view.dart|Voided${sale.voidedAt != null ? 
+lib/app/modules/pos_session_report/views/pos_session_report_view.dart|  Approval codes: ${report.cardTerminalApprovalCodes.join(
+lib/app/modules/pos_session_report/views/pos_session_report_view.dart|Closed ${localDigits(DateFormat(
+lib/app/modules/pos_session_report/views/pos_session_report_view.dart|Opened ${localDigits(DateFormat(
+lib/app/modules/pos_stock_activity/views/pos_stock_activity_view.dart|${entry.actorName.isNotEmpty ? 
+lib/app/modules/pos_stock_ops/views/transfers_view.dart|${pr.variants.length} variant${pr.variants.length == 1 ? 
+lib/app/modules/pos_supply/views/po_form_view.dart|Unit cost${c.cur.value == null ? 
+lib/app/modules/pos_supply/views/receive_view.dart|${l.qtyGood} good${l.qtyDamaged > 0 ? 
+lib/app/modules/pos_supply/views/receive_view.dart|Unit cost${c.cur.value == null ? 
+lib/app/modules/pos_supply/views/supplier_ledger_view.dart|${owedUp ? 
+lib/app/modules/pos_team/views/clock_view.dart|${teamTime(r.clockInAt)} - ${r.clockOutAt == null ? 
+lib/app/modules/pos_team/views/clock_view.dart|Break ${teamTime(b.startAt)} - ${b.endAt == null ? 
+lib/app/modules/pos_team/views/correction_sheet.dart|${r.employeeName ?? 
+lib/app/modules/pos_team/views/record_view.dart|${teamTime(record.breaks[i].startAt)} - ${record.breaks[i].endAt == null ? 
+lib/app/modules/pos_team/views/record_view.dart|${x.byName ?? 
+lib/app/modules/pos_team/views/roster_view.dart|${s.employeeName ?? 
+lib/app/modules/pos_team/views/shift_sheet.dart|${formatHm(e.difference(s).inMinutes)} hours${e.day != s.day ? 
+lib/app/modules/pos_team/views/staff_profile_view.dart|${e.role == 
+lib/app/modules/pos_team/views/staff_profile_view.dart|${p.role == 
+lib/app/modules/pos_team/views/team_report_view.dart|${r.totalLateCount} late · ${r.totalMissingClockOuts} missing clock-out${r.totalMissingClockOuts == 1 ? 
+lib/app/modules/pos_team/views/team_widgets.dart|${teamDay(record.clockInAt)} · ${teamTime(record.clockInAt)} - ${record.clockOutAt == null ? 
+lib/app/modules/splash_screen/views/splash_screen_view.dart|${_storeName ?? AppBrand.posName}, loading
+lib/app/printing/ui/label_size_picker.dart|${match != null && !match.builtin ? 
+lib/app/printing/ui/print_labels_sheet.dart|${c.itemsWithoutBarcode} ${c.itemsWithoutBarcode == 1 ? 
+lib/app/printing/ui/print_labels_sheet.dart|${value > 0 ? 
+lib/app/printing/ui/printers_sheet.dart|${roleLabel(pr.role)} · ${routeLabel(pr.route)} · ${languageLabel(pr.language)}${pr.mode == PrintMode.raster ? 
+lib/core/design/components/app_toast.dart|${widget.title ?? 
+lib/core/design/components/product_tile.dart|$name, $priceText${_soldOut ? 
+lib/core/design/components/product_tile.dart|${stock! > 99 ? 

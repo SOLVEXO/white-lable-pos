@@ -113,7 +113,7 @@ class PosInventoryController extends GetxController {
     if (!await OwnerGate.ensure()) return;
     final variants = await _inventoryRepo.getProductVariants(productId);
     if (variants.isEmpty) {
-      CustomAppSnackbar.error('Could not load stock details for this product.');
+      CustomAppSnackbar.error('Could not load stock details for this product.'.tr);
       return;
     }
     if (variants.length == 1) {
@@ -147,7 +147,7 @@ class PosInventoryController extends GetxController {
                         ),
                         const SizedBox(width: Space.s3),
                         Text(
-                          '${v.stock} in stock',
+                          '@a0 in stock'.trParams({'a0': '${v.stock}'}),
                           style: t.caption.copyWith(color: p.textMuted),
                         ),
                       ]),
@@ -157,7 +157,7 @@ class PosInventoryController extends GetxController {
           );
         },
       ),
-      title: 'Select Variant — $productName',
+      title: 'Select Variant — @a0'.trParams({'a0': productName}),
     );
   }
 
@@ -166,7 +166,7 @@ class PosInventoryController extends GetxController {
 
   void _showAdjustDialog(String productId, String productName, InventoryVariant variant) {
     if (variant.unlimitedStock) {
-      CustomAppSnackbar.warning('This item has unlimited stock — there is no quantity to adjust.');
+      CustomAppSnackbar.warning('This item has unlimited stock — there is no quantity to adjust.'.tr);
       return;
     }
     stockController.text = '${variant.stock}';
@@ -175,7 +175,7 @@ class PosInventoryController extends GetxController {
     if (ctx == null) return;
     CustomConfirmDialog.show(
       ctx,
-      title: 'Adjust Stock',
+      title: 'Adjust Stock'.tr,
       confirmLabel: 'Save',
       contentBuilder: (context) {
         final p = context.palette;
@@ -190,17 +190,17 @@ class PosInventoryController extends GetxController {
             ),
             const SizedBox(height: Space.s1),
             Text(
-              'Current stock: ${variant.stock}',
+              'Current stock: @a0'.trParams({'a0': '${variant.stock}'}),
               style: t.caption.copyWith(color: p.textMuted),
             ),
             const SizedBox(height: Space.s3),
             AppTextField(
-              label: 'New quantity',
+              label: 'New quantity'.tr,
               controller: stockController,
               keyboardType: TextInputType.number,
             ),
             const SizedBox(height: Space.s3),
-            Text('Reason', style: t.label.copyWith(color: p.textSecondary)),
+            Text('Reason'.tr, style: t.label.copyWith(color: p.textSecondary)),
             const SizedBox(height: Space.s2),
             Obx(() => Wrap(
                   spacing: Space.s2,
@@ -223,12 +223,12 @@ class PosInventoryController extends GetxController {
   Future<void> _saveStockAdjustment(InventoryVariant variant) async {
     final newStock = int.tryParse(stockController.text.trim());
     if (newStock == null || newStock < 0) {
-      CustomAppSnackbar.warning('Enter a valid stock quantity.');
+      CustomAppSnackbar.warning('Enter a valid stock quantity.'.tr);
       return;
     }
     final delta = newStock - variant.stock;
     if (delta == 0) {
-      CustomAppSnackbar.warning('Quantity is unchanged.');
+      CustomAppSnackbar.warning('Quantity is unchanged.'.tr);
       return;
     }
     isAdjusting.value = true;
@@ -240,7 +240,7 @@ class PosInventoryController extends GetxController {
         reason: adjustReason.value,
       );
       if (result.success) {
-        CustomAppSnackbar.success('Stock updated.');
+        CustomAppSnackbar.success('Stock updated.'.tr);
       } else {
         CustomAppSnackbar.error(result.message ?? 'Could not update stock.');
       }

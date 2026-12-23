@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/models/pos/store_locations_overview_model.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -17,7 +18,7 @@ class LocationsOverviewHeader extends StatelessWidget {
     final t = context.type;
     final large = MediaQuery.textScalerOf(context).scale(16) > 19;
     final sales = _OverviewStat(
-      label: 'Total Sales',
+      label: 'Total Sales'.tr,
       value: AmountText(
         Money.format(overview.combinedTotalSales, currency: currency),
         style: t.amountLg,
@@ -26,7 +27,7 @@ class LocationsOverviewHeader extends StatelessWidget {
       ),
     );
     final txns = _OverviewStat(
-      label: 'Transactions',
+      label: 'Transactions'.tr,
       value: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
@@ -42,9 +43,9 @@ class LocationsOverviewHeader extends StatelessWidget {
               Icon(Icons.storefront_outlined, size: IconSizes.xs, color: p.accentFg),
               const SizedBox(width: Space.s2),
               Expanded(
-                child: Text('All Branches', style: t.subtitle.copyWith(color: p.textPrimary)),
+                child: Text('All Branches'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
               ),
-              Text('Last 30 days', style: t.caption.copyWith(color: p.textSecondary)),
+              Text('Last 30 days'.tr, style: t.caption.copyWith(color: p.textSecondary)),
             ],
           ),
           const SizedBox(height: Space.s3),

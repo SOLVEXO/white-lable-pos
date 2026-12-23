@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
@@ -164,7 +165,7 @@ class ProductTile extends StatelessWidget {
                                           vertical: 4,
                                         ),
                                         child: Text(
-                                          'Sold out',
+                                          'Sold out'.tr,
                                           style: context.type.caption.copyWith(
                                             color: p.dangerFg,
                                             fontWeight: FontWeight.w700,

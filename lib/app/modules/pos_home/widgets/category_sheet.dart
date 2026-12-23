@@ -8,7 +8,7 @@ class CategorySheet extends StatelessWidget {
   const CategorySheet({super.key, required this.c});
   final PosHomeController c;
 
-  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(CategorySheet(c: c), title: 'Categories');
+  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(CategorySheet(c: c), title: 'Categories'.tr);
 
   @override
   Widget build(BuildContext context) {

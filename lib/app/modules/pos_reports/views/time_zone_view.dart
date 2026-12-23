@@ -32,7 +32,7 @@ class _TimeZoneViewState extends State<TimeZoneView> {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Store time zone',
+      title: 'Store time zone'.tr,
       maxWidth: 720,
       body: Obx(() {
         final z = c.zone.value;
@@ -50,7 +50,7 @@ class _TimeZoneViewState extends State<TimeZoneView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('The store runs on', style: t.caption.copyWith(color: p.textSecondary)),
+                  Text('The store runs on'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                   Text(
                     z.timeZone,
                     key: const Key('tzName'),
@@ -58,7 +58,7 @@ class _TimeZoneViewState extends State<TimeZoneView> {
                   ),
                   const SizedBox(height: Space.s1),
                   Text(
-                    'Today in the store: ${storeDayLabel(z.today)}',
+                    'Today in the store: @a0'.trParams({'a0': storeDayLabel(z.today)}),
                     key: const Key('tzToday'),
                     style: t.body.copyWith(color: p.textSecondary),
                   ),
@@ -67,7 +67,7 @@ class _TimeZoneViewState extends State<TimeZoneView> {
               ),
             ),
             const SizedBox(height: Space.s3),
-            Text('Every report, the daybook and the attendance report count days from midnight to midnight in this zone.', style: t.bodySmall.copyWith(color: p.textSecondary)),
+            Text('Every report, the daybook and the attendance report count days from midnight to midnight in this zone.'.tr, style: t.bodySmall.copyWith(color: p.textSecondary)),
             const SizedBox(height: Space.s3),
             if (!c.canEdit.value) ...[
               const ReportInfo(key: Key('tzReadOnly'), 'Only the owner can change the store\'s time zone.', icon: Icons.lock_outline_rounded),
@@ -78,14 +78,14 @@ class _TimeZoneViewState extends State<TimeZoneView> {
               if (c.saveError.value != null) ReportInfo(key: const Key('tzError'), c.saveError.value!, warn: true),
               AppTextField(
                 key: const Key('tzSearch'),
-                label: 'Search',
+                label: 'Search'.tr,
                 controller: _search,
-                hint: 'Search, e.g. Karachi or London',
+                hint: 'Search, e.g. Karachi or London'.tr,
                 prefixIcon: Icons.search_rounded,
                 onChanged: (v) => c.search.value = v,
               ),
               const SizedBox(height: Space.s2),
-              if (zones.isEmpty) Text('No zone matches "${c.search.value}".', style: t.body.copyWith(color: p.textMuted)),
+              if (zones.isEmpty) Text('No zone matches "@a0".'.trParams({'a0': c.search.value}), style: t.body.copyWith(color: p.textMuted)),
               for (final name in zones)
                 RadioListTile<String>(
                   key: Key('tz_$name'),

@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -14,14 +15,14 @@ class PosTransactionButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final receipt = AppButton(
-      label: 'Receipt',
+      label: 'Receipt'.tr,
       icon: Icons.receipt_long_outlined,
       variant: AppButtonVariant.secondary,
       onPressed: onReceipt,
     );
     if (onReturn == null) return receipt;
     final ret = AppButton(
-      label: 'Return / void',
+      label: 'Return / void'.tr,
       icon: Icons.undo_rounded,
       variant: AppButtonVariant.danger,
       onPressed: onReturn,

@@ -35,7 +35,7 @@ class OnboardingView extends StatelessWidget {
                         foregroundColor: p.textSecondary,
                       ),
                       child: Text(
-                        'Skip',
+                        'Skip'.tr,
                         style: context.type.body.copyWith(
                           color: p.textSecondary,
                           fontWeight: FontWeight.w600,
@@ -208,7 +208,7 @@ class _Dots extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
-      label: 'Page ${index + 1} of $count',
+      label: 'Page @a0 of @a1'.trParams({'a0': '${index + 1}', 'a1': '$count'}),
       excludeSemantics: true,
       child: Row(
         children: [

@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
@@ -72,7 +73,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
             children: [
               if (value.text.isNotEmpty)
                 IconButton(
-                  tooltip: 'Clear',
+                  tooltip: 'Clear'.tr,
                   constraints: const BoxConstraints(
                     minWidth: Space.minTouch,
                     minHeight: Space.minTouch,
@@ -85,7 +86,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
                 ),
               if (widget.onScan != null)
                 IconButton(
-                  tooltip: 'Scan barcode',
+                  tooltip: 'Scan barcode'.tr,
                   constraints: const BoxConstraints(
                     minWidth: Space.minTouch,
                     minHeight: Space.minTouch,

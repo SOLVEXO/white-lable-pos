@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/models/pos/store_location_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/store_locations_overview_model.dart';
@@ -61,7 +62,7 @@ class LocationCard extends StatelessWidget {
               ),
               if (isActive)
                 IconButton(
-                  tooltip: 'Archive',
+                  tooltip: 'Archive'.tr,
                   icon: Icon(Icons.archive_outlined, size: IconSizes.sm, color: p.textSecondary),
                   onPressed: onArchive,
                 )
@@ -96,7 +97,7 @@ class LocationCard extends StatelessWidget {
                       animate: false,
                     ),
                     const SizedBox(width: Space.s1),
-                    Text('sales', style: t.caption.copyWith(color: p.textSecondary)),
+                    Text('sales'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                   ],
                 ),
                 Row(
@@ -105,7 +106,7 @@ class LocationCard extends StatelessWidget {
                     Icon(Icons.receipt_long_outlined, size: IconSizes.xxs, color: p.textSecondary),
                     const SizedBox(width: Space.s1),
                     Text(
-                      '${stat!.transactionCount} transactions',
+                      '@a0 transactions'.trParams({'a0': '${stat!.transactionCount}'}),
                       style: t.caption.copyWith(color: p.textSecondary),
                     ),
                   ],

@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_session_model.dart';
 import 'package:solvexo_pos/app/modules/pos_session_history/controllers/pos_session_history_controller.dart';
@@ -16,7 +17,7 @@ class PosSessionHistoryView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppPage(
-      title: 'Shift History',
+      title: 'Shift History'.tr,
       actions: [
         Obx(() {
           final only = c.currentRegisterOnly.value;
@@ -96,7 +97,7 @@ class _SessionTile extends StatelessWidget {
     return AppListRow(
       icon: isOpen ? Icons.lock_open_rounded : Icons.lock_rounded,
       tone: isOpen ? StatusTone.success : StatusTone.neutral,
-      title: DateFormat('MMM d, y  h:mm a').format(session.openedAt.toLocal()),
+      title: localDigits(DateFormat('MMM d, y  h:mm a').format(session.openedAt.toLocal())),
       subtitle: session.isForceClosed ? 'Force closed' : (isOpen ? 'Currently open' : '${session.totalTransactions} transactions'),
       trailing: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 140),

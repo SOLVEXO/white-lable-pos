@@ -76,7 +76,7 @@ class _LabelTemplatesViewState extends State<LabelTemplatesView> {
     final p = context.palette;
     final t = context.type;
     return AppPage(
-      title: 'Label templates',
+      title: 'Label templates'.tr,
       maxWidth: 560,
       body: Obx(() {
         if (c.templates.isEmpty) return const Center(child: CircularProgressIndicator());
@@ -86,15 +86,15 @@ class _LabelTemplatesViewState extends State<LabelTemplatesView> {
           children: [
             LabelPreview(bitmap: _bmp),
             const SizedBox(height: Space.s2),
-            Text('Sample item · the preview is exactly the dots that print', style: t.caption.copyWith(color: p.textMuted)),
+            Text('Sample item · the preview is exactly the dots that print'.tr, style: t.caption.copyWith(color: p.textMuted)),
             const SizedBox(height: Space.s3),
             Wrap(spacing: Space.s2, runSpacing: Space.s1, children: [
               for (var i = 0; i < c.templates.length; i++)
                 ChoiceChip(key: Key('tplChip_$i'), label: Text(c.templates[i].isDefault ? '${c.templates[i].name} ★' : c.templates[i].name), selected: c.selected.value == i, onSelected: (_) => c.select(i)),
-              ActionChip(key: const Key('tplAdd'), avatar: const Icon(Icons.add_rounded, size: 18), label: const Text('New'), onPressed: c.add),
+              ActionChip(key: const Key('tplAdd'), avatar: const Icon(Icons.add_rounded, size: 18), label: Text('New'.tr), onPressed: c.add),
             ]),
             const SizedBox(height: Space.s3),
-            AppTextField(key: const Key('tplName'), label: 'Name', controller: _name, onChanged: c.rename),
+            AppTextField(key: const Key('tplName'), label: 'Name'.tr, controller: _name, onChanged: c.rename),
             const SizedBox(height: Space.s3),
             LabelSizePicker(
               key: const Key('tplSizePicker'),
@@ -106,15 +106,15 @@ class _LabelTemplatesViewState extends State<LabelTemplatesView> {
               onChanged: (s) => c.setSize(s.widthMm, s.heightMm),
             ),
             const SizedBox(height: Space.s3),
-            Text('Barcode', style: t.subtitle.copyWith(color: p.textPrimary)),
+            Text('Barcode'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
             const SizedBox(height: Space.s1),
             SegmentedButton<LabelBarcodeType>(
               key: const Key('tplBarcode'),
-              segments: const [ButtonSegment(value: LabelBarcodeType.ean13, label: Text('EAN-13')), ButtonSegment(value: LabelBarcodeType.code128, label: Text('Code 128'))],
+              segments: [ButtonSegment(value: LabelBarcodeType.ean13, label: Text('EAN-13'.tr)), ButtonSegment(value: LabelBarcodeType.code128, label: Text('Code 128'.tr))],
               selected: {cur.barcodeType},
               onSelectionChanged: (s) => c.setBarcode(s.first),
             ),
-            Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('EAN-13 is used only when the item\'s code is a valid EAN-13; any other code prints as Code 128.', style: t.caption.copyWith(color: p.textMuted))),
+            Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('EAN-13 is used only when the item\'s code is a valid EAN-13; any other code prints as Code 128.'.tr, style: t.caption.copyWith(color: p.textMuted))),
             const SizedBox(height: Space.s2),
             _sw('Store name', 'tplShowStore', cur.showStoreName, (v) => c.setShow(store: v)),
             _sw('Variant', 'tplShowVariant', cur.showVariant, (v) => c.setShow(variant: v)),
@@ -130,12 +130,12 @@ class _LabelTemplatesViewState extends State<LabelTemplatesView> {
             Row(children: [
               Expanded(child: AppButton(key: const Key('tplDefault'), label: cur.isDefault ? 'Default template' : 'Make default', variant: AppButtonVariant.secondary, onPressed: cur.isDefault ? null : c.makeDefault)),
               const SizedBox(width: Space.s2),
-              Expanded(child: AppButton(key: const Key('tplDuplicate'), label: 'Duplicate', variant: AppButtonVariant.secondary, onPressed: c.duplicate)),
+              Expanded(child: AppButton(key: const Key('tplDuplicate'), label: 'Duplicate'.tr, variant: AppButtonVariant.secondary, onPressed: c.duplicate)),
               const SizedBox(width: Space.s2),
-              Expanded(child: AppButton(key: const Key('tplDelete'), label: 'Delete', variant: AppButtonVariant.ghost, onPressed: c.templates.length > 1 ? c.delete : null)),
+              Expanded(child: AppButton(key: const Key('tplDelete'), label: 'Delete'.tr, variant: AppButtonVariant.ghost, onPressed: c.templates.length > 1 ? c.delete : null)),
             ]),
             const SizedBox(height: Space.s3),
-            AppButton(key: const Key('tplSave'), label: 'Save', loading: c.saving.value, onPressed: !c.dirty.value || c.saving.value || c.problem != null ? null : c.save),
+            AppButton(key: const Key('tplSave'), label: 'Save'.tr, loading: c.saving.value, onPressed: !c.dirty.value || c.saving.value || c.problem != null ? null : c.save),
           ],
         );
       }),

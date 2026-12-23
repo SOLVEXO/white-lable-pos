@@ -21,13 +21,13 @@ class PosProductsView extends StatelessWidget {
         // tablet: a centred column, not a stretched phone (G6.3)
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: Column(
         children: [
-          const PosAppBar(title: 'Products'),
+          PosAppBar(title: 'Products'.tr),
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s2),
             child: AppSearchBar(
               controller: controller.searchController,
               onChanged: controller.onSearchChanged,
-              hint: 'Search products or SKU...',
+              hint: 'Search products or SKU...'.tr,
             ),
           ),
           Expanded(

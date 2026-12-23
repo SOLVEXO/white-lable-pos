@@ -30,7 +30,7 @@ class PosReturnCompleteView extends StatelessWidget {
                 children: [
                   Container(width: 72, height: 72, decoration: BoxDecoration(color: p.successSoft, shape: BoxShape.circle), child: Icon(Icons.check_rounded, size: 38, color: p.successFg)),
                   const SizedBox(height: Space.s4),
-                  Semantics(header: true, liveRegion: true, child: Text('Return recorded', key: const Key('returnDoneTitle'), style: t.headline.copyWith(color: p.textPrimary))),
+                  Semantics(header: true, liveRegion: true, child: Text('Return recorded'.tr, key: const Key('returnDoneTitle'), style: t.headline.copyWith(color: p.textPrimary))),
                   const SizedBox(height: Space.s2),
                   AmountText(Money.format(c.resultAmount, currency: s?.currency, exponent: s?.currencyExponent), key: const Key('returnDoneAmount'), style: t.amountLg),
                   Obx(
@@ -40,8 +40,8 @@ class PosReturnCompleteView extends StatelessWidget {
                             padding: const EdgeInsets.only(top: Space.s2),
                             child: Column(
                               children: [
-                                Text('Refunded to store credit ${c.resultCreditText.value}', key: const Key('returnDoneCredit'), textAlign: TextAlign.center, style: t.subtitle.copyWith(color: p.successFg)),
-                                if (c.resultBalanceText.value != null) Text('New balance ${c.resultBalanceText.value}', key: const Key('returnDoneBalance'), style: t.body.copyWith(color: p.textSecondary)),
+                                Text('Refunded to store credit @a0'.trParams({'a0': '${c.resultCreditText.value}'}), key: const Key('returnDoneCredit'), textAlign: TextAlign.center, style: t.subtitle.copyWith(color: p.successFg)),
+                                if (c.resultBalanceText.value != null) Text('New balance @a0'.trParams({'a0': '${c.resultBalanceText.value}'}), key: const Key('returnDoneBalance'), style: t.body.copyWith(color: p.textSecondary)),
                               ],
                             ),
                           ),
@@ -55,10 +55,10 @@ class PosReturnCompleteView extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Now give the customer', style: t.title.copyWith(color: p.textPrimary)),
+                            Text('Now give the customer'.tr, style: t.title.copyWith(color: p.textPrimary)),
                             const SizedBox(height: Space.s2),
                             for (final line in c.resultInstructions) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text(line, key: const Key('returnDoneInstruction'), style: t.body.copyWith(color: p.textSecondary))),
-                            if (c.resultInstructions.isEmpty) Text('Nothing to hand back.', style: t.body.copyWith(color: p.textMuted)),
+                            if (c.resultInstructions.isEmpty) Text('Nothing to hand back.'.tr, style: t.body.copyWith(color: p.textMuted)),
                           ],
                         ),
                       ),
@@ -71,7 +71,7 @@ class PosReturnCompleteView extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: Space.s3),
                       child: AppButton(
                         key: const Key('printReturnReceipt'),
-                        label: 'Print return receipt',
+                        label: 'Print return receipt'.tr,
                         icon: Icons.print_outlined,
                         onPressed: () async {
                           final d = PosDocumentsController(saleId: s.id);
@@ -90,7 +90,7 @@ class PosReturnCompleteView extends StatelessWidget {
                   if (number != null && s != null)
                     AppButton(
                       key: const Key('openCreditNote'),
-                      label: 'Credit note — print / share',
+                      label: 'Credit note — print / share'.tr,
                       icon: Icons.description_outlined,
                       variant: AppButtonVariant.secondary,
                       onPressed: () async {
@@ -101,7 +101,7 @@ class PosReturnCompleteView extends StatelessWidget {
                       },
                     ),
                   const SizedBox(height: Space.s3),
-                  AppButton(key: const Key('returnDone'), label: 'Done', size: AppButtonSize.lg, onPressed: () => Get.back<void>()),
+                  AppButton(key: const Key('returnDone'), label: 'Done'.tr, size: AppButtonSize.lg, onPressed: () => Get.back<void>()),
                 ],
               ),
             ),

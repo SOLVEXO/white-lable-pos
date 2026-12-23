@@ -77,7 +77,7 @@ class _PosScanCameraViewState extends State<PosScanCameraView> {
               title: Text(widget.title ?? (widget.onCode != null ? 'Keep scanning' : 'Scan barcode'), style: context.type.title.copyWith(color: p.onMedia)),
               actions: [
                 IconButton(
-                  tooltip: 'Torch',
+                  tooltip: 'Torch'.tr,
                   constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
                   icon: ValueListenableBuilder(
                     valueListenable: _controller,
@@ -101,14 +101,14 @@ class _PosScanCameraViewState extends State<PosScanCameraView> {
                   left: Space.s4,
                   right: Space.s4,
                   child: widget.onCode == null
-                      ? Text('Align the barcode within the frame', textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.onMediaMuted))
+                      ? Text('Align the barcode within the frame'.tr, textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.onMediaMuted))
                       : Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(_lastLine ?? 'Scan one item after another', key: const Key('scanLastLine'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.onMedia)),
-                            if (_count > 0) Text('$_count scanned', key: const Key('scanCount'), style: context.type.caption.copyWith(color: p.onMediaMuted)),
+                            if (_count > 0) Text('@a0 scanned'.trParams({'a0': '$_count'}), key: const Key('scanCount'), style: context.type.caption.copyWith(color: p.onMediaMuted)),
                             const SizedBox(height: Space.s3),
-                            AppButton(key: const Key('scanDone'), label: 'Done', onPressed: () => Get.back<String>()),
+                            AppButton(key: const Key('scanDone'), label: 'Done'.tr, onPressed: () => Get.back<String>()),
                           ],
                         ),
                 ),
@@ -156,9 +156,9 @@ class ScanCameraProblem extends StatelessWidget {
             ),
             const SizedBox(height: Space.s4),
             if (denied)
-              AppButton(key: const Key('scanOpenSettings'), label: 'Open Settings', onPressed: () => (onOpenSettings ?? () async { await openAppSettings(); })()),
+              AppButton(key: const Key('scanOpenSettings'), label: 'Open Settings'.tr, onPressed: () => (onOpenSettings ?? () async { await openAppSettings(); })()),
             const SizedBox(height: Space.s2),
-            AppButton(key: const Key('scanTypeInstead'), label: 'Type it instead', variant: AppButtonVariant.secondary, onPressed: () => Get.back<String>()),
+            AppButton(key: const Key('scanTypeInstead'), label: 'Type it instead'.tr, variant: AppButtonVariant.secondary, onPressed: () => Get.back<String>()),
           ],
         ),
       ),

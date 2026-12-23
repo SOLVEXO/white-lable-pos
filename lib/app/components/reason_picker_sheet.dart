@@ -105,9 +105,9 @@ class _ReasonSheetState extends State<_ReasonSheet> {
         const SizedBox(height: Space.s4),
         Row(
           children: [
-            Expanded(child: AppButton(key: const Key('reasonCancel'), label: 'Cancel', variant: AppButtonVariant.secondary, onPressed: () => Get.back())),
+            Expanded(child: AppButton(key: const Key('reasonCancel'), label: 'Cancel'.tr, variant: AppButtonVariant.secondary, onPressed: () => Get.back())),
             const SizedBox(width: Space.s3),
-            Expanded(child: AppButton(key: const Key('reasonConfirm'), label: 'Continue', onPressed: _confirm)),
+            Expanded(child: AppButton(key: const Key('reasonConfirm'), label: 'Continue'.tr, onPressed: _confirm)),
           ],
         ),
       ],

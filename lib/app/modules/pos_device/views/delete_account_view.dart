@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -64,7 +65,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
         } catch (_) {
           id = null;
         }
-        if (id == null) return (outcome: DeletionOutcome.failed, scheduledFor: null, message: 'Sign-in was cancelled or failed. Nothing was deleted.');
+        if (id == null) return (outcome: DeletionOutcome.failed, scheduledFor: null, message: 'Sign-in was cancelled or failed. Nothing was deleted.'.tr);
         return _repo.requestDeletion(reauth: id);
       });
 
@@ -85,15 +86,15 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
         } else {
           await AppPreferences.clearPreference(wipeQueueKey: true);
         }
-        final when = r.scheduledFor == null ? '' : ' on ${DateFormat('MMM d, y').format(r.scheduledFor!.toLocal())}';
+        final when = r.scheduledFor == null ? '' : ' on ${localDigits(DateFormat('MMM d, y').format(r.scheduledFor!.toLocal()))}';
         await Get.dialog<void>(
           Center(
             child: Padding(
               padding: const EdgeInsets.all(Space.s6),
               child: AppDialogCard(
-                title: 'Account scheduled for deletion',
-                message: 'Your account and stores are now switched off. Your personal data will be erased$when. To change your mind, sign in on the web before then and cancel the deletion.',
-                actions: [AppButton(label: 'OK', onPressed: () => Get.back())],
+                title: 'Account scheduled for deletion'.tr,
+                message: 'Your account and stores are now switched off. Your personal data will be erased@a0. To change your mind, sign in on the web before then and cancel the deletion.'.trParams({'a0': when}),
+                actions: [AppButton(label: 'OK'.tr, onPressed: () => Get.back())],
               ),
             ),
           ),
@@ -129,7 +130,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
     if (m == null) return [Padding(padding: const EdgeInsets.symmetric(vertical: Space.s4), child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: p.accent)))];
     return [
       if (m.hasPassword)
-        AppTextField(key: const Key('deletePassword'), controller: _password, obscureText: true, onChanged: (_) => setState(() {}), label: 'Enter your owner password to confirm')
+        AppTextField(key: const Key('deletePassword'), controller: _password, obscureText: true, onChanged: (_) => setState(() {}), label: 'Enter your owner password to confirm'.tr)
       else
         Text(
           m.canUseApple ? 'This account has no password. Delete it from your account settings on the web.' : m.canUseGoogle ? 'You sign in with Google, so you will confirm with Google.' : 'This account has no password and no supported sign-in on this device.',
@@ -152,7 +153,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
       if (m.hasPassword)
         AppButton(
           key: const Key('deleteSubmit'),
-          label: 'Delete my account',
+          label: 'Delete my account'.tr,
           variant: AppButtonVariant.danger,
           expand: true,
           loading: _busy,
@@ -172,7 +173,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
       if (!m.hasPassword && m.hasProvider && !_canUse(m.authProvider!))
         Padding(
           padding: const EdgeInsets.only(top: Space.s2),
-          child: Text('This account cannot be confirmed from this app. Delete it from your account settings on the web.', style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
+          child: Text('This account cannot be confirmed from this app. Delete it from your account settings on the web.'.tr, style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
         ),
     ];
   }
@@ -182,14 +183,14 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
     final p = context.palette;
     final t = context.type;
     return AppPage(
-      title: 'Delete account',
+      title: 'Delete account'.tr,
       // a plain scroll view (not a lazy list) so the confirmation and the buttons always exist, even below the fold
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(Space.s5),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('This permanently removes your Solvexo owner account.', style: t.title.copyWith(color: p.textPrimary)),
+        Text('This permanently removes your Solvexo owner account.'.tr, style: t.title.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s3),
-        Text('What happens', style: t.label.copyWith(color: p.textSecondary)),
+        Text('What happens'.tr, style: t.label.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s2),
         _bullet(context, 'You are signed out everywhere, and every POS device and staff PIN session stops working immediately.'),
         _bullet(context, 'Your stores and storefronts are switched off right away.'),
@@ -204,7 +205,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
           controlAffinity: ListTileControlAffinity.leading,
           value: _confirmed,
           onChanged: (v) => setState(() => _confirmed = v ?? false),
-          title: Text('I understand my account and stores will be switched off and my personal data erased.', style: t.body.copyWith(color: p.textPrimary)),
+          title: Text('I understand my account and stores will be switched off and my personal data erased.'.tr, style: t.body.copyWith(color: p.textPrimary)),
         ),
         const SizedBox(height: Space.s2),
         ..._actions(context),

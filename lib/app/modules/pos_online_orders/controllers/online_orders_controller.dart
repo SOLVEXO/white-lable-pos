@@ -115,7 +115,7 @@ class OnlineOrdersController extends GetxController {
   /// A return at the till (online only — the server restocks, refunds and records it).
   Future<({bool ok, String? message, OnlineOrder? order})> returnItems(OnlineOrder o, Map<String, int> qtyByItem, {required String refundTo, String? sessionId, String? approverToken, bool restock = true}) async {
     final sid = await _storeId();
-    if (sid == null) return (ok: false, message: 'No store is set up on this till.', order: null);
+    if (sid == null) return (ok: false, message: 'No store is set up on this till.'.tr, order: null);
     busy.value = true;
     try {
       final r = await _repo.returnOnlineOrder(
@@ -137,7 +137,7 @@ class OnlineOrdersController extends GetxController {
         await load();
         return (ok: true, message: r.message, order: fresh);
       }
-      if (r.connectivityError) return (ok: false, message: 'Returning an online order needs an internet connection: the refund and the stock are done on the server.', order: null);
+      if (r.connectivityError) return (ok: false, message: 'Returning an online order needs an internet connection: the refund and the stock are done on the server.'.tr, order: null);
       return (ok: false, message: r.message ?? 'The return was refused.', order: null);
     } finally {
       busy.value = false;

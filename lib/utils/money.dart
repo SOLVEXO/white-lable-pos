@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:intl/intl.dart';
 
 /// App-wide money formatting and rounding, driven by the STORE's currency and its ISO-4217 minor-unit
@@ -68,7 +69,8 @@ class Money {
     final code = (currency ?? Money.currency).toUpperCase();
     final exp = exponent ?? (currency == null ? Money.exponent : exponentFor(code));
     final rounded = round(v, exp);
-    return NumberFormat.simpleCurrency(locale: 'en_US', name: code, decimalDigits: exp).format(rounded);
+    final out = NumberFormat.simpleCurrency(locale: 'en_US', name: code, decimalDigits: exp).format(rounded);
+    return AppLocalePreference.useEasternDigits ? toEasternDigits(out) : out; // L10: on-screen amounts in Urdu digits when chosen
   }
 
   /// Like [format] but always shows the sign: `+$2.16`, `-$5.00`.

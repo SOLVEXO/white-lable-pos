@@ -40,7 +40,7 @@ class _CsvImportViewState extends State<CsvImportView> with CatOwnedController<C
 
   @override
   Widget build(BuildContext context) => InvScaffold(
-    title: 'Import from CSV',
+    title: 'Import from CSV'.tr,
     body: CatStateBody(
       c: c,
       subject: 'Importing',
@@ -52,9 +52,9 @@ class _CsvImportViewState extends State<CsvImportView> with CatOwnedController<C
           const CatHint('The same columns as the dashboard importer. Rows are checked one by one: good rows are saved, the others are listed with the reason.'),
           SegmentedButton<String>(
             key: const Key('importKind'),
-            segments: const [
-              ButtonSegment(value: 'products', label: Text('Products')),
-              ButtonSegment(value: 'categories', label: Text('Categories')),
+            segments: [
+              ButtonSegment(value: 'products', label: Text('Products'.tr)),
+              ButtonSegment(value: 'categories', label: Text('Categories'.tr)),
             ],
             selected: {c.kind.value},
             onSelectionChanged: (v) => c.setKind(v.first),
@@ -66,7 +66,7 @@ class _CsvImportViewState extends State<CsvImportView> with CatOwnedController<C
             minLines: 6,
             maxLines: 12,
             style: t.mono.copyWith(color: context.palette.textPrimary),
-            decoration: catField('CSV text', hint: 'Paste the CSV here, header row first'),
+            decoration: catField('CSV text', hint: 'Paste the CSV here, header row first'.tr),
             onChanged: c.setText,
           ),
           if (c.fileName.value != null) CatHint('From ${c.fileName.value}${c.fileRows.value == null ? '' : ' · ${c.fileRows.value} row${c.fileRows.value == 1 ? '' : 's'}'}'),
@@ -78,7 +78,7 @@ class _CsvImportViewState extends State<CsvImportView> with CatOwnedController<C
                 Expanded(
                   child: AppButton(
                     key: const Key('importPick'),
-                    label: 'Choose a .csv file',
+                    label: 'Choose a .csv file'.tr,
                     icon: Icons.attach_file_rounded,
                     variant: AppButtonVariant.secondary,
                     onPressed: c.busy.value ? null : c.pickFile,
@@ -87,16 +87,16 @@ class _CsvImportViewState extends State<CsvImportView> with CatOwnedController<C
                 const SizedBox(width: Space.s2),
               ],
               Expanded(
-                child: AppButton(key: const Key('importSubmit'), label: 'Import', icon: Icons.upload_rounded, loading: c.busy.value, onPressed: c.busy.value ? null : c.submit),
+                child: AppButton(key: const Key('importSubmit'), label: 'Import'.tr, icon: Icons.upload_rounded, loading: c.busy.value, onPressed: c.busy.value ? null : c.submit),
               ),
             ],
           ),
           if (r != null) ...[
             const InvSectionTitle('Report'),
-            ReportRow(key: const Key('importCreated'), title: 'Created', value: '${r.created}'),
-            ReportRow(key: const Key('importUpdated'), title: 'Updated', value: '${r.updated}'),
-            ReportRow(key: const Key('importSkipped'), title: 'Skipped (nothing to change)', value: '${r.skipped}'),
-            ReportRow(key: const Key('importFailed'), title: 'Failed', value: '${r.failed}'),
+            ReportRow(key: const Key('importCreated'), title: 'Created'.tr, value: '${r.created}'),
+            ReportRow(key: const Key('importUpdated'), title: 'Updated'.tr, value: '${r.updated}'),
+            ReportRow(key: const Key('importSkipped'), title: 'Skipped (nothing to change)'.tr, value: '${r.skipped}'),
+            ReportRow(key: const Key('importFailed'), title: 'Failed'.tr, value: '${r.failed}'),
             if (r.errors.isNotEmpty) ...[
               const InvSectionTitle('Rows not imported'),
               for (final (i, e) in r.errors.indexed)

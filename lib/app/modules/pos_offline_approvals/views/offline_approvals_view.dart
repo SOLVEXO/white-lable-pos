@@ -1,3 +1,5 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
@@ -46,14 +48,14 @@ class _OfflineApprovalsViewState extends State<OfflineApprovalsView> {
   Widget build(BuildContext context) {
     final rows = _rows;
     return InvScaffold(
-      title: 'Offline approvals',
+      title: 'Offline approvals'.tr,
       maxWidth: 900,
       body: _failed
-          ? InvErrorState(message: 'Could not load the offline approvals. They need an internet connection.', onRetry: _go)
+          ? InvErrorState(message: 'Could not load the offline approvals. They need an internet connection.'.tr, onRetry: _go)
           : rows == null
           ? const Center(child: CircularProgressIndicator(key: Key('offlineApprovalsLoading')))
           : rows.isEmpty
-          ? const EmptyState(key: Key('offlineApprovalsEmpty'), icon: Icons.verified_user_outlined, title: 'None yet', message: 'No manager approved anything without internet.')
+          ? EmptyState(key: Key('offlineApprovalsEmpty'), icon: Icons.verified_user_outlined, title: 'None yet'.tr, message: 'No manager approved anything without internet.'.tr)
           : ListView(
               key: const Key('offlineApprovalsList'),
               padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),
@@ -61,7 +63,7 @@ class _OfflineApprovalsViewState extends State<OfflineApprovalsView> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.s3),
                   child: Text(
-                    'A manager\'s PIN was checked on the till itself because it had no connection. The server accepted each one only because that manager was active with the same PIN.',
+                    'A manager\'s PIN was checked on the till itself because it had no connection. The server accepted each one only because that manager was active with the same PIN.'.tr,
                     style: context.type.caption.copyWith(color: context.palette.textSecondary),
                   ),
                 ),
@@ -86,7 +88,7 @@ class _Row extends StatelessWidget {
       leading: const Icon(Icons.verified_user_outlined),
       title: Text('Manager ${r['employeeId'] ?? ''}'.trim()),
       subtitle: Text('$what · till ${meta['deviceId'] ?? '—'}'),
-      trailing: Text(when == null ? '' : DateFormat('d MMM, HH:mm').format(when), style: context.type.caption),
+      trailing: Text(when == null ? '' : localDigits(DateFormat('d MMM, HH:mm').format(when)), style: context.type.caption),
     );
   }
 }

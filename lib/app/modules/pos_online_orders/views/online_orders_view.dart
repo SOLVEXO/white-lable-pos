@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -33,7 +34,7 @@ class OnlineOrdersView extends StatelessWidget {
   }
 
   Future<void> _scan() async {
-    final code = await Get.to<String>(() => const PosScanCameraView(title: 'Scan the order QR'));
+    final code = await Get.to<String>(() => PosScanCameraView(title: 'Scan the order QR'.tr));
     if (code == null || code.isEmpty) return;
     await _open(await c.find(code));
   }
@@ -57,7 +58,7 @@ class OnlineOrdersView extends StatelessWidget {
                       key: const Key('onlineSearch'),
                       textInputAction: TextInputAction.search,
                       style: t.body.copyWith(color: p.textPrimary),
-                      decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded, color: p.textMuted), hintText: 'Order no., name or phone', isDense: true),
+                      decoration: InputDecoration(prefixIcon: Icon(Icons.search_rounded, color: p.textMuted), hintText: 'Order no., name or phone'.tr, isDense: true),
                       onChanged: (v) => c.query.value = v,
                       onSubmitted: (v) async {
                         if (c.shown.isEmpty && v.trim().isNotEmpty) await _open(await c.find(v));
@@ -65,7 +66,7 @@ class OnlineOrdersView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: Space.s2),
-                  IconButton(key: const Key('onlineScan'), tooltip: 'Scan the order QR', icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scan),
+                  IconButton(key: const Key('onlineScan'), tooltip: 'Scan the order QR'.tr, icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scan),
                 ]),
               ),
               SizedBox(
@@ -109,8 +110,8 @@ class OnlineOrdersView extends StatelessWidget {
                     return EmptyState(
                       key: const Key('onlinePinRequired'),
                       icon: Icons.lock_outline_rounded,
-                      title: 'Enter your PIN to see online orders',
-                      message: 'Orders load once someone signs in with a PIN on this till.',
+                      title: 'Enter your PIN to see online orders'.tr,
+                      message: 'Orders load once someone signs in with a PIN on this till.'.tr,
                       actionLabel: 'Enter PIN',
                       onAction: () => Get.toNamed(Routes.posPinLogin),
                     );
@@ -121,7 +122,7 @@ class OnlineOrdersView extends StatelessWidget {
                         ? LayoutBuilder(
                             builder: (_, box) => SingleChildScrollView(
                               physics: const AlwaysScrollableScrollPhysics(),
-                              child: ConstrainedBox(constraints: BoxConstraints(minHeight: box.maxHeight), child: const EmptyState(key: Key('onlineEmpty'), icon: Icons.storefront_outlined, title: 'No online orders here', message: 'New orders from the website show up on their own.')),
+                              child: ConstrainedBox(constraints: BoxConstraints(minHeight: box.maxHeight), child: EmptyState(key: Key('onlineEmpty'), icon: Icons.storefront_outlined, title: 'No online orders here'.tr, message: 'New orders from the website show up on their own.'.tr)),
                             ),
                           )
                         : ListView.separated(
@@ -154,7 +155,7 @@ class _Status extends StatelessWidget {
       final waiting = c.sync.waiting.value;
       final fails = c.sync.failures.toList();
       final parts = [
-        at == null ? (AppPreferences.pinRequired ? 'Waiting for a PIN' : 'Not synced yet') : 'As of ${DateFormat('d MMM HH:mm').format(at.toLocal())}',
+        at == null ? (AppPreferences.pinRequired ? 'Waiting for a PIN' : 'Not synced yet') : 'As of ${localDigits(DateFormat('d MMM HH:mm').format(at.toLocal()))}',
         if (waiting > 0) '$waiting change${waiting == 1 ? '' : 's'} waiting to sync',
       ];
       return Padding(
@@ -168,7 +169,7 @@ class _Status extends StatelessWidget {
                 Icon(Icons.error_outline_rounded, size: 16, color: p.danger),
                 const SizedBox(width: Space.s1),
                 Expanded(child: Text(f, key: const Key('onlineFailure'), style: context.type.caption.copyWith(color: p.danger))),
-                TextButton(onPressed: () => c.sync.failures.remove(f), child: const Text('OK')),
+                TextButton(onPressed: () => c.sync.failures.remove(f), child: Text('OK'.tr)),
               ]),
             ),
         ]),
@@ -206,7 +207,7 @@ class _Card extends StatelessWidget {
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(o.stageLabel(), key: Key('stage_${o.orderNumber}'), style: t.body.copyWith(color: o.stage == OnlineStage.newOrder ? p.accent : p.textPrimary)),
-            if (o.queuedStage != null) Text('waiting to sync', style: t.caption.copyWith(color: p.warning)),
+            if (o.queuedStage != null) Text('waiting to sync'.tr, style: t.caption.copyWith(color: p.warning)),
             Text('${o.currency ?? ''} ${o.total.toStringAsFixed(2)}'.trim(), style: t.caption.copyWith(color: p.textMuted)),
           ]),
         ]),

@@ -33,14 +33,14 @@ class StoresHeroHeader extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               IconButton(
-                tooltip: 'Logout',
+                tooltip: 'Logout'.tr,
                 constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch),
                 icon: SvgIcon(assetName: AppIcons.logoutIcon, color: p.onAccentFill, size: 30),
                 onPressed: () async {
                   final ok = await AppDialog.confirm(
                     context,
-                    title: 'Logout',
-                    message: 'Are you sure you want to logout?',
+                    title: 'Logout'.tr,
+                    message: 'Are you sure you want to logout?'.tr,
                     confirmLabel: 'Logout',
                     destructive: true,
                   );

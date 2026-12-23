@@ -14,7 +14,7 @@ class InvLimitsView extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Approval limits',
+      title: 'Approval limits'.tr,
       body: Obx(() {
         if (c.loading.value && c.limits.isEmpty) return const Center(child: CircularProgressIndicator(key: Key('invLoading')));
         if (c.error.value != null && c.limits.isEmpty) return InvErrorState(message: c.error.value!, onRetry: c.load);
@@ -22,7 +22,7 @@ class InvLimitsView extends StatelessWidget {
           key: const Key('invLimitsList'),
           padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),
           children: [
-            Text('Above these limits a manager has to approve. Only the owner can change them.', style: t.bodySmall.copyWith(color: p.textSecondary)),
+            Text('Above these limits a manager has to approve. Only the owner can change them.'.tr, style: t.bodySmall.copyWith(color: p.textSecondary)),
             const SizedBox(height: Space.s3),
             for (final l in c.limits)
               Padding(

@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -6,10 +7,10 @@ class PosProductsEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const EmptyState(
+    return EmptyState(
       icon: Icons.inventory_2_outlined,
-      title: 'No products found',
-      message: 'Try a different name or SKU',
+      title: 'No products found'.tr,
+      message: 'Try a different name or SKU'.tr,
     );
   }
 }

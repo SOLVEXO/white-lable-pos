@@ -17,7 +17,7 @@ class PosIntegrationsView extends StatelessWidget {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Integrations'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
+      appBar: AppBar(title: Text('Integrations'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -34,7 +34,7 @@ class PosIntegrationsView extends StatelessWidget {
                       const SizedBox(height: Space.s3),
                       Text(c.error.value ?? 'Could not load the integrations.', key: const Key('intError'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
                       const SizedBox(height: Space.s4),
-                      AppButton(key: const Key('intReload'), label: 'Reload', expand: false, onPressed: c.load),
+                      AppButton(key: const Key('intReload'), label: 'Reload'.tr, expand: false, onPressed: c.load),
                     ]),
                   ),
                 );
@@ -47,8 +47,8 @@ class PosIntegrationsView extends StatelessWidget {
                     if (c.error.value != null) _Banner(key: const Key('intSaveError'), text: c.error.value!, danger: true),
                     if (c.notice.value != null) _Banner(key: const Key('intNotice'), text: c.notice.value!),
                     const SectionHeader('Receipts'),
-                    _FlagTile(c: c, flag: 'emailReceipts', icon: Icons.email_outlined, title: 'E-mail receipts', text: 'Send the receipt link by e-mail from the sale (link only, with the customer\'s consent).', on: s.flag('emailReceipts')),
-                    _FlagTile(c: c, flag: 'smsReceipts', icon: Icons.sms_outlined, title: 'SMS receipts', text: 'Send the receipt link by SMS through your store\'s SMS gateway.', on: s.flag('smsReceipts')),
+                    _FlagTile(c: c, flag: 'emailReceipts', icon: Icons.email_outlined, title: 'E-mail receipts'.tr, text: 'Send the receipt link by e-mail from the sale (link only, with the customer\'s consent).', on: s.flag('emailReceipts')),
+                    _FlagTile(c: c, flag: 'smsReceipts', icon: Icons.sms_outlined, title: 'SMS receipts'.tr, text: 'Send the receipt link by SMS through your store\'s SMS gateway.', on: s.flag('smsReceipts')),
                     const SectionHeader('Tax'),
                     _FlagTile(
                       c: c,
@@ -69,7 +69,7 @@ class PosIntegrationsView extends StatelessWidget {
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.payments_outlined),
-                        title: const Text('Payments setup'),
+                        title: Text('Payments setup'.tr),
                         subtitle: Text(s.raast?.enabled == true ? 'Raast QR is on' : 'Raast QR, card on a bank terminal'),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Get.toNamed(Routes.posPaymentsSetup),
@@ -167,15 +167,15 @@ class _ExportCard extends StatelessWidget {
       key: const Key('intExport'),
       radius: Radii.rMd,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Invoices, credit notes, expenses and supplier payments as a CSV for your accountant, by store day. Amounts in minor units with the currency, plus formatted amounts. Cost columns only when you may see cost.', style: context.type.bodySmall.copyWith(color: p.textSecondary)),
+        Text('Invoices, credit notes, expenses and supplier payments as a CSV for your accountant, by store day. Amounts in minor units with the currency, plus formatted amounts. Cost columns only when you may see cost.'.tr, style: context.type.bodySmall.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s3),
         Row(children: [
-          Expanded(child: OutlinedButton(key: const Key('intExportFrom'), onPressed: () => _pick(context, true), child: Text('From ${f.format(c.exportFrom.value)}'))),
+          Expanded(child: OutlinedButton(key: const Key('intExportFrom'), onPressed: () => _pick(context, true), child: Text('From @a0'.trParams({'a0': f.format(c.exportFrom.value)})))),
           const SizedBox(width: Space.s2),
           Expanded(child: OutlinedButton(key: const Key('intExportTo'), onPressed: () => _pick(context, false), child: Text('To ${f.format(c.exportTo.value)}'))),
         ]),
         const SizedBox(height: Space.s3),
-        AppButton(key: const Key('intExportGo'), label: 'Export CSV', icon: Icons.download_rounded, loading: c.exporting.value, onPressed: c.exportAccounting),
+        AppButton(key: const Key('intExportGo'), label: 'Export CSV'.tr, icon: Icons.download_rounded, loading: c.exporting.value, onPressed: c.exportAccounting),
       ]),
     );
   }
@@ -198,15 +198,15 @@ class _ApiKeys extends StatelessWidget {
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(Space.s6),
         child: AppDialogCard(
-          title: 'Copy your key now',
+          title: 'Copy your key now'.tr,
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('This is the only time the full key is shown. Store it somewhere safe. If you lose it, revoke it and make a new one.', style: ctx.type.body.copyWith(color: ctx.palette.textSecondary)),
+            Text('This is the only time the full key is shown. Store it somewhere safe. If you lose it, revoke it and make a new one.'.tr, style: ctx.type.body.copyWith(color: ctx.palette.textSecondary)),
             const SizedBox(height: Space.s3),
             SelectableText(key, key: const Key('apiKeyValue'), style: ctx.type.mono.copyWith(color: ctx.palette.textPrimary)),
           ]),
           actions: [
-            AppButton(key: const Key('apiKeyCopy'), label: 'Copy', variant: AppButtonVariant.secondary, onPressed: () => Clipboard.setData(ClipboardData(text: key))),
-            AppButton(key: const Key('apiKeyDone'), label: 'I have saved it', onPressed: () => Navigator.of(ctx).pop()),
+            AppButton(key: const Key('apiKeyCopy'), label: 'Copy'.tr, variant: AppButtonVariant.secondary, onPressed: () => Clipboard.setData(ClipboardData(text: key))),
+            AppButton(key: const Key('apiKeyDone'), label: 'I have saved it'.tr, onPressed: () => Navigator.of(ctx).pop()),
           ],
         ),
       ),
@@ -219,11 +219,11 @@ class _ApiKeys extends StatelessWidget {
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(Space.s6),
         child: AppDialogCard(
-          title: 'Revoke "${k.name}"?',
-          message: 'Anything using this key stops working at once. This cannot be undone.',
+          title: 'Revoke "@a0"?'.trParams({'a0': k.name}),
+          message: 'Anything using this key stops working at once. This cannot be undone.'.tr,
           actions: [
-            AppButton(label: 'Cancel', variant: AppButtonVariant.secondary, onPressed: () => Navigator.of(ctx).pop(false)),
-            AppButton(key: const Key('apiKeyRevokeConfirm'), label: 'Revoke', variant: AppButtonVariant.danger, onPressed: () => Navigator.of(ctx).pop(true)),
+            AppButton(label: 'Cancel'.tr, variant: AppButtonVariant.secondary, onPressed: () => Navigator.of(ctx).pop(false)),
+            AppButton(key: const Key('apiKeyRevokeConfirm'), label: 'Revoke'.tr, variant: AppButtonVariant.danger, onPressed: () => Navigator.of(ctx).pop(true)),
           ],
         ),
       ),
@@ -242,7 +242,7 @@ class _ApiKeys extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Read-only keys for your own systems (accounting, spreadsheets). Keys never change anything and never see cost. Every use is logged. Limit: ${ks?.ratePerMinute ?? 60} requests a minute per key.', style: context.type.bodySmall.copyWith(color: p.textSecondary)),
         if (ks == null)
-          Padding(padding: const EdgeInsets.only(top: Space.s3), child: Text('Only the owner can see the keys.', key: const Key('apiKeysHidden'), style: context.type.body.copyWith(color: p.textMuted)))
+          Padding(padding: const EdgeInsets.only(top: Space.s3), child: Text('Only the owner can see the keys.'.tr, key: const Key('apiKeysHidden'), style: context.type.body.copyWith(color: p.textMuted)))
         else ...[
           for (final k in ks.keys)
             ListTile(
@@ -251,10 +251,10 @@ class _ApiKeys extends StatelessWidget {
               title: Row(children: [Flexible(child: Text(k.name)), const SizedBox(width: Space.s2), StatusBadge(k.active ? 'Active' : (k.status == 'revoked' ? 'Revoked' : 'Expired'), tone: k.active ? StatusTone.success : StatusTone.neutral)]),
               subtitle: Text('sxk_${k.prefix}_…  ·  ${k.scopes.map(StoreApiKey.scopeLabel).join(', ')}\n${k.expiresAt != null ? 'Expires ${f.format(k.expiresAt!.toLocal())}' : ''}${k.lastUsedAt != null ? '  ·  Last used ${f.format(k.lastUsedAt!.toLocal())}' : '  ·  Never used'}'),
               isThreeLine: true,
-              trailing: k.active ? IconButton(key: Key('apiKeyRevoke_${k.id}'), tooltip: 'Revoke', icon: const Icon(Icons.block_rounded), onPressed: c.saving.value != null ? null : () => _revoke(context, k)) : null,
+              trailing: k.active ? IconButton(key: Key('apiKeyRevoke_${k.id}'), tooltip: 'Revoke'.tr, icon: const Icon(Icons.block_rounded), onPressed: c.saving.value != null ? null : () => _revoke(context, k)) : null,
             ),
           const SizedBox(height: Space.s2),
-          AppButton(key: const Key('apiKeyNew'), label: 'New API key', icon: Icons.key_rounded, variant: AppButtonVariant.secondary, loading: c.saving.value == 'apiKey', onPressed: c.saving.value != null ? null : () => _create(context)),
+          AppButton(key: const Key('apiKeyNew'), label: 'New API key'.tr, icon: Icons.key_rounded, variant: AppButtonVariant.secondary, loading: c.saving.value == 'apiKey', onPressed: c.saving.value != null ? null : () => _create(context)),
         ],
       ]),
     );
@@ -285,9 +285,9 @@ class _NewKeySheetState extends State<_NewKeySheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, MediaQuery.of(context).viewInsets.bottom + Space.s4),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('New API key', style: context.type.subtitle),
+        Text('New API key'.tr, style: context.type.subtitle),
         const SizedBox(height: Space.s3),
-        AppTextField(key: const Key('apiKeyName'), label: 'Name (what it is for)', controller: _name, onChanged: (_) => setState(() {})),
+        AppTextField(key: const Key('apiKeyName'), label: 'Name (what it is for)'.tr, controller: _name, onChanged: (_) => setState(() {})),
         const SizedBox(height: Space.s2),
         for (final s in widget.scopes)
           CheckboxListTile(
@@ -300,12 +300,12 @@ class _NewKeySheetState extends State<_NewKeySheet> {
         const SizedBox(height: Space.s2),
         SegmentedButton<int>(
           key: const Key('apiKeyDays'),
-          segments: const [ButtonSegment(value: 30, label: Text('30 days')), ButtonSegment(value: 90, label: Text('90 days')), ButtonSegment(value: 365, label: Text('1 year'))],
+          segments: [ButtonSegment(value: 30, label: Text('30 days'.tr)), ButtonSegment(value: 90, label: Text('90 days'.tr)), ButtonSegment(value: 365, label: Text('1 year'.tr))],
           selected: {_days},
           onSelectionChanged: (v) => setState(() => _days = v.first),
         ),
         const SizedBox(height: Space.s4),
-        AppButton(key: const Key('apiKeyCreate'), label: 'Create key', onPressed: ok ? () => Navigator.of(context).pop((name: _name.text.trim(), scopes: [for (final s in widget.scopes) if (_scopes.contains(s)) s], days: _days)) : null),
+        AppButton(key: const Key('apiKeyCreate'), label: 'Create key'.tr, onPressed: ok ? () => Navigator.of(context).pop((name: _name.text.trim(), scopes: [for (final s in widget.scopes) if (_scopes.contains(s)) s], days: _days)) : null),
       ]),
     );
   }
@@ -327,7 +327,7 @@ class _FiscalIssuesCard extends StatelessWidget {
         key: const Key('fiscalIssues'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('${items.length} ${items.length == 1 ? 'document needs' : 'documents need'} attention', style: t.subtitle.copyWith(color: p.textPrimary)),
-          Text('Sales are complete either way. A failed document can be sent again after you check it.', style: t.caption.copyWith(color: p.textSecondary)),
+          Text('Sales are complete either way. A failed document can be sent again after you check it.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
           for (final i in items)
             Padding(
               padding: const EdgeInsets.only(top: Space.s3),
@@ -345,7 +345,7 @@ class _FiscalIssuesCard extends StatelessWidget {
                 if (i.retryable)
                   AppButton(
                     key: Key('fiscalRetry-${i.documentId}'),
-                    label: 'Send again',
+                    label: 'Send again'.tr,
                     expand: false,
                     variant: AppButtonVariant.secondary,
                     loading: c.retrying.value == i.documentId,

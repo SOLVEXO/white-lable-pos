@@ -49,7 +49,7 @@ class _LedgerTile extends StatelessWidget {
                 if (amount != null) Text('${owedUp ? '+' : '−'}$amount', style: t.amountMd.copyWith(color: owedUp ? p.warningFg : p.successFg)),
                 if (balance != null)
                   Text(
-                    'Balance $balance',
+                    'Balance @a0'.trParams({'a0': balance}),
                     key: Key('ledgerBalance_${entry.id}'),
                     style: t.caption.copyWith(color: p.textSecondary),
                   ),
@@ -77,7 +77,7 @@ class SupplierLedgerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Supplier ledger',
+      title: 'Supplier ledger'.tr,
       body: Obx(() {
         if (!supplyOnlineRx().value && c.ledger.value == null) return const SupplyNeedsInternet(subject: 'The ledger');
         final l = c.ledger.value;
@@ -99,7 +99,7 @@ class SupplierLedgerView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('You owe', style: t.caption.copyWith(color: context.palette.textSecondary)),
+                    Text('You owe'.tr, style: t.caption.copyWith(color: context.palette.textSecondary)),
                     if (owed != null) AmountText(owed, key: const Key('ledgerOwed'), style: t.amountLg, animate: false),
                     const SizedBox(height: Space.s3),
                     AgingBuckets(aging: l.aging, cur: l.cur),
@@ -107,10 +107,10 @@ class SupplierLedgerView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: Space.s3),
-              AppButton(key: const Key('ledgerPay'), label: 'Pay supplier', onPressed: l.cur == null ? null : () => _pay(l)),
+              AppButton(key: const Key('ledgerPay'), label: 'Pay supplier'.tr, onPressed: l.cur == null ? null : () => _pay(l)),
               const InvSectionTitle('History'),
               if (l.entries.isEmpty)
-                const EmptyState(icon: Icons.receipt_long_outlined, title: 'No entries yet', message: 'Goods received, payments and returns will appear here.')
+                EmptyState(icon: Icons.receipt_long_outlined, title: 'No entries yet'.tr, message: 'Goods received, payments and returns will appear here.'.tr)
               else
                 for (final e in l.entries) _LedgerTile(entry: e, cur: l.cur),
             ],

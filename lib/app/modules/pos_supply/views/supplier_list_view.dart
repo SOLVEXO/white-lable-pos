@@ -60,7 +60,7 @@ class SupplierTile extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('Owed', style: t.caption.copyWith(color: p.textSecondary)),
+                  Text('Owed'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                   AmountText(owed, key: Key('supplierOwed_${supplier.id}'), style: t.amountMd, animate: false),
                 ],
               ),
@@ -81,13 +81,13 @@ class SupplierListView extends StatelessWidget {
     final saved = await SupplierFormSheet.open();
     if (saved == null) return;
     c.upsert(saved);
-    CustomAppSnackbar.success('${saved.name} added.');
+    CustomAppSnackbar.success('@a0 added.'.trParams({'a0': saved.name}));
   }
 
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Suppliers',
+      title: 'Suppliers'.tr,
       actions: [
         Obx(
           () => IconButton(
@@ -103,18 +103,18 @@ class SupplierListView extends StatelessWidget {
         if (c.loading.value && c.items.isEmpty) return const Center(child: CircularProgressIndicator(key: Key('supplyLoading')));
         if (c.error.value != null && c.items.isEmpty) return InvErrorState(message: c.error.value!, onRetry: c.load);
         if (c.items.isEmpty) {
-          return EmptyState(icon: Icons.storefront_outlined, title: 'No suppliers yet', message: 'Add a supplier to start purchase orders.', actionLabel: 'Add supplier', onAction: _add);
+          return EmptyState(icon: Icons.storefront_outlined, title: 'No suppliers yet'.tr, message: 'Add a supplier to start purchase orders.'.tr, actionLabel: 'Add supplier', onAction: _add);
         }
         final list = c.visible;
         return Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s2),
-              child: AppSearchBar(hint: 'Search suppliers', onChanged: (q) => c.query.value = q),
+              child: AppSearchBar(hint: 'Search suppliers'.tr, onChanged: (q) => c.query.value = q),
             ),
             Expanded(
               child: list.isEmpty
-                  ? const EmptyState(icon: Icons.search_off_rounded, title: 'No suppliers found', message: 'Try another name.')
+                  ? EmptyState(icon: Icons.search_off_rounded, title: 'No suppliers found'.tr, message: 'Try another name.'.tr)
                   : RefreshIndicator(
                       onRefresh: c.load,
                       child: ListView.builder(

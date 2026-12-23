@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -16,7 +17,7 @@ class PosOfflineView extends StatelessWidget {
     final t = context.type;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Offline mode'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
+      appBar: AppBar(title: Text('Offline mode'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -53,33 +54,33 @@ class PosOfflineView extends StatelessWidget {
                   const SizedBox(height: Space.s4),
                   Row(
                     children: [
-                      Expanded(child: _Stat(label: 'Waiting to sync', value: '${c.pending}', keyName: 'pendingCount')),
+                      Expanded(child: _Stat(label: 'Waiting to sync'.tr, value: '${c.pending}', keyName: 'pendingCount')),
                       const SizedBox(width: Space.s3),
-                      Expanded(child: _Stat(label: 'Rejected', value: '${c.failed}', keyName: 'failedCount', warn: c.failed > 0)),
+                      Expanded(child: _Stat(label: 'Rejected'.tr, value: '${c.failed}', keyName: 'failedCount', warn: c.failed > 0)),
                     ],
                   ),
                   const SizedBox(height: Space.s3),
                   Text(
-                    last == null ? 'Last sync: not yet on this device' : 'Last sync: ${DateFormat('d MMM, HH:mm').format(last.toLocal())}',
+                    last == null ? 'Last sync: not yet on this device' : 'Last sync: ${localDigits(DateFormat('d MMM, HH:mm').format(last.toLocal()))}',
                     key: const Key('lastSync'),
                     style: t.body.copyWith(color: p.textSecondary),
                   ),
                   const SizedBox(height: Space.s3),
                   AppButton(
                     key: const Key('syncNow'),
-                    label: 'Sync now',
+                    label: 'Sync now'.tr,
                     icon: Icons.sync_rounded,
                     loading: c.isSyncing,
                     onPressed: (!online || c.isSyncing) ? null : c.syncNow,
                   ),
                   if (c.pending + c.failed > 0) ...[
                     const SizedBox(height: Space.s2),
-                    TextButton(key: const Key('openNeedsAttention'), onPressed: () => Get.toNamed(Routes.posNeedsAttention), child: const Text('Review sales that need attention')),
+                    TextButton(key: const Key('openNeedsAttention'), onPressed: () => Get.toNamed(Routes.posNeedsAttention), child: Text('Review sales that need attention'.tr)),
                   ],
                   const SizedBox(height: Space.s5),
-                  _Group(title: 'Works offline', icon: Icons.check_circle_rounded, tone: p.successFg, items: PosOfflineController.worksOffline, keyName: 'worksOffline'),
+                  _Group(title: 'Works offline'.tr, icon: Icons.check_circle_rounded, tone: p.successFg, items: PosOfflineController.worksOffline, keyName: 'worksOffline'),
                   const SizedBox(height: Space.s4),
-                  _Group(title: 'Needs a connection', icon: Icons.wifi_off_rounded, tone: p.warningFg, items: PosOfflineController.needsConnection, keyName: 'needsConnection'),
+                  _Group(title: 'Needs a connection'.tr, icon: Icons.wifi_off_rounded, tone: p.warningFg, items: PosOfflineController.needsConnection, keyName: 'needsConnection'),
                 ],
               );
             }),

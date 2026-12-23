@@ -31,7 +31,7 @@ class CustomerProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Customer',
+      title: 'Customer'.tr,
       maxWidth: 760,
       body: Obx(() {
         final p = c.profile.value;
@@ -121,12 +121,12 @@ class CustomerProfileView extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: AppButton(key: const Key('profileEdit'), label: 'Edit', icon: Icons.edit_outlined, variant: AppButtonVariant.secondary, onPressed: online ? () => _edit(p) : null),
+                child: AppButton(key: const Key('profileEdit'), label: 'Edit'.tr, icon: Icons.edit_outlined, variant: AppButtonVariant.secondary, onPressed: online ? () => _edit(p) : null),
               ),
               if (p.creditBalanceMinor != null && cur != null) ...[
                 const SizedBox(width: Space.s3),
                 Expanded(
-                  child: AppButton(key: const Key('profileAdjust'), label: 'Adjust credit', icon: Icons.account_balance_wallet_outlined, onPressed: online ? () => _adjust(p) : null),
+                  child: AppButton(key: const Key('profileAdjust'), label: 'Adjust credit'.tr, icon: Icons.account_balance_wallet_outlined, onPressed: online ? () => _adjust(p) : null),
                 ),
               ],
             ],
@@ -228,7 +228,7 @@ class CustomerProfileView extends StatelessWidget {
           }
           if (c.ledger.isEmpty) {
             return Text(
-              'No credit movements yet',
+              'No credit movements yet'.tr,
               key: const Key('ledgerEmpty'),
               style: t.body.copyWith(color: pal.textSecondary),
             );
@@ -257,7 +257,7 @@ class CustomerProfileView extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: t.bodySmall.copyWith(color: pal.textSecondary),
                                 ),
-                              if (e.creditNoteNumber != null) Text('Credit note ${e.creditNoteNumber}', style: t.caption.copyWith(color: pal.textMuted)),
+                              if (e.creditNoteNumber != null) Text('Credit note @a0'.trParams({'a0': '${e.creditNoteNumber}'}), style: t.caption.copyWith(color: pal.textMuted)),
                             ],
                           ),
                         ),
@@ -266,7 +266,7 @@ class CustomerProfileView extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text('${e.amountMinor < 0 ? '−' : '+'}${invMoney(e.amountMinor.abs(), cur)}', style: t.amountMd.copyWith(color: e.amountMinor < 0 ? pal.dangerFg : pal.successFg)),
-                              Text('Balance ${invMoney(e.balanceAfterMinor, cur)}', style: t.caption.copyWith(color: pal.textMuted)),
+                              Text('Balance @a0'.trParams({'a0': invMoney(e.balanceAfterMinor, cur)}), style: t.caption.copyWith(color: pal.textMuted)),
                             ],
                           ),
                       ],

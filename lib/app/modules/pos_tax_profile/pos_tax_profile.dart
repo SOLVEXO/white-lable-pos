@@ -126,7 +126,7 @@ class PosTaxProfileView extends StatelessWidget {
     final t = context.type;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Store tax profile'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
+      appBar: AppBar(title: Text('Store tax profile'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -136,34 +136,34 @@ class PosTaxProfileView extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s6),
                 children: [
-                  Text('As registered with the tax authority. Printed on tax invoices and credit notes. Optional today.', style: t.body.copyWith(color: p.textSecondary)),
+                  Text('As registered with the tax authority. Printed on tax invoices and credit notes. Optional today.'.tr, style: t.body.copyWith(color: p.textSecondary)),
                   const SizedBox(height: Space.s4),
-                  AppTextField(key: const Key('taxNtn'), label: 'NTN', controller: c.ntn, mono: true, hint: '1234567-8'),
+                  AppTextField(key: const Key('taxNtn'), label: 'NTN'.tr, controller: c.ntn, mono: true, hint: '1234567-8'),
                   const SizedBox(height: Space.s3),
-                  AppTextField(key: const Key('taxStrn'), label: 'STRN', controller: c.strn, mono: true),
+                  AppTextField(key: const Key('taxStrn'), label: 'STRN'.tr, controller: c.strn, mono: true),
                   const SizedBox(height: Space.s3),
-                  AppTextField(key: const Key('taxLegalName'), label: 'Registered business name', controller: c.legalName),
+                  AppTextField(key: const Key('taxLegalName'), label: 'Registered business name'.tr, controller: c.legalName),
                   const SizedBox(height: Space.s3),
-                  AppTextField(key: const Key('taxAddress'), label: 'Registered address', controller: c.address, maxLines: 2),
+                  AppTextField(key: const Key('taxAddress'), label: 'Registered address'.tr, controller: c.address, maxLines: 2),
                   const SizedBox(height: Space.s4),
-                  Text('Default tax category (custom items)', style: t.subtitle.copyWith(color: p.textPrimary)),
+                  Text('Default tax category (custom items)'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
                   const SizedBox(height: Space.s2),
-                  Obx(() => SegmentedButton<String>(key: const Key('taxCategory'), segments: const [ButtonSegment(value: 'standard', label: Text('Store tax rate')), ButtonSegment(value: 'exempt', label: Text('Tax exempt'))], selected: {c.defaultCategory.value}, onSelectionChanged: (s) => c.defaultCategory.value = s.first)),
+                  Obx(() => SegmentedButton<String>(key: const Key('taxCategory'), segments: [ButtonSegment(value: 'standard', label: Text('Store tax rate'.tr)), ButtonSegment(value: 'exempt', label: Text('Tax exempt'.tr))], selected: {c.defaultCategory.value}, onSelectionChanged: (s) => c.defaultCategory.value = s.first)),
                   const SizedBox(height: Space.s5),
-                  Text('Returns', style: t.title.copyWith(color: p.textPrimary)),
+                  Text('Returns'.tr, style: t.title.copyWith(color: p.textPrimary)),
                   const SizedBox(height: Space.s2),
                   AppCard(
                     radius: Radii.rMd,
-                    child: Row(children: [Expanded(child: Text('Cashiers may process returns', style: t.body.copyWith(color: p.textPrimary))), Obx(() => Switch(key: const Key('cashierReturns'), value: c.cashierReturns.value, onChanged: (v) => c.cashierReturns.value = v))]),
+                    child: Row(children: [Expanded(child: Text('Cashiers may process returns'.tr, style: t.body.copyWith(color: p.textPrimary))), Obx(() => Switch(key: const Key('cashierReturns'), value: c.cashierReturns.value, onChanged: (v) => c.cashierReturns.value = v))]),
                   ),
                   const SizedBox(height: Space.s3),
-                  AppTextField(key: const Key('returnAmountLimit'), label: 'A manager must approve returns above (${c.currencyLabel})', controller: c.amountLimit, mono: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), helperText: 'Empty = no limit'),
+                  AppTextField(key: const Key('returnAmountLimit'), label: 'A manager must approve returns above (@a0)'.trParams({'a0': c.currencyLabel}), controller: c.amountLimit, mono: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), helperText: 'Empty = no limit'),
                   const SizedBox(height: Space.s3),
-                  AppTextField(key: const Key('returnDaysLimit'), label: '… or later than this many days after the sale', controller: c.daysLimit, mono: true, keyboardType: TextInputType.number, helperText: 'Empty = no limit. A return without the original receipt always needs a manager.'),
+                  AppTextField(key: const Key('returnDaysLimit'), label: '… or later than this many days after the sale'.tr, controller: c.daysLimit, mono: true, keyboardType: TextInputType.number, helperText: 'Empty = no limit. A return without the original receipt always needs a manager.'),
                   Obx(() => c.error.value == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: Space.s3), child: Text(c.error.value!, key: const Key('taxError'), style: t.body.copyWith(color: p.danger)))),
                   Obx(() => c.info.value == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: Space.s3), child: Text(c.info.value!, key: const Key('taxInfo'), style: t.body.copyWith(color: p.successFg)))),
                   const SizedBox(height: Space.s4),
-                  Obx(() => AppButton(key: const Key('taxSave'), label: 'Save', loading: c.saving.value, onPressed: c.saving.value ? null : c.save)),
+                  Obx(() => AppButton(key: const Key('taxSave'), label: 'Save'.tr, loading: c.saving.value, onPressed: c.saving.value ? null : c.save)),
                 ],
               );
             }),

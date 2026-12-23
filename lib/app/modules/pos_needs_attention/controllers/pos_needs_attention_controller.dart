@@ -93,7 +93,7 @@ class PosNeedsAttentionController extends GetxController {
   // ── Digital payment actions (manager PIN session; the server enforces the role and audit-logs each one) ──────────────────
   Future<void> attachToSale(PosAttentionItem i) async {
     if (!_managerOnly()) return;
-    final ref = await _ask(title: 'Attach to a sale', message: 'Enter the receipt number of the sale this payment belongs to (for example POS-00012).', label: 'Receipt number', action: 'Attach', minLength: 4);
+    final ref = await _ask(title: 'Attach to a sale'.tr, message: 'Enter the receipt number of the sale this payment belongs to (for example POS-00012).'.tr, label: 'Receipt number'.tr, action: 'Attach', minLength: 4);
     if (ref == null) return;
     final note = 'attached to $ref';
     final r = await _payments.reconcile(i.intentId, resolution: 'sale_recorded', saleNumber: ref.trim(), note: note, idempotencyKey: 'att-${i.intentId}-${ref.trim()}');
@@ -102,7 +102,7 @@ class PosNeedsAttentionController extends GetxController {
 
   Future<void> refund(PosAttentionItem i) async {
     if (!_managerOnly()) return;
-    final ok = await _confirm(title: 'Refund ${amountOf(i)} to the customer?', message: 'The money goes back through Raast to the payer. This is written to the audit log.', action: 'Refund');
+    final ok = await _confirm(title: 'Refund @a0 to the customer?'.trParams({'a0': amountOf(i)}), message: 'The money goes back through Raast to the payer. This is written to the audit log.'.tr, action: 'Refund');
     if (!ok) return;
     final r = await _payments.reconcile(i.intentId, resolution: 'refund', note: 'refund from Needs attention', idempotencyKey: 'rf-${i.intentId}');
     _done(r, 'Refund sent.');
@@ -110,7 +110,7 @@ class PosNeedsAttentionController extends GetxController {
 
   Future<void> resolveWithNote(PosAttentionItem i) async {
     if (!_managerOnly()) return;
-    final note = await _ask(title: 'Resolve with a note', message: 'Explain what was done (at least 10 characters). It is written to the audit log.', label: 'Note (required)', action: 'Resolve', minLength: 10);
+    final note = await _ask(title: 'Resolve with a note'.tr, message: 'Explain what was done (at least 10 characters). It is written to the audit log.'.tr, label: 'Note (required)'.tr, action: 'Resolve', minLength: 10);
     if (note == null) return;
     final r = await _payments.reconcile(i.intentId, resolution: 'resolved', note: note, idempotencyKey: 'rs-${i.intentId}');
     _done(r, 'Marked as resolved.');
@@ -118,7 +118,7 @@ class PosNeedsAttentionController extends GetxController {
 
   bool _managerOnly() {
     if (isManager.value) return true;
-    CustomAppSnackbar.warning('Only a manager can do this.');
+    CustomAppSnackbar.warning('Only a manager can do this.'.tr);
     return false;
   }
 
@@ -132,7 +132,7 @@ class PosNeedsAttentionController extends GetxController {
   }
 
   Future<bool> _confirm({required String title, required String message, required String action}) async {
-    final ok = await Get.dialog<bool>(AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')), TextButton(onPressed: () => Get.back(result: true), child: Text(action))]));
+    final ok = await Get.dialog<bool>(AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)), TextButton(onPressed: () => Get.back(result: true), child: Text(action))]));
     return ok == true;
   }
 
@@ -147,12 +147,12 @@ class PosNeedsAttentionController extends GetxController {
           TextField(controller: controller, autofocus: true, maxLength: 300, decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())),
         ]),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Get.back(), child: Text('Cancel'.tr)),
           TextButton(
             onPressed: () {
               final t = controller.text.trim();
               if (t.length < minLength) {
-                CustomAppSnackbar.warning('Please write at least $minLength characters.');
+                CustomAppSnackbar.warning('Please write at least @a0 characters.'.trParams({'a0': '$minLength'}));
                 return;
               }
               Get.back(result: t);
@@ -219,7 +219,7 @@ class PosNeedsAttentionController extends GetxController {
   /// "Seen, no action needed": the server stops listing it. Managers only.
   Future<void> ackAnomaly(AttendanceAnomaly a) async {
     if (!isManager.value) {
-      CustomAppSnackbar.warning('Only a manager can acknowledge this.');
+      CustomAppSnackbar.warning('Only a manager can acknowledge this.'.tr);
       return;
     }
     final storeId = await AppPreferences.getStoreId();
@@ -228,7 +228,7 @@ class PosNeedsAttentionController extends GetxController {
     if (r.success) {
       anomalies.remove(a);
       if (Get.isRegistered<TeamClockController>()) Get.find<TeamClockController>().anomalyCount.value = anomalies.length;
-      CustomAppSnackbar.success('Acknowledged.');
+      CustomAppSnackbar.success('Acknowledged.'.tr);
     } else {
       CustomAppSnackbar.error(teamErrorMessage(r.code ?? _repo.lastErrorCode, fallback: r.message));
     }
@@ -236,62 +236,62 @@ class PosNeedsAttentionController extends GetxController {
 
   Future<void> retryClock(PendingClockRecord r) async {
     await _team?.retry(r.id);
-    CustomAppSnackbar.success('Retrying…');
+    CustomAppSnackbar.success('Retrying…'.tr);
   }
 
   /// Manager-only: give up on a clock event the server refused (a manager can add the time by hand from the attendance record).
   Future<void> dismissClock(PendingClockRecord r) async {
     if (!isManager.value) {
-      CustomAppSnackbar.warning('Only a manager can dismiss a clock event.');
+      CustomAppSnackbar.warning('Only a manager can dismiss a clock event.'.tr);
       return;
     }
-    final ok = await _confirm(title: 'Dismiss this clock event?', message: 'It was never recorded on the server. Dismissing removes it from this device for good; a manager can add the missing time from the attendance record.', action: 'Dismiss');
+    final ok = await _confirm(title: 'Dismiss this clock event?'.tr, message: 'It was never recorded on the server. Dismissing removes it from this device for good; a manager can add the missing time from the attendance record.'.tr, action: 'Dismiss');
     if (!ok) return;
     await _team?.dismiss(r.id);
-    CustomAppSnackbar.success('Clock event dismissed.');
+    CustomAppSnackbar.success('Clock event dismissed.'.tr);
   }
 
   /// Retry a rejected cash entry (it is sent again as whoever is signed in).
   Future<void> retryCash(PendingCashRecord r) async {
     await _cash?.retry(r.id);
-    CustomAppSnackbar.success('Retrying…');
+    CustomAppSnackbar.success('Retrying…'.tr);
   }
 
   /// Manager-only: give up on a cash entry that the server refused (it is NOT in the books and never will be). Asks for confirmation first.
   Future<void> dismissCash(PendingCashRecord r) async {
     if (!isManager.value) {
-      CustomAppSnackbar.warning('Only a manager can dismiss a cash entry.');
+      CustomAppSnackbar.warning('Only a manager can dismiss a cash entry.'.tr);
       return;
     }
     final ok = await _confirm(
-      title: 'Dismiss this entry?',
-      message: 'It was never recorded on the server. Dismissing removes it from this device for good, so the drawer count may differ from the books by this amount.',
+      title: 'Dismiss this entry?'.tr,
+      message: 'It was never recorded on the server. Dismissing removes it from this device for good, so the drawer count may differ from the books by this amount.'.tr,
       action: 'Dismiss',
     );
     if (!ok) return;
     await _cash?.dismiss(r.id);
-    CustomAppSnackbar.success('Entry dismissed.');
+    CustomAppSnackbar.success('Entry dismissed.'.tr);
   }
 
   Future<void> retry(PendingSaleRecord r) async {
     if (!isManager.value && r.isFailed) {
-      CustomAppSnackbar.warning('Only a manager can retry a rejected sale.');
+      CustomAppSnackbar.warning('Only a manager can retry a rejected sale.'.tr);
       return;
     }
     await _sync.retry(r.id);
-    CustomAppSnackbar.success('Retrying…');
+    CustomAppSnackbar.success('Retrying…'.tr);
   }
 
   /// Manager-only. Asks for a reason (required), then keeps the sale on the device until the discard is on the
   /// server's audit log.
   Future<void> discard(PendingSaleRecord r) async {
     if (!isManager.value) {
-      CustomAppSnackbar.warning('Only a manager can discard an unsynced sale.');
+      CustomAppSnackbar.warning('Only a manager can discard an unsynced sale.'.tr);
       return;
     }
     final reason = await _askReason(
-      title: 'Discard this sale?',
-      message: 'It was never recorded on the server. The reason you give is written to the audit log; the sale is kept on this device until that is done.',
+      title: 'Discard this sale?'.tr,
+      message: 'It was never recorded on the server. The reason you give is written to the audit log; the sale is kept on this device until that is done.'.tr,
       action: 'Discard sale',
     );
     if (reason == null) return;
@@ -301,20 +301,20 @@ class PosNeedsAttentionController extends GetxController {
       managerEmployeeId: await AppPreferences.getPosEmployeeId() ?? '',
       managerToken: await AppPreferences.getPosEmployeeToken(),
     );
-    CustomAppSnackbar.success('Discard recorded.');
+    CustomAppSnackbar.success('Discard recorded.'.tr);
   }
 
   Future<void> markReviewed(PosSaleModel sale) async {
     if (!isManager.value) {
-      CustomAppSnackbar.warning('Only a manager can mark a sale as reviewed.');
+      CustomAppSnackbar.warning('Only a manager can mark a sale as reviewed.'.tr);
       return;
     }
-    final note = await _askReason(title: 'Mark as reviewed', message: 'What did you check or correct?', action: 'Mark reviewed');
+    final note = await _askReason(title: 'Mark as reviewed'.tr, message: 'What did you check or correct?'.tr, action: 'Mark reviewed');
     if (note == null) return;
     final res = await _repo.resolveSaleReview(sale.id, note);
     if (res.success) {
       flaggedSales.remove(sale);
-      CustomAppSnackbar.success('Marked as reviewed.');
+      CustomAppSnackbar.success('Marked as reviewed.'.tr);
     } else {
       CustomAppSnackbar.error(res.message ?? 'Could not mark as reviewed.');
     }
@@ -328,15 +328,15 @@ class PosNeedsAttentionController extends GetxController {
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(message),
           const SizedBox(height: 12),
-          TextField(controller: controller, autofocus: true, maxLength: 300, decoration: const InputDecoration(labelText: 'Reason (required)', border: OutlineInputBorder())),
+          TextField(controller: controller, autofocus: true, maxLength: 300, decoration: InputDecoration(labelText: 'Reason (required)'.tr, border: OutlineInputBorder())),
         ]),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Get.back(), child: Text('Cancel'.tr)),
           TextButton(
             onPressed: () {
               final t = controller.text.trim();
               if (t.length < 3) {
-                CustomAppSnackbar.warning('Please write a short reason.');
+                CustomAppSnackbar.warning('Please write a short reason.'.tr);
                 return;
               }
               Get.back(result: t);

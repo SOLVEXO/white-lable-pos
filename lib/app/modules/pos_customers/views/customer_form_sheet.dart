@@ -54,13 +54,13 @@ class _CustomerFormSheetState extends State<CustomerFormSheet> {
       children: [
         Obx(
           () =>
-              AppTextField(key: const Key('cfName'), label: 'Name', controller: _name, prefixIcon: Icons.person_outline_rounded, errorText: c.fieldErrors['name'], onChanged: (s) => c.name.value = s),
+              AppTextField(key: const Key('cfName'), label: 'Name'.tr, controller: _name, prefixIcon: Icons.person_outline_rounded, errorText: c.fieldErrors['name'], onChanged: (s) => c.name.value = s),
         ),
         gap(),
         Obx(
           () => AppTextField(
             key: const Key('cfPhone'),
-            label: 'Phone (optional)',
+            label: 'Phone (optional)'.tr,
             controller: _phone,
             prefixIcon: Icons.phone_outlined,
             keyboardType: TextInputType.phone,
@@ -72,7 +72,7 @@ class _CustomerFormSheetState extends State<CustomerFormSheet> {
         Obx(
           () => AppTextField(
             key: const Key('cfEmail'),
-            label: 'E-mail (optional)',
+            label: 'E-mail (optional)'.tr,
             controller: _email,
             prefixIcon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
@@ -81,13 +81,13 @@ class _CustomerFormSheetState extends State<CustomerFormSheet> {
           ),
         ),
         gap(),
-        AppTextField(key: const Key('cfAddress'), label: 'Address (optional)', controller: _address, prefixIcon: Icons.home_outlined, onChanged: (s) => c.address.value = s),
+        AppTextField(key: const Key('cfAddress'), label: 'Address (optional)'.tr, controller: _address, prefixIcon: Icons.home_outlined, onChanged: (s) => c.address.value = s),
         gap(),
-        Obx(() => AppTextField(key: const Key('cfNtn'), label: 'NTN (optional)', controller: _ntn, mono: true, errorText: c.fieldErrors['ntn'], onChanged: (s) => c.ntn.value = s)),
+        Obx(() => AppTextField(key: const Key('cfNtn'), label: 'NTN (optional)'.tr, controller: _ntn, mono: true, errorText: c.fieldErrors['ntn'], onChanged: (s) => c.ntn.value = s)),
         gap(),
-        Obx(() => AppTextField(key: const Key('cfCnic'), label: 'CNIC (optional)', controller: _cnic, mono: true, errorText: c.fieldErrors['cnic'], onChanged: (s) => c.cnic.value = s)),
+        Obx(() => AppTextField(key: const Key('cfCnic'), label: 'CNIC (optional)'.tr, controller: _cnic, mono: true, errorText: c.fieldErrors['cnic'], onChanged: (s) => c.cnic.value = s)),
         gap(),
-        Text('Registration (optional)', style: t.caption.copyWith(color: p.textSecondary)),
+        Text('Registration (optional)'.tr, style: t.caption.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s1),
         Obx(
           () => Wrap(
@@ -100,9 +100,9 @@ class _CustomerFormSheetState extends State<CustomerFormSheet> {
         ),
         Obx(() => c.fieldErrors['registrationType'] == null ? const SizedBox.shrink() : Text(c.fieldErrors['registrationType']!, style: t.caption.copyWith(color: p.dangerFg))),
         gap(),
-        AppTextField(key: const Key('cfGroup'), label: 'Group (optional)', controller: _group, prefixIcon: Icons.label_outline_rounded, onChanged: (s) => c.group.value = s),
+        AppTextField(key: const Key('cfGroup'), label: 'Group (optional)'.tr, controller: _group, prefixIcon: Icons.label_outline_rounded, onChanged: (s) => c.group.value = s),
         gap(),
-        AppTextField(key: const Key('cfNotes'), label: 'Notes (optional)', controller: _notes, maxLines: 3, onChanged: (s) => c.notes.value = s),
+        AppTextField(key: const Key('cfNotes'), label: 'Notes (optional)'.tr, controller: _notes, maxLines: 3, onChanged: (s) => c.notes.value = s),
         const SizedBox(height: Space.s2),
         Obx(
           () => SwitchListTile(
@@ -110,8 +110,8 @@ class _CustomerFormSheetState extends State<CustomerFormSheet> {
             contentPadding: EdgeInsets.zero,
             value: c.marketingConsent.value,
             onChanged: (v) => c.marketingConsent.value = v,
-            title: Text('OK to send offers', style: t.body.copyWith(color: p.textPrimary)),
-            subtitle: Text('The customer agreed to marketing messages.', style: t.caption.copyWith(color: p.textMuted)),
+            title: Text('OK to send offers'.tr, style: t.body.copyWith(color: p.textPrimary)),
+            subtitle: Text('The customer agreed to marketing messages.'.tr, style: t.caption.copyWith(color: p.textMuted)),
           ),
         ),
         Obx(

@@ -21,7 +21,7 @@ class PosSettingsView extends StatelessWidget {
       backgroundColor: p.background,
       body: Column(
         children: [
-          const PosAppBar(title: 'Settings'),
+          PosAppBar(title: 'Settings'.tr),
           Divider(height: 1, color: p.border),
           Expanded(
             child: Obx(() {

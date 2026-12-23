@@ -184,13 +184,13 @@ class _LoginFormState extends State<_LoginForm> {
           Semantics(
             header: true,
             child: Text(
-              'Sign in',
+              'Sign in'.tr,
               style: t.display.copyWith(color: p.textPrimary),
             ),
           ),
           const SizedBox(height: Space.s2),
           Text(
-            'Use your store owner account to continue.',
+            'Use your store owner account to continue.'.tr,
             style: t.body.copyWith(color: p.textSecondary),
           ),
           const SizedBox(height: Space.s6),
@@ -208,7 +208,7 @@ class _LoginFormState extends State<_LoginForm> {
             );
           }),
           AppTextField(
-            label: 'Email',
+            label: 'Email'.tr,
             controller: c.emailController,
             prefixIcon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
@@ -220,7 +220,7 @@ class _LoginFormState extends State<_LoginForm> {
           ),
           const SizedBox(height: Space.s4),
           AppTextField(
-            label: 'Password',
+            label: 'Password'.tr,
             controller: c.passwordController,
             focusNode: _passwordFocus,
             prefixIcon: Icons.lock_outline_rounded,
@@ -235,7 +235,7 @@ class _LoginFormState extends State<_LoginForm> {
           const SizedBox(height: Space.s6),
           Obx(
             () => AppButton(
-              label: 'Sign in',
+              label: 'Sign in'.tr,
               size: AppButtonSize.lg,
               loading: c.isEmailLoading.value,
               onPressed: c.isBusy && !c.isEmailLoading.value ? null : _submit,
@@ -248,7 +248,7 @@ class _LoginFormState extends State<_LoginForm> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Space.s3),
                 child: Text(
-                  'or',
+                  'or'.tr,
                   style: t.caption.copyWith(color: p.textMuted),
                 ),
               ),
@@ -277,7 +277,7 @@ class _LoginFormState extends State<_LoginForm> {
           ],
           const SizedBox(height: Space.s6),
           Text(
-            'No Solvexo account yet? Create your account and store on Solvexo first, then sign in here.',
+            'No Solvexo account yet? Create your account and store on Solvexo first, then sign in here.'.tr,
             key: const Key('noAccountHint'),
             textAlign: TextAlign.center,
             style: t.caption.copyWith(color: p.textMuted),

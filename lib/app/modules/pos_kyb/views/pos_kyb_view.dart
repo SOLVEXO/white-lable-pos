@@ -18,7 +18,7 @@ class PosKybView extends StatelessWidget {
     return PrivacyCurtain(
       child: Scaffold(
         backgroundColor: p.background,
-        appBar: AppBar(title: const Text('Business verification'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
+        appBar: AppBar(title: Text('Business verification'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -37,7 +37,7 @@ class PosKybView extends StatelessWidget {
                           const SizedBox(height: Space.s3),
                           Text(c.error.value ?? 'Hidden while the app was in the background.', key: const Key('kybEmpty'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
                           const SizedBox(height: Space.s4),
-                          AppButton(key: const Key('kybReload'), label: 'Reload', expand: false, onPressed: c.load),
+                          AppButton(key: const Key('kybReload'), label: 'Reload'.tr, expand: false, onPressed: c.load),
                         ],
                       ),
                     ),
@@ -55,11 +55,11 @@ class PosKybView extends StatelessWidget {
                     _Documents(c: c, v: v),
                     const SizedBox(height: Space.s5),
                     if (v.editable) ...[
-                      AppButton(key: const Key('kybSave'), label: 'Save draft', variant: AppButtonVariant.secondary, loading: c.saving.value, onPressed: c.submitting.value ? null : c.save),
+                      AppButton(key: const Key('kybSave'), label: 'Save draft'.tr, variant: AppButtonVariant.secondary, loading: c.saving.value, onPressed: c.submitting.value ? null : c.save),
                       const SizedBox(height: Space.s3),
                       AppButton(key: const Key('kybSubmit'), label: v.status == 'rejected' ? 'Submit again' : 'Submit for review', loading: c.submitting.value, onPressed: (c.saving.value || v.missingDocuments.isNotEmpty) ? null : c.submit),
                       if (v.missingDocuments.isNotEmpty)
-                        Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('Upload the required documents to submit.', key: const Key('kybMissingHint'), textAlign: TextAlign.center, style: context.type.caption.copyWith(color: p.textMuted))),
+                        Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('Upload the required documents to submit.'.tr, key: const Key('kybMissingHint'), textAlign: TextAlign.center, style: context.type.caption.copyWith(color: p.textMuted))),
                     ],
                   ],
                 );
@@ -120,7 +120,7 @@ class _Form extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Business type', style: context.type.title.copyWith(color: p.textPrimary)),
+        Text('Business type'.tr, style: context.type.title.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s2),
         Obx(() => Wrap(
               spacing: Space.s2,
@@ -130,33 +130,33 @@ class _Form extends StatelessWidget {
               ],
             )),
         gap(),
-        AppTextField(key: const Key('kybLegalName'), label: 'Legal business name', controller: c.legalName, readOnly: ro),
+        AppTextField(key: const Key('kybLegalName'), label: 'Legal business name'.tr, controller: c.legalName, readOnly: ro),
         gap(),
-        AppTextField(key: const Key('kybAddress'), label: 'Business address', controller: c.address, readOnly: ro, maxLines: 2),
+        AppTextField(key: const Key('kybAddress'), label: 'Business address'.tr, controller: c.address, readOnly: ro, maxLines: 2),
         gap(),
-        Text('Contact person', style: context.type.title.copyWith(color: p.textPrimary)),
+        Text('Contact person'.tr, style: context.type.title.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s2),
-        AppTextField(key: const Key('kybContactName'), label: 'Name', controller: c.contactName, readOnly: ro),
+        AppTextField(key: const Key('kybContactName'), label: 'Name'.tr, controller: c.contactName, readOnly: ro),
         gap(),
-        AppTextField(key: const Key('kybContactDesignation'), label: 'Designation', controller: c.contactDesignation, readOnly: ro),
+        AppTextField(key: const Key('kybContactDesignation'), label: 'Designation'.tr, controller: c.contactDesignation, readOnly: ro),
         gap(),
-        AppTextField(key: const Key('kybContactEmail'), label: 'Email', controller: c.contactEmail, readOnly: ro, keyboardType: TextInputType.emailAddress),
+        AppTextField(key: const Key('kybContactEmail'), label: 'Email'.tr, controller: c.contactEmail, readOnly: ro, keyboardType: TextInputType.emailAddress),
         gap(),
-        AppTextField(key: const Key('kybContactPhone'), label: 'Phone', controller: c.contactPhone, readOnly: ro, keyboardType: TextInputType.phone),
+        AppTextField(key: const Key('kybContactPhone'), label: 'Phone'.tr, controller: c.contactPhone, readOnly: ro, keyboardType: TextInputType.phone),
         gap(),
-        Text('Identity and bank', style: context.type.title.copyWith(color: p.textPrimary)),
+        Text('Identity and bank'.tr, style: context.type.title.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s2),
-        AppTextField(key: const Key('kybCnic'), label: 'CNIC (13 digits)', controller: c.cnic, readOnly: ro, keyboardType: TextInputType.number, helperText: v.cnicMasked == null ? null : 'Saved: ${v.cnicMasked}. Type a new one only to replace it.'),
+        AppTextField(key: const Key('kybCnic'), label: 'CNIC (13 digits)'.tr, controller: c.cnic, readOnly: ro, keyboardType: TextInputType.number, helperText: v.cnicMasked == null ? null : 'Saved: ${v.cnicMasked}. Type a new one only to replace it.'),
         if (v.registeredBusiness || c.businessType.value == 'company' || c.businessType.value == 'partnership') ...[
           gap(),
-          AppTextField(key: const Key('kybNtn'), label: 'NTN', controller: c.ntn, readOnly: ro, keyboardType: TextInputType.number, helperText: v.ntnMasked == null ? null : 'Saved: ${v.ntnMasked}. Type a new one only to replace it.'),
+          AppTextField(key: const Key('kybNtn'), label: 'NTN'.tr, controller: c.ntn, readOnly: ro, keyboardType: TextInputType.number, helperText: v.ntnMasked == null ? null : 'Saved: ${v.ntnMasked}. Type a new one only to replace it.'),
         ],
         gap(),
-        AppTextField(key: const Key('kybBank'), label: 'Bank name', controller: c.bankName, readOnly: ro),
+        AppTextField(key: const Key('kybBank'), label: 'Bank name'.tr, controller: c.bankName, readOnly: ro),
         gap(),
-        AppTextField(key: const Key('kybAccountTitle'), label: 'Account title', controller: c.accountTitle, readOnly: ro, helperText: v.accountTitleSet ? 'Saved. Type a new one only to replace it.' : null),
+        AppTextField(key: const Key('kybAccountTitle'), label: 'Account title'.tr, controller: c.accountTitle, readOnly: ro, helperText: v.accountTitleSet ? 'Saved. Type a new one only to replace it.' : null),
         gap(),
-        AppTextField(key: const Key('kybIban'), label: 'IBAN', controller: c.iban, readOnly: ro, helperText: v.ibanMasked == null ? null : 'Saved: ${v.ibanMasked}. Type a new one only to replace it.'),
+        AppTextField(key: const Key('kybIban'), label: 'IBAN'.tr, controller: c.iban, readOnly: ro, helperText: v.ibanMasked == null ? null : 'Saved: ${v.ibanMasked}. Type a new one only to replace it.'),
       ],
     );
   }
@@ -174,9 +174,9 @@ class _Documents extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Documents', style: context.type.title.copyWith(color: p.textPrimary)),
+        Text('Documents'.tr, style: context.type.title.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s1),
-        Text('Photos and PDFs are sent straight to Solvexo and are not kept on this device.', style: context.type.caption.copyWith(color: p.textMuted)),
+        Text('Photos and PDFs are sent straight to Solvexo and are not kept on this device.'.tr, style: context.type.caption.copyWith(color: p.textMuted)),
         const SizedBox(height: Space.s2),
         for (final type in types)
           Padding(
@@ -217,7 +217,7 @@ class _DocRow extends StatelessWidget {
                 Icon(Icons.description_outlined, size: 18, color: p.textMuted),
                 const SizedBox(width: Space.s2),
                 Expanded(child: Text(d.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.caption.copyWith(color: p.textSecondary))),
-                if (v.editable) IconButton(key: Key('kybRemove_${d.id}'), tooltip: 'Remove', icon: const Icon(Icons.delete_outline_rounded), onPressed: () => c.removeDocument(d)),
+                if (v.editable) IconButton(key: Key('kybRemove_${d.id}'), tooltip: 'Remove'.tr, icon: const Icon(Icons.delete_outline_rounded), onPressed: () => c.removeDocument(d)),
               ],
             ),
           if (v.editable)
@@ -227,11 +227,11 @@ class _DocRow extends StatelessWidget {
                 padding: const EdgeInsets.only(top: Space.s2),
                 child: Row(
                   children: [
-                    Expanded(child: AppButton(key: Key('kybCamera_$type'), label: 'Camera', icon: Icons.photo_camera_outlined, variant: AppButtonVariant.secondary, loading: c.uploadingType.value == type, onPressed: busy ? null : () => c.pickAndUpload(type, ImageSource.camera))),
+                    Expanded(child: AppButton(key: Key('kybCamera_$type'), label: 'Camera'.tr, icon: Icons.photo_camera_outlined, variant: AppButtonVariant.secondary, loading: c.uploadingType.value == type, onPressed: busy ? null : () => c.pickAndUpload(type, ImageSource.camera))),
                     const SizedBox(width: Space.s2),
-                    Expanded(child: AppButton(key: Key('kybGallery_$type'), label: 'Photos', icon: Icons.photo_library_outlined, variant: AppButtonVariant.secondary, onPressed: busy ? null : () => c.pickAndUpload(type, ImageSource.gallery))),
+                    Expanded(child: AppButton(key: Key('kybGallery_$type'), label: 'Photos'.tr, icon: Icons.photo_library_outlined, variant: AppButtonVariant.secondary, onPressed: busy ? null : () => c.pickAndUpload(type, ImageSource.gallery))),
                     const SizedBox(width: Space.s2),
-                    Expanded(child: AppButton(key: Key('kybPdf_$type'), label: 'PDF', icon: Icons.picture_as_pdf_outlined, variant: AppButtonVariant.secondary, onPressed: busy ? null : () => c.pickPdfAndUpload(type))),
+                    Expanded(child: AppButton(key: Key('kybPdf_$type'), label: 'PDF'.tr, icon: Icons.picture_as_pdf_outlined, variant: AppButtonVariant.secondary, onPressed: busy ? null : () => c.pickPdfAndUpload(type))),
                   ],
                 ),
               );

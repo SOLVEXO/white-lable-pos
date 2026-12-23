@@ -55,7 +55,7 @@ class _SettingsHubViewState extends State<SettingsHubView> {
       final edit = s?.canEdit ?? false;
       String? onOff(bool v) => v ? 'On' : 'Off';
       return HubScaffold(
-        title: 'Store settings',
+        title: 'Store settings'.tr,
         listKey: const Key('settingsHub'),
         children: [
           if (s != null && !edit) ...[
@@ -65,54 +65,54 @@ class _SettingsHubViewState extends State<SettingsHubView> {
           if (c.error.value != null && s == null) ReportInfo(c.error.value!, warn: true),
           HubSection('Store', [
             HubRow(icon: Icons.storefront_outlined, title: s?.businessName ?? 'Store profile', subtitle: s?.businessAddress ?? 'Name, address and tax ID (from the tax profile)', onTap: () => Get.toNamed(Routes.posTaxProfile), locked: true),
-            HubRow(icon: Icons.public_rounded, title: 'Store time zone', subtitle: s?.timeZone ?? 'Decides when a business day starts and ends', onTap: () => Get.toNamed(Routes.posStoreTimeZone)),
+            HubRow(icon: Icons.public_rounded, title: 'Store time zone'.tr, subtitle: s?.timeZone ?? 'Decides when a business day starts and ends', onTap: () => Get.toNamed(Routes.posStoreTimeZone)),
             // G6.1: features of backend release #2 — hidden when the server is older (closed testing against the G5.1 production API)
-            if (ServerCapabilities.has('integrations')) HubRow(icon: Icons.hub_outlined, title: 'Integrations', subtitle: 'E-mail / SMS receipts, fiscal invoices, accounting export, API keys', onTap: () => Get.toNamed(Routes.posIntegrations), locked: true),
-            if (ServerCapabilities.has('connectors')) HubRow(icon: Icons.payments_outlined, title: 'Payments setup', subtitle: 'Raast QR, card on a bank terminal', onTap: () => Get.toNamed(Routes.posPaymentsSetup), locked: true),
-            HubRow(icon: Icons.verified_user_outlined, title: 'Business verification', subtitle: 'Needed for Raast QR payments', onTap: () => Get.toNamed(Routes.posKyb), locked: true),
+            if (ServerCapabilities.has('integrations')) HubRow(icon: Icons.hub_outlined, title: 'Integrations'.tr, subtitle: 'E-mail / SMS receipts, fiscal invoices, accounting export, API keys'.tr, onTap: () => Get.toNamed(Routes.posIntegrations), locked: true),
+            if (ServerCapabilities.has('connectors')) HubRow(icon: Icons.payments_outlined, title: 'Payments setup'.tr, subtitle: 'Raast QR, card on a bank terminal'.tr, onTap: () => Get.toNamed(Routes.posPaymentsSetup), locked: true),
+            HubRow(icon: Icons.verified_user_outlined, title: 'Business verification'.tr, subtitle: 'Needed for Raast QR payments'.tr, onTap: () => Get.toNamed(Routes.posKyb), locked: true),
           ]),
           HubSection('Registers & devices', [
-            HubRow(icon: Icons.point_of_sale_rounded, title: 'Registers & team', subtitle: 'Registers, employees and PINs', onTap: () => Get.toNamed(Routes.sellerPosManagement), locked: true),
-            HubRow(icon: Icons.devices_other_rounded, title: 'Devices', subtitle: 'Registered tills', onTap: () => Get.toNamed(Routes.posDevices), locked: true),
+            HubRow(icon: Icons.point_of_sale_rounded, title: 'Registers & team'.tr, subtitle: 'Registers, employees and PINs'.tr, onTap: () => Get.toNamed(Routes.sellerPosManagement), locked: true),
+            HubRow(icon: Icons.devices_other_rounded, title: 'Devices'.tr, subtitle: 'Registered tills'.tr, onTap: () => Get.toNamed(Routes.posDevices), locked: true),
           ]),
           HubSection('Receipts & hardware', [
             HubRow(
               key: const Key('hubReceipt'),
               icon: Icons.receipt_long_outlined,
-              title: 'Receipt designer',
+              title: 'Receipt designer'.tr,
               subtitle: s == null ? 'What every receipt shows' : '${s.receipt.defaultPaperWidth} mm · ${ReceiptOptions.flags.where(s.receipt.flag).length} of ${ReceiptOptions.flags.length} items shown',
               onTap: () => Get.to(() => ReceiptDesignerView(controller: c)),
             ),
-            HubRow(icon: Icons.print_outlined, title: 'Printer, drawer & sound', subtitle: 'This device', onTap: () => Get.toNamed(Routes.posSettings)),
-            HubRow(key: const Key('hubHardware'), icon: Icons.build_circle_outlined, title: 'Hardware check', subtitle: 'Test page, cash drawer, barcode scanner', onTap: () => Get.to(() => const HardwareCheckView())),
+            HubRow(icon: Icons.print_outlined, title: 'Printer, drawer & sound'.tr, subtitle: 'This device'.tr, onTap: () => Get.toNamed(Routes.posSettings)),
+            HubRow(key: const Key('hubHardware'), icon: Icons.build_circle_outlined, title: 'Hardware check'.tr, subtitle: 'Test page, cash drawer, barcode scanner'.tr, onTap: () => Get.to(() => const HardwareCheckView())),
           ]),
           HubSection('Team & security', [
-            HubRow(icon: Icons.admin_panel_settings_outlined, title: 'Roles & permissions', subtitle: 'Who may do what, and who approves', onTap: () => Get.toNamed(Routes.posRoles)),
+            HubRow(icon: Icons.admin_panel_settings_outlined, title: 'Roles & permissions'.tr, subtitle: 'Who may do what, and who approves'.tr, onTap: () => Get.toNamed(Routes.posRoles)),
             HubRow(
               key: const Key('hubSecurity'),
               icon: Icons.lock_clock_outlined,
-              title: 'Security',
+              title: 'Security'.tr,
               subtitle: s == null ? 'Auto-lock' : 'Auto-lock after ${s.security.autoLockMinutes} min · lock in background ${onOff(s.security.lockOnBackground)}',
               onTap: () => Get.to(() => SecuritySettingsView(controller: c)),
             ),
-            HubRow(icon: Icons.shield_outlined, title: 'Activity log & integrity', subtitle: 'Who did what, and whether anything changed', onTap: () => Get.toNamed(Routes.posAuditLog), locked: true),
+            HubRow(icon: Icons.shield_outlined, title: 'Activity log & integrity'.tr, subtitle: 'Who did what, and whether anything changed'.tr, onTap: () => Get.toNamed(Routes.posAuditLog), locked: true),
           ]),
           HubSection('Alerts', [
             HubRow(
               key: const Key('hubAlerts'),
               icon: Icons.notifications_none_rounded,
-              title: 'Notifications',
+              title: 'Notifications'.tr,
               subtitle: s == null ? 'Which alerts managers see' : '${AlertKeys.all.where(s.alert).length} of ${AlertKeys.all.length} alerts on',
               onTap: () => Get.to(() => AlertSettingsView(controller: c)),
             ),
           ]),
           HubSection('Data', [
-            HubRow(key: const Key('hubSync'), icon: Icons.cloud_sync_outlined, title: 'Backup & sync', subtitle: 'What is on this device, devices, the last audit seal', onTap: () => Get.to(() => BackupSyncView(controller: c))),
-            HubRow(icon: Icons.sync_problem_rounded, title: 'Needs attention', subtitle: 'Offline sales the server did not accept', onTap: () => Get.toNamed(Routes.posNeedsAttention)),
+            HubRow(key: const Key('hubSync'), icon: Icons.cloud_sync_outlined, title: 'Backup & sync'.tr, subtitle: 'What is on this device, devices, the last audit seal'.tr, onTap: () => Get.to(() => BackupSyncView(controller: c))),
+            HubRow(icon: Icons.sync_problem_rounded, title: 'Needs attention'.tr, subtitle: 'Offline sales the server did not accept'.tr, onTap: () => Get.toNamed(Routes.posNeedsAttention)),
           ]),
           HubSection('Support', [
-            HubRow(key: const Key('hubHelp'), icon: Icons.help_outline_rounded, title: 'Help', subtitle: 'Short answers for everyday tasks', onTap: () => Get.to(() => const HelpView())),
-            HubRow(key: const Key('hubAbout'), icon: Icons.info_outline_rounded, title: 'About', subtitle: 'Version, store id, environment, licences', onTap: () => Get.to(() => const AboutView())),
+            HubRow(key: const Key('hubHelp'), icon: Icons.help_outline_rounded, title: 'Help'.tr, subtitle: 'Short answers for everyday tasks'.tr, onTap: () => Get.to(() => const HelpView())),
+            HubRow(key: const Key('hubAbout'), icon: Icons.info_outline_rounded, title: 'About'.tr, subtitle: 'Version, store id, environment, licences'.tr, onTap: () => Get.to(() => const AboutView())),
           ]),
         ],
       );
@@ -195,14 +195,14 @@ class ReceiptDesignerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Receipt designer',
+      title: 'Receipt designer'.tr,
       maxWidth: 1000,
       actions: [
         Obx(
           () => c.canEdit && c.receiptDirty
               ? ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 120),
-                  child: AppButton(key: const Key('receiptSave'), label: 'Save', variant: AppButtonVariant.ghost, onPressed: c.saving.value ? null : c.saveReceipt),
+                  child: AppButton(key: const Key('receiptSave'), label: 'Save'.tr, variant: AppButtonVariant.ghost, onPressed: c.saving.value ? null : c.saveReceipt),
                 )
               : const SizedBox.shrink(),
         ),
@@ -217,13 +217,13 @@ class ReceiptDesignerView extends StatelessWidget {
             const InvSectionTitle('Paper'),
             SegmentedButton<int>(
               key: const Key('receiptWidth'),
-              segments: const [ButtonSegment(value: 58, label: Text('58 mm')), ButtonSegment(value: 80, label: Text('80 mm'))],
+              segments: [ButtonSegment(value: 58, label: Text('58 mm'.tr)), ButtonSegment(value: 80, label: Text('80 mm'.tr))],
               selected: {d.defaultPaperWidth},
               onSelectionChanged: edit ? (v) => c.setPaperWidth(v.first) : null,
             ),
             Padding(
               padding: const EdgeInsets.only(top: Space.s1),
-              child: Text('The preview width. Each till prints at its own printer\'s paper size (Printer settings).', style: context.type.caption.copyWith(color: context.palette.textSecondary)),
+              child: Text('The preview width. Each till prints at its own printer\'s paper size (Printer settings).'.tr, style: context.type.caption.copyWith(color: context.palette.textSecondary)),
             ),
             const InvSectionTitle('What to print'),
             for (final k in ReceiptOptions.flags)
@@ -241,20 +241,20 @@ class ReceiptDesignerView extends StatelessWidget {
             const InvSectionTitle('Logo'),
             if (ServerCapabilities.has('receiptLogo')) _LogoSection(c: c, edit: edit), // G6.1: the logo routes are release #2
             const InvSectionTitle('Your text'),
-            _ReceiptText(key: ValueKey('header_${c.receiptRevision.value}'), fieldKey: 'header', label: 'Header (under the store name)', initial: d.header, max: 300, enabled: edit, c: c),
-            _ReceiptText(key: ValueKey('promoText_${c.receiptRevision.value}'), fieldKey: 'promoText', label: 'Promotion line', initial: d.promoText, max: 200, enabled: edit, c: c),
-            _ReceiptText(key: ValueKey('footer_${c.receiptRevision.value}'), fieldKey: 'footer', label: 'Footer (e.g. returns policy)', initial: d.footer, max: 300, enabled: edit, c: c),
+            _ReceiptText(key: ValueKey('header_${c.receiptRevision.value}'), fieldKey: 'header', label: 'Header (under the store name)'.tr, initial: d.header, max: 300, enabled: edit, c: c),
+            _ReceiptText(key: ValueKey('promoText_${c.receiptRevision.value}'), fieldKey: 'promoText', label: 'Promotion line'.tr, initial: d.promoText, max: 200, enabled: edit, c: c),
+            _ReceiptText(key: ValueKey('footer_${c.receiptRevision.value}'), fieldKey: 'footer', label: 'Footer (e.g. returns policy)'.tr, initial: d.footer, max: 300, enabled: edit, c: c),
             if (edit && c.receiptDirty)
               Padding(
                 padding: const EdgeInsets.only(top: Space.s3),
                 child: Row(
                   children: [
                     Expanded(
-                      child: AppButton(key: const Key('receiptDiscard'), label: 'Discard', variant: AppButtonVariant.secondary, expand: true, onPressed: c.discardReceipt),
+                      child: AppButton(key: const Key('receiptDiscard'), label: 'Discard'.tr, variant: AppButtonVariant.secondary, expand: true, onPressed: c.discardReceipt),
                     ),
                     const SizedBox(width: Space.s2),
                     Expanded(
-                      child: AppButton(key: const Key('receiptSaveBottom'), label: 'Save receipt', expand: true, loading: c.saving.value, onPressed: c.saving.value ? null : c.saveReceipt),
+                      child: AppButton(key: const Key('receiptSaveBottom'), label: 'Save receipt'.tr, expand: true, loading: c.saving.value, onPressed: c.saving.value ? null : c.saveReceipt),
                     ),
                   ],
                 ),
@@ -395,12 +395,12 @@ class AlertSettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InvScaffold(
-    title: 'Notifications',
+    title: 'Notifications'.tr,
     body: _SettingsBody(
       c: c,
       subject: 'Notification settings',
       builder: (context, s) => [
-        Text('In-app alerts managers and the owner see on the till.', style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
+        Text('In-app alerts managers and the owner see on the till.'.tr, style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
         const SizedBox(height: Space.s2),
         for (final k in AlertKeys.all)
           _Switch(
@@ -424,7 +424,7 @@ class SecuritySettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InvScaffold(
-    title: 'Security',
+    title: 'Security'.tr,
     body: _SettingsBody(
       c: c,
       subject: 'Security settings',
@@ -433,7 +433,7 @@ class SecuritySettingsView extends StatelessWidget {
         final cur = s.security.autoLockMinutes;
         return [
           const InvSectionTitle('Auto-lock'),
-          Text('Every till goes back to the PIN screen after this long without a touch. The cart and offline sales stay.', style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
+          Text('Every till goes back to the PIN screen after this long without a touch. The cart and offline sales stay.'.tr, style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
           const SizedBox(height: Space.s2),
           Wrap(
             key: const Key('autoLockChoices'),
@@ -447,37 +447,37 @@ class SecuritySettingsView extends StatelessWidget {
           const SizedBox(height: Space.s3),
           _Switch(
             key: const Key('lockOnBackground'),
-            title: 'Lock when the app is left',
-            subtitle: 'Locks as soon as someone switches app or the screen turns off',
+            title: 'Lock when the app is left'.tr,
+            subtitle: 'Locks as soon as someone switches app or the screen turns off'.tr,
             value: s.security.lockOnBackground,
             onChanged: edit ? c.setLockOnBackground : null,
           ),
           const InvSectionTitle('Reprints & costs'),
           _Switch(
             key: const Key('requirePinForReprint'),
-            title: 'Manager PIN to reprint',
-            subtitle: 'A cashier reprinting a receipt, invoice or credit note needs a manager. Every reprint is recorded and prints "REPRINT #n".',
+            title: 'Manager PIN to reprint'.tr,
+            subtitle: 'A cashier reprinting a receipt, invoice or credit note needs a manager. Every reprint is recorded and prints "REPRINT #n".'.tr,
             value: s.security.requirePinForReprint,
             onChanged: edit ? c.setRequirePinForReprint : null,
           ),
           _Switch(
             key: const Key('hideCostsFromManagers'),
-            title: 'Hide costs from managers',
-            subtitle: 'Managers no longer see cost prices, stock value, margins or purchase amounts. Only you (the owner) still see them.',
+            title: 'Hide costs from managers'.tr,
+            subtitle: 'Managers no longer see cost prices, stock value, margins or purchase amounts. Only you (the owner) still see them.'.tr,
             value: s.security.hideCostsFromManagers,
             onChanged: edit ? c.setHideCostsFromManagers : null,
           ),
           const InvSectionTitle('Selling'),
           _Switch(
             key: const Key('blockSalesAtZeroStock'),
-            title: 'Block sales when stock is 0',
-            subtitle: 'Off: a cashier sees "Stock shows 0 here, sell anyway?" and can go on (counts on a till can be behind). On: the item cannot be sold at all.',
+            title: 'Block sales when stock is 0'.tr,
+            subtitle: 'Off: a cashier sees "Stock shows 0 here, sell anyway?" and can go on (counts on a till can be behind). On: the item cannot be sold at all.'.tr,
             value: s.security.blockSalesAtZeroStock,
             onChanged: edit ? c.setBlockSalesAtZeroStock : null,
           ),
           const InvSectionTitle('PINs & sessions'),
           Text(
-            'PIN tries are limited per employee and per device by the server; managers approve above the limits set in Roles & permissions.',
+            'PIN tries are limited per employee and per device by the server; managers approve above the limits set in Roles & permissions.'.tr,
             style: context.type.bodySmall.copyWith(color: context.palette.textSecondary),
           ),
         ];
@@ -517,8 +517,8 @@ class _BackupSyncViewState extends State<BackupSyncView> {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: 'Backup & sync',
-      actions: [IconButton(key: const Key('syncRefresh'), tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded), onPressed: c.loadSync)],
+      title: 'Backup & sync'.tr,
+      actions: [IconButton(key: const Key('syncRefresh'), tooltip: 'Refresh'.tr, icon: const Icon(Icons.refresh_rounded), onPressed: c.loadSync)],
       body: Obx(() {
         final q = c.local.value;
         final s = c.sync.value;
@@ -533,9 +533,9 @@ class _BackupSyncViewState extends State<BackupSyncView> {
               const ReportInfo(key: Key('syncAllClear'), 'Everything on this device has reached the server.', icon: Icons.cloud_done_outlined)
             else
               ReportInfo(key: const Key('syncPending'), '${q.total} record${q.total == 1 ? '' : 's'} still on this device. They upload by themselves when online.', warn: true),
-            ReportRow(key: const Key('queueSales'), title: 'Sales waiting', value: '${q.sales}', detail: q.salesFailed > 0 ? '${q.salesFailed} need attention' : null),
-            ReportRow(key: const Key('queueCash'), title: 'Cash records waiting', value: '${q.cash}', detail: q.cashFailed > 0 ? '${q.cashFailed} need attention' : null),
-            ReportRow(key: const Key('queueTeam'), title: 'Clock punches waiting', value: '${q.team}'),
+            ReportRow(key: const Key('queueSales'), title: 'Sales waiting'.tr, value: '${q.sales}', detail: q.salesFailed > 0 ? '${q.salesFailed} need attention' : null),
+            ReportRow(key: const Key('queueCash'), title: 'Cash records waiting'.tr, value: '${q.cash}', detail: q.cashFailed > 0 ? '${q.cashFailed} need attention' : null),
+            ReportRow(key: const Key('queueTeam'), title: 'Clock punches waiting'.tr, value: '${q.team}'),
             const InvSectionTitle('Server'),
             if (!reportsOnlineRx().value)
               const ReportInfo('Offline: the server status shows when the connection is back.', warn: true)
@@ -552,11 +552,11 @@ class _BackupSyncViewState extends State<BackupSyncView> {
                 ),
               ReportRow(
                 key: const Key('syncSeal'),
-                title: 'Last audit seal',
+                title: 'Last audit seal'.tr,
                 subtitle: s.lastSealDay == null ? 'Days are sealed the night after' : '${storeDayLabel(s.lastSealDay!)} · ${s.lastSealRecords} records',
                 value: _ago(s.lastSealAt, now),
               ),
-              if (s.timeZone != null) ReportRow(title: 'Store time zone', value: s.timeZone!),
+              if (s.timeZone != null) ReportRow(title: 'Store time zone'.tr, value: s.timeZone!),
               InvSectionTitle('Devices · ${s.devices.length}'),
               for (final d in s.devices)
                 ReportRow(
@@ -565,7 +565,7 @@ class _BackupSyncViewState extends State<BackupSyncView> {
                   subtitle: [if (d.platform != null) d.platform!, if (d.appVersion != null) 'v${d.appVersion}'].join(' · '),
                   value: _ago(d.lastSeenAt, now),
                 ),
-              if (s.devices.isEmpty) Text('No registered devices.', style: t.bodySmall.copyWith(color: p.textSecondary)),
+              if (s.devices.isEmpty) Text('No registered devices.'.tr, style: t.bodySmall.copyWith(color: p.textSecondary)),
             ],
           ],
         );
@@ -607,7 +607,7 @@ class _LogoSection extends StatelessWidget {
                 Expanded(child: OutlinedButton.icon(key: const Key('logoUpload'), onPressed: c.logoBusy.value ? null : _pick, icon: const Icon(Icons.upload_rounded), label: Text(has ? 'Replace logo' : 'Upload logo'))),
                 if (has) ...[
                   const SizedBox(width: Space.s2),
-                  Expanded(child: OutlinedButton.icon(key: const Key('logoRemove'), onPressed: c.logoBusy.value ? null : c.removeLogo, icon: const Icon(Icons.delete_outline_rounded), label: const Text('Remove'))),
+                  Expanded(child: OutlinedButton.icon(key: const Key('logoRemove'), onPressed: c.logoBusy.value ? null : c.removeLogo, icon: const Icon(Icons.delete_outline_rounded), label: Text('Remove'.tr))),
                 ],
               ]),
             ),

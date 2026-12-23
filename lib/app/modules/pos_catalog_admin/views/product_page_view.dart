@@ -44,11 +44,11 @@ class ProductPageView extends StatelessWidget {
             ),
             if (p.categoryName != null) Text(p.categoryName!, style: t.caption.copyWith(color: pal.textSecondary)),
             if (p.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(p.description, style: t.body.copyWith(color: pal.textSecondary))),
-            if (p.canEdit) Padding(padding: const EdgeInsets.only(top: Space.s3), child: AppButton(key: const Key('productEditDetails'), label: 'Edit details', icon: Icons.edit_outlined, variant: AppButtonVariant.secondary, onPressed: () => _editDetails(p))),
+            if (p.canEdit) Padding(padding: const EdgeInsets.only(top: Space.s3), child: AppButton(key: const Key('productEditDetails'), label: 'Edit details'.tr, icon: Icons.edit_outlined, variant: AppButtonVariant.secondary, onPressed: () => _editDetails(p))),
             if (p.costsHidden) const Padding(padding: EdgeInsets.only(top: Space.s3), child: CostsHiddenNote(what: 'Costs')),
             Padding(
               padding: const EdgeInsets.only(top: Space.s3),
-              child: AppButton(key: const Key('productPrintLabels'), label: 'Print labels', icon: Icons.label_outline_rounded, variant: AppButtonVariant.secondary, onPressed: () => _printLabels(p)),
+              child: AppButton(key: const Key('productPrintLabels'), label: 'Print labels'.tr, icon: Icons.label_outline_rounded, variant: AppButtonVariant.secondary, onPressed: () => _printLabels(p)),
             ),
             HubSection('Variants', [
               for (final v in p.variants)
@@ -80,7 +80,7 @@ class ProductPageView extends StatelessWidget {
   );
 
   Future<void> _editDetails(ProductPage p) async {
-    await AppBottomSheet.showGet<void>(_DetailsSheet(c: c, page: p), title: 'Edit details');
+    await AppBottomSheet.showGet<void>(_DetailsSheet(c: c, page: p), title: 'Edit details'.tr);
   }
 
   Future<void> _editVariant(ProductPage p, ProductPageVariant v) async {
@@ -124,12 +124,12 @@ class _Photos extends StatelessWidget {
             InkWell(
               key: const Key('productAddPhoto'),
               borderRadius: Radii.rMd,
-              onTap: () => AppImagePicker.show(onPicked: (f) => c.addPhoto(f), title: 'Product photo'),
+              onTap: () => AppImagePicker.show(onPicked: (f) => c.addPhoto(f), title: 'Product photo'.tr),
               child: Container(
                 width: 132,
                 height: 132,
                 decoration: BoxDecoration(color: pal.surface, borderRadius: Radii.rMd, border: Border.all(color: pal.border)),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_a_photo_outlined, color: pal.accentFg), const SizedBox(height: Space.s1), Text('Add photo', style: context.type.caption.copyWith(color: pal.textSecondary))]),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_a_photo_outlined, color: pal.accentFg), const SizedBox(height: Space.s1), Text('Add photo'.tr, style: context.type.caption.copyWith(color: pal.textSecondary))]),
               ),
             ),
         ],
@@ -142,11 +142,11 @@ class _Photos extends StatelessWidget {
       Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!isMain) ListTile(key: const Key('photoMakeMain'), leading: const Icon(Icons.star_outline_rounded), title: const Text('Make main photo'), onTap: () { Get.back<void>(); c.makePrimary(url); }),
-          ListTile(key: const Key('photoRemove'), leading: Icon(Icons.delete_outline_rounded, color: context.palette.danger), title: const Text('Remove photo'), onTap: () { Get.back<void>(); c.removePhoto(url); }),
+          if (!isMain) ListTile(key: const Key('photoMakeMain'), leading: const Icon(Icons.star_outline_rounded), title: Text('Make main photo'.tr), onTap: () { Get.back<void>(); c.makePrimary(url); }),
+          ListTile(key: const Key('photoRemove'), leading: Icon(Icons.delete_outline_rounded, color: context.palette.danger), title: Text('Remove photo'.tr), onTap: () { Get.back<void>(); c.removePhoto(url); }),
         ],
       ),
-      title: 'Photo',
+      title: 'Photo'.tr,
     );
   }
 }
@@ -176,14 +176,14 @@ class _DetailsSheetState extends State<_DetailsSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppTextField(key: const Key('productName'), label: 'Name', controller: _name),
+        AppTextField(key: const Key('productName'), label: 'Name'.tr, controller: _name),
         const SizedBox(height: Space.s3),
-        AppTextField(key: const Key('productDescription'), label: 'Description (optional)', controller: _desc, maxLines: 4),
-        SwitchListTile(key: const Key('productActive'), contentPadding: EdgeInsets.zero, title: const Text('Active (sold at the till)'), value: _active, onChanged: (v) => setState(() => _active = v)),
+        AppTextField(key: const Key('productDescription'), label: 'Description (optional)'.tr, controller: _desc, maxLines: 4),
+        SwitchListTile(key: const Key('productActive'), contentPadding: EdgeInsets.zero, title: Text('Active (sold at the till)'.tr), value: _active, onChanged: (v) => setState(() => _active = v)),
         const SizedBox(height: Space.s2),
         Obx(() => AppButton(
           key: const Key('productSaveDetails'),
-          label: 'Save',
+          label: 'Save'.tr,
           loading: widget.c.busy.value,
           onPressed: () async {
             final ok = await widget.c.saveDetails(
@@ -228,19 +228,19 @@ class _VariantSheetState extends State<_VariantSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppTextField(key: const Key('variantSku'), label: 'SKU', controller: _sku, mono: true),
+        AppTextField(key: const Key('variantSku'), label: 'SKU'.tr, controller: _sku, mono: true),
         if (showCost) ...[
           const SizedBox(height: Space.s3),
-          AppTextField(key: const Key('variantCost'), label: 'Cost (per unit)', controller: _cost, mono: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}'))]),
+          AppTextField(key: const Key('variantCost'), label: 'Cost (per unit)'.tr, controller: _cost, mono: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}'))]),
         ],
         const SizedBox(height: Space.s3),
-        AppTextField(key: const Key('variantReorder'), label: 'Reorder when stock is at or below (optional)', controller: _reorder, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly]),
+        AppTextField(key: const Key('variantReorder'), label: 'Reorder when stock is at or below (optional)'.tr, controller: _reorder, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly]),
         const SizedBox(height: Space.s1),
-        Text('Price and barcode are changed on the item\'s price screen (with its approval rules).', style: context.type.caption.copyWith(color: context.palette.textMuted)),
+        Text('Price and barcode are changed on the item\'s price screen (with its approval rules).'.tr, style: context.type.caption.copyWith(color: context.palette.textMuted)),
         const SizedBox(height: Space.s3),
         Obx(() => AppButton(
           key: const Key('variantSave'),
-          label: 'Save',
+          label: 'Save'.tr,
           loading: widget.c.busy.value,
           onPressed: () async {
             final sku = _sku.text.trim();

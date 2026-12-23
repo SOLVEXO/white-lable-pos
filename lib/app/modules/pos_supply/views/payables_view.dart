@@ -59,7 +59,7 @@ class PayablesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Payables',
+      title: 'Payables'.tr,
       body: Obx(() {
         if (!supplyOnlineRx().value && c.payables.value == null) return const SupplyNeedsInternet(subject: 'Payables');
         final data = c.payables.value;
@@ -87,7 +87,7 @@ class PayablesView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Total owed', style: t.caption.copyWith(color: context.palette.textSecondary)),
+                    Text('Total owed'.tr, style: t.caption.copyWith(color: context.palette.textSecondary)),
                     if (total != null) AmountText(total, key: const Key('payablesTotal'), style: t.amountLg, animate: false),
                     const SizedBox(height: Space.s3),
                     AgingBuckets(aging: data.totals, cur: data.cur),
@@ -96,7 +96,7 @@ class PayablesView extends StatelessWidget {
               ),
               const InvSectionTitle('By supplier'),
               if (data.suppliers.isEmpty)
-                const EmptyState(icon: Icons.verified_outlined, title: 'Nothing owed', message: 'You do not owe any supplier right now.')
+                EmptyState(icon: Icons.verified_outlined, title: 'Nothing owed'.tr, message: 'You do not owe any supplier right now.'.tr)
               else
                 for (final r in data.suppliers) _PayableTile(row: r, cur: data.cur),
             ],

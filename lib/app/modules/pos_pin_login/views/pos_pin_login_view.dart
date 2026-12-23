@@ -40,7 +40,7 @@ class PosPinLoginView extends StatelessWidget {
                   color: p.textSecondary,
                 ),
                 label: Text(
-                  'Owner access',
+                  'Owner access'.tr,
                   style: context.type.body.copyWith(
                     color: p.textSecondary,
                     fontWeight: FontWeight.w600,
@@ -123,7 +123,7 @@ class _Identity extends StatelessWidget {
             Widget header(String name) => GateHeader(
               icon: Icons.point_of_sale_rounded,
               leading: const StoreBrandLogo(size: 64),
-              title: 'Employee login',
+              title: 'Employee login'.tr,
               subtitle: name.isEmpty ? 'Enter your email and 4-digit PIN' : '$name · enter your email and 4-digit PIN',
             );
             return b == null ? header('') : Obx(() => header(b.storeName.value));
@@ -132,7 +132,7 @@ class _Identity extends StatelessWidget {
           _RegisterSelector(c: c),
           const SizedBox(height: Space.s4),
           AppTextField(
-            label: 'Employee email',
+            label: 'Employee email'.tr,
             controller: c.emailController,
             prefixIcon: Icons.mail_outline_rounded,
             keyboardType: TextInputType.emailAddress,
@@ -163,7 +163,7 @@ class _RegisterSelector extends StatelessWidget {
               Icon(Icons.point_of_sale_outlined, color: p.textMuted, size: 20),
               const SizedBox(width: Space.s3),
               Text(
-                'No registers configured',
+                'No registers configured'.tr,
                 style: context.type.body.copyWith(color: p.textMuted),
               ),
             ],
@@ -198,7 +198,7 @@ class _RegisterSelector extends StatelessWidget {
   void _pick(BuildContext context) {
     AppBottomSheet.show<void>(
       context,
-      title: 'Select register',
+      title: 'Select register'.tr,
       builder: (ctx) {
         final p = ctx.palette;
         return Column(

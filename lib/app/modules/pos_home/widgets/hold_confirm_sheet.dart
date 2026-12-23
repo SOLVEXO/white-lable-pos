@@ -12,7 +12,7 @@ class HoldConfirmSheet extends StatelessWidget {
   const HoldConfirmSheet({super.key, required this.c});
   final PosHomeController c;
 
-  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(HoldConfirmSheet(c: c), title: 'Hold this sale?', isDismissible: false, enableDrag: false);
+  static Future<void> open(PosHomeController c) => AppBottomSheet.showGet<void>(HoldConfirmSheet(c: c), title: 'Hold this sale?'.tr, isDismissible: false, enableDrag: false);
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +25,7 @@ class HoldConfirmSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'It is saved so you can resume it later from Held sales. The cart will be cleared.',
+              'It is saved so you can resume it later from Held sales. The cart will be cleared.'.tr,
               style: context.type.body.copyWith(color: p.textSecondary),
             ),
             const SizedBox(height: Space.s4),
@@ -44,12 +44,12 @@ class HoldConfirmSheet extends StatelessWidget {
             const SizedBox(height: Space.s5),
             Row(
               children: [
-                Expanded(child: AppButton(key: const Key('holdCancel'), label: 'Cancel', variant: AppButtonVariant.secondary, onPressed: busy ? null : () => Get.back())),
+                Expanded(child: AppButton(key: const Key('holdCancel'), label: 'Cancel'.tr, variant: AppButtonVariant.secondary, onPressed: busy ? null : () => Get.back())),
                 const SizedBox(width: Space.s3),
                 Expanded(
                   child: AppButton(
                     key: const Key('holdConfirm'),
-                    label: 'Hold sale',
+                    label: 'Hold sale'.tr,
                     icon: Icons.pause_rounded,
                     loading: busy,
                     onPressed: () async {

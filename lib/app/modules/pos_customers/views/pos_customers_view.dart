@@ -18,16 +18,16 @@ class PosCustomersView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppPage(
-      title: 'Customers',
+      title: 'Customers'.tr,
       body: Obx(() {
         if (c.isLoading.value) {
           return const SkeletonList(padding: EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s6));
         }
         if (c.customers.isEmpty) {
-          return const EmptyState(
+          return EmptyState(
             icon: Icons.groups_2_outlined,
-            title: 'No customers yet',
-            message: 'They show up here after their first order.',
+            title: 'No customers yet'.tr,
+            message: 'They show up here after their first order.'.tr,
           );
         }
         return RefreshIndicator(

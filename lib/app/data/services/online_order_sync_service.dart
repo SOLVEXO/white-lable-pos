@@ -180,7 +180,7 @@ class OnlineOrderSyncService extends GetxService {
   /// Moves an order to [stage]: at once on the till, sent as soon as the server can be reached. Cancelling needs the server and says so.
   Future<({StageResult result, String? message, OnlineOrder? order})> changeStage(OnlineOrder order, OnlineStage stage, {String? collectMethod, String? reason, String? approverToken, Map<String, String>? tracking}) async {
     final sid = await _storeId();
-    if (sid == null || sid.isEmpty) return (result: StageResult.notFound, message: 'No store is set up on this till.', order: null);
+    if (sid == null || sid.isEmpty) return (result: StageResult.notFound, message: 'No store is set up on this till.'.tr, order: null);
     if (stage == OnlineStage.cancelled) {
       final r = await _repo.onlineOrderStage(sid, order.id, stage: stage.wire, requestId: newRequestId(), reason: reason, approverToken: approverToken);
       if (r.success) {
@@ -191,7 +191,7 @@ class OnlineOrderSyncService extends GetxService {
         final refund = r.data?['refund'];
         return (result: StageResult.sent, message: refund is Map ? refund['note'] as String? : null, order: o);
       }
-      if (r.connectivityError) return (result: StageResult.needsInternet, message: 'Cancelling an order needs an internet connection (the stock is released on the server). Try again when online.', order: null);
+      if (r.connectivityError) return (result: StageResult.needsInternet, message: 'Cancelling an order needs an internet connection (the stock is released on the server). Try again when online.'.tr, order: null);
       return (result: StageResult.refused, message: r.message ?? 'The order could not be cancelled.', order: null);
     }
     final updated = await _store.enqueueStage(sid, order, stage, requestId: newRequestId(), collectMethod: collectMethod, reason: reason, tracking: tracking);

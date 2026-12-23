@@ -19,7 +19,7 @@ class PosReturnView extends StatelessWidget {
     final t = context.type;
     return Scaffold(
       backgroundColor: p.background,
-      appBar: AppBar(title: const Text('Return items'), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
+      appBar: AppBar(title: Text('Return items'.tr), backgroundColor: p.background, foregroundColor: p.textPrimary, elevation: 0),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -28,7 +28,7 @@ class PosReturnView extends StatelessWidget {
               if (c.loading.value) return const Center(child: CircularProgressIndicator(key: Key('returnLoading')));
               final s = c.sale.value;
               if (s == null) return Center(child: Text(c.error.value ?? 'Not found', key: const Key('returnError')));
-              if (!s.canRefund) return Center(child: Padding(padding: const EdgeInsets.all(Space.s5), child: Text('This sale cannot be returned (${s.status}).', key: const Key('returnNotAllowed'), textAlign: TextAlign.center, style: t.body.copyWith(color: p.textSecondary))));
+              if (!s.canRefund) return Center(child: Padding(padding: const EdgeInsets.all(Space.s5), child: Text('This sale cannot be returned (@a0).'.trParams({'a0': s.status}), key: const Key('returnNotAllowed'), textAlign: TextAlign.center, style: t.body.copyWith(color: p.textSecondary))));
               final est = c.estimateMinor;
               final plan = c.plan();
               return Column(
@@ -45,12 +45,12 @@ class PosReturnView extends StatelessWidget {
                           radius: Radii.rMd,
                           child: Row(
                             children: [
-                              Expanded(child: Text('The customer has the original receipt', style: t.body.copyWith(color: p.textPrimary))),
+                              Expanded(child: Text('The customer has the original receipt'.tr, style: t.body.copyWith(color: p.textPrimary))),
                               Switch(key: const Key('receiptSwitch'), value: c.receiptPresented.value, onChanged: (v) => c.receiptPresented.value = v),
                             ],
                           ),
                         ),
-                        if (!c.receiptPresented.value) Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('Without the receipt a manager must approve the return.', key: const Key('noReceiptNote'), style: t.caption.copyWith(color: p.warningFg))),
+                        if (!c.receiptPresented.value) Padding(padding: const EdgeInsets.only(top: Space.s1), child: Text('Without the receipt a manager must approve the return.'.tr, key: const Key('noReceiptNote'), style: t.caption.copyWith(color: p.warningFg))),
                         if (c.canChooseRefundTo)
                           Padding(
                             padding: const EdgeInsets.only(top: Space.s3),
@@ -60,21 +60,21 @@ class PosReturnView extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Refund to', style: t.subtitle.copyWith(color: p.textPrimary)),
+                                  Text('Refund to'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
                                   const SizedBox(height: Space.s2),
                                   Wrap(
                                     spacing: Space.s2,
                                     runSpacing: Space.s1,
                                     children: [
-                                      ChoiceChip(key: const Key('refundToOriginal'), label: const Text('Original payment method'), selected: c.refundTo.value == 'original', onSelected: (_) => c.setRefundTo('original')),
-                                      ChoiceChip(key: const Key('refundToCredit'), label: const Text('Store credit'), selected: c.refundTo.value == 'store_credit', onSelected: (_) => c.setRefundTo('store_credit')),
+                                      ChoiceChip(key: const Key('refundToOriginal'), label: Text('Original payment method'.tr), selected: c.refundTo.value == 'original', onSelected: (_) => c.setRefundTo('original')),
+                                      ChoiceChip(key: const Key('refundToCredit'), label: Text('Store credit'.tr), selected: c.refundTo.value == 'store_credit', onSelected: (_) => c.setRefundTo('store_credit')),
                                     ],
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                        if (c.paidAllWithCredit) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('This sale was paid with store credit, so the money goes back to store credit.', key: const Key('paidWithCreditNote'), style: t.caption.copyWith(color: p.textSecondary))),
+                        if (c.paidAllWithCredit) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('This sale was paid with store credit, so the money goes back to store credit.'.tr, key: const Key('paidWithCreditNote'), style: t.caption.copyWith(color: p.textSecondary))),
                         const SizedBox(height: Space.s3),
                         if (est != null)
                           AppCard(
@@ -84,9 +84,9 @@ class PosReturnView extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(children: [Expanded(child: Text('Credit', style: t.subtitle.copyWith(color: p.textPrimary))), AmountText(c.money(est), key: const Key('returnEstimate'), style: t.amountLg)]),
+                                Row(children: [Expanded(child: Text('Credit'.tr, style: t.subtitle.copyWith(color: p.textPrimary))), AmountText(c.money(est), key: const Key('returnEstimate'), style: t.amountLg)]),
                                 const SizedBox(height: Space.s2),
-                                Text('Paid back to', style: t.caption.copyWith(color: p.textMuted)),
+                                Text('Paid back to'.tr, style: t.caption.copyWith(color: p.textMuted)),
                                 for (final line in plan) Text(line, key: const Key('returnPlanLine'), style: t.body.copyWith(color: p.textSecondary)),
                               ],
                             ),
@@ -98,15 +98,15 @@ class PosReturnView extends StatelessWidget {
                   if (s.canVoid && c.isManager.value)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, 0),
-                      child: AppButton(key: const Key('voidSale'), label: 'Void entire sale', variant: AppButtonVariant.secondary, onPressed: c.processing.value ? null : () async { if (await c.voidEntireSale()) Get.off<void>(() => PosReturnCompleteView(c: c)); }),
+                      child: AppButton(key: const Key('voidSale'), label: 'Void entire sale'.tr, variant: AppButtonVariant.secondary, onPressed: c.processing.value ? null : () async { if (await c.voidEntireSale()) Get.off<void>(() => PosReturnCompleteView(c: c)); }),
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4),
                     child: Row(
                       children: [
-                        Expanded(child: AppButton(key: const Key('returnAll'), label: 'Return all', variant: AppButtonVariant.secondary, onPressed: c.processing.value ? null : () => _go(context, all: true))),
+                        Expanded(child: AppButton(key: const Key('returnAll'), label: 'Return all'.tr, variant: AppButtonVariant.secondary, onPressed: c.processing.value ? null : () => _go(context, all: true))),
                         const SizedBox(width: Space.s3),
-                        Expanded(flex: 2, child: AppButton(key: const Key('returnSelected'), label: 'Return selected', icon: Icons.assignment_return_outlined, loading: c.processing.value, onPressed: (!c.hasSelection || c.processing.value) ? null : () => _go(context))),
+                        Expanded(flex: 2, child: AppButton(key: const Key('returnSelected'), label: 'Return selected'.tr, icon: Icons.assignment_return_outlined, loading: c.processing.value, onPressed: (!c.hasSelection || c.processing.value) ? null : () => _go(context))),
                       ],
                     ),
                   ),
@@ -165,7 +165,7 @@ class _Line extends StatelessWidget {
                     Switch(key: Key('restock_$id'), value: restock, onChanged: (v) => c.setRestock(id, v)),
                   ],
                 ),
-                if (!restock) AppTextField(key: Key('restockReason_$id'), label: 'Why? (damaged, opened…)', onChanged: (v) => c.restockReason[id] = v),
+                if (!restock) AppTextField(key: Key('restockReason_$id'), label: 'Why? (damaged, opened…)'.tr, onChanged: (v) => c.restockReason[id] = v),
               ],
             ],
           );

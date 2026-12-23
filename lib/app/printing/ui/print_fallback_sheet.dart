@@ -67,11 +67,11 @@ class _PrintFallbackSheetState extends State<PrintFallbackSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(widget.message, key: const Key('fallbackMessage'), style: context.type.body.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s2),
-        Text('The sale is saved. You can still get the receipt out:', style: context.type.caption.copyWith(color: p.textSecondary)),
+        Text('The sale is saved. You can still get the receipt out:'.tr, style: context.type.caption.copyWith(color: p.textSecondary)),
         const SizedBox(height: Space.s3),
-        AppButton(key: const Key('fallbackSystemPrint'), label: 'Print with system print (PDF)', icon: Icons.print_rounded, expand: true, onPressed: _busy ? null : () => _run(PrintFallback.systemPrint)),
+        AppButton(key: const Key('fallbackSystemPrint'), label: 'Print with system print (PDF)'.tr, icon: Icons.print_rounded, expand: true, onPressed: _busy ? null : () => _run(PrintFallback.systemPrint)),
         const SizedBox(height: Space.s2),
-        AppButton(key: const Key('fallbackShare'), label: 'Share as PDF', icon: Icons.ios_share_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : () => _run(PrintFallback.share)),
+        AppButton(key: const Key('fallbackShare'), label: 'Share as PDF'.tr, icon: Icons.ios_share_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : () => _run(PrintFallback.share)),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(_error!, key: const Key('fallbackError'), style: context.type.caption.copyWith(color: p.dangerFg))),
       ]),
     );

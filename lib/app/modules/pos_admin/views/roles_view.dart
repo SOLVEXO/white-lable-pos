@@ -31,7 +31,7 @@ class _RolesViewState extends State<RolesView> {
   Future<void> _review() async {
     final diff = await c.previewSave();
     if (diff == null || !mounted) return;
-    final ok = await PermPreviewSheet.open(title: 'Review changes', diff: diff, labelOf: c.labelOf, confirmLabel: 'Save changes');
+    final ok = await PermPreviewSheet.open(title: 'Review changes'.tr, diff: diff, labelOf: c.labelOf, confirmLabel: 'Save changes');
     if (ok == true) await c.save();
   }
 
@@ -48,9 +48,9 @@ class _RolesViewState extends State<RolesView> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s4),
           children: [
-            Text('Role presets', style: ctx.type.subtitle),
+            Text('Role presets'.tr, style: ctx.type.subtitle),
             const SizedBox(height: Space.s1),
-            Text('A preset replaces your custom permissions. You will see exactly what changes before anything is saved.', style: ctx.type.bodySmall.copyWith(color: ctx.palette.textSecondary)),
+            Text('A preset replaces your custom permissions. You will see exactly what changes before anything is saved.'.tr, style: ctx.type.bodySmall.copyWith(color: ctx.palette.textSecondary)),
             const SizedBox(height: Space.s2),
             for (final p in presets)
               ListTile(
@@ -67,25 +67,25 @@ class _RolesViewState extends State<RolesView> {
     if (picked == null || !mounted) return;
     final diff = await c.previewPreset(picked.key);
     if (diff == null || !mounted) return;
-    final ok = await PermPreviewSheet.open(title: 'Apply "${picked.label}"', diff: diff, labelOf: c.labelOf, confirmLabel: 'Apply preset');
+    final ok = await PermPreviewSheet.open(title: 'Apply "@a0"'.trParams({'a0': picked.label}), diff: diff, labelOf: c.labelOf, confirmLabel: 'Apply preset');
     if (ok == true) await c.applyPreset(picked);
   }
 
   Future<void> _reset() async {
     final diff = await c.previewReset();
     if (diff == null || !mounted) return;
-    final ok = await PermPreviewSheet.open(title: 'Reset to defaults', diff: diff, labelOf: c.labelOf, confirmLabel: 'Reset to defaults', danger: true);
+    final ok = await PermPreviewSheet.open(title: 'Reset to defaults'.tr, diff: diff, labelOf: c.labelOf, confirmLabel: 'Reset to defaults', danger: true);
     if (ok == true) await c.reset();
   }
 
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: 'Roles & permissions',
+      title: 'Roles & permissions'.tr,
       maxWidth: 900,
       actions: [
-        Obx(() => c.canEdit && (c.matrix.value?.presets.isNotEmpty ?? false) ? TextButton(key: const Key('permPresets'), onPressed: c.busy.value ? null : _preset, child: const Text('Presets')) : const SizedBox.shrink()),
-        Obx(() => c.canEdit ? TextButton(key: const Key('permReset'), onPressed: c.busy.value ? null : _reset, child: const Text('Reset to defaults')) : const SizedBox.shrink()),
+        Obx(() => c.canEdit && (c.matrix.value?.presets.isNotEmpty ?? false) ? TextButton(key: const Key('permPresets'), onPressed: c.busy.value ? null : _preset, child: Text('Presets'.tr)) : const SizedBox.shrink()),
+        Obx(() => c.canEdit ? TextButton(key: const Key('permReset'), onPressed: c.busy.value ? null : _reset, child: Text('Reset to defaults'.tr)) : const SizedBox.shrink()),
       ],
       body: Obx(() {
         final m = c.matrix.value;
@@ -120,12 +120,12 @@ class _RolesViewState extends State<RolesView> {
                           Text(c.saveError.value!, style: context.type.bodySmall.copyWith(color: p.dangerFg)),
                           if (c.conflict.value) ...[
                             const SizedBox(height: Space.s2),
-                            AppButton(key: const Key('permReload'), label: 'Reload', icon: Icons.refresh_rounded, variant: AppButtonVariant.secondary, onPressed: c.load),
+                            AppButton(key: const Key('permReload'), label: 'Reload'.tr, icon: Icons.refresh_rounded, variant: AppButtonVariant.secondary, onPressed: c.load),
                           ],
                         ],
                       ),
                     ),
-                  Text('The owner can always do everything. Approval means a manager\'s PIN (or the owner) is needed above the limit.', style: context.type.bodySmall.copyWith(color: p.textSecondary)),
+                  Text('The owner can always do everything. Approval means a manager\'s PIN (or the owner) is needed above the limit.'.tr, style: context.type.bodySmall.copyWith(color: p.textSecondary)),
                   for (final e in groups.entries) ...[InvSectionTitle(permAreaLabel(e.key)), for (final a in e.value) _ActionCard(c: c, a: a)],
                 ],
               ),
@@ -145,10 +145,10 @@ class _RolesViewState extends State<RolesView> {
                       Expanded(
                         child: Text('${c.edits.length} action${c.edits.length == 1 ? '' : 's'} changed', style: context.type.body.copyWith(color: p.textPrimary)),
                       ),
-                      TextButton(key: const Key('permDiscard'), onPressed: c.busy.value ? null : c.discard, child: const Text('Discard')),
+                      TextButton(key: const Key('permDiscard'), onPressed: c.busy.value ? null : c.discard, child: Text('Discard'.tr)),
                       const SizedBox(width: Space.s2),
                       Flexible(
-                        child: AppButton(key: const Key('permReview'), label: 'Review & save', expand: false, loading: c.busy.value, onPressed: c.busy.value ? null : _review),
+                        child: AppButton(key: const Key('permReview'), label: 'Review & save'.tr, expand: false, loading: c.busy.value, onPressed: c.busy.value ? null : _review),
                       ),
                     ],
                   ),
@@ -197,7 +197,7 @@ class _ActionCard extends StatelessWidget {
               if (a.pinned)
                 Padding(
                   padding: const EdgeInsets.only(top: Space.s1),
-                  child: Text('This protects who may see and change permissions, so it can never change.', style: t.caption.copyWith(color: p.textMuted)),
+                  child: Text('This protects who may see and change permissions, so it can never change.'.tr, style: t.caption.copyWith(color: p.textMuted)),
                 ),
               const SizedBox(height: Space.s2),
               Wrap(
@@ -248,7 +248,7 @@ class _ApprovalRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Needs approval',
+                      'Needs approval'.tr,
                       style: t.bodySmall.copyWith(color: p.textPrimary, fontWeight: FontWeight.w600),
                     ),
                     Text(rule.when, style: t.caption.copyWith(color: p.textSecondary)),
@@ -267,7 +267,7 @@ class _ApprovalRow extends StatelessWidget {
               spacing: Space.s2,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('Approved by', style: t.caption.copyWith(color: p.textSecondary)),
+                Text('Approved by'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                 for (final who in const [PermRole.manager, PermRole.owner])
                   ChoiceChip(
                     key: Key('permApprover_${a.action}_${i}_$who'),
@@ -278,7 +278,7 @@ class _ApprovalRow extends StatelessWidget {
               ],
             )
           else
-            Text('Off: no approval is asked for.', style: t.caption.copyWith(color: p.warningFg)),
+            Text('Off: no approval is asked for.'.tr, style: t.caption.copyWith(color: p.warningFg)),
         ],
       ),
     );
@@ -310,7 +310,7 @@ class PermPreviewSheet extends StatelessWidget {
       children: [
         if (diff.isEmpty)
           Text(
-            'Nothing would change.',
+            'Nothing would change.'.tr,
             key: const Key('permPreviewEmpty'),
             style: t.body.copyWith(color: p.textSecondary),
           )
@@ -338,7 +338,7 @@ class PermPreviewSheet extends StatelessWidget {
           onPressed: diff.isEmpty ? null : () => Get.back(result: true),
         ),
         const SizedBox(height: Space.s2),
-        AppButton(key: const Key('permCancel'), label: 'Cancel', variant: AppButtonVariant.secondary, onPressed: () => Get.back(result: false)),
+        AppButton(key: const Key('permCancel'), label: 'Cancel'.tr, variant: AppButtonVariant.secondary, onPressed: () => Get.back(result: false)),
       ],
     );
   }

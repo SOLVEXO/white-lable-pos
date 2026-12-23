@@ -13,10 +13,10 @@ class PosInventoryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppPage(
-      title: 'Inventory',
+      title: 'Inventory'.tr,
       actions: [
         IconButton(
-          tooltip: 'Stock activity',
+          tooltip: 'Stock activity'.tr,
           onPressed: () => Get.toNamed(Routes.posStockActivity),
           icon: const Icon(Icons.history_rounded),
         ),
@@ -49,10 +49,10 @@ class _StatsHeader extends StatelessWidget {
     if (stats == null) return const SizedBox.shrink();
     final p = context.palette;
     final chips = [
-      _StatChip(label: 'Products', value: '${stats!.totalProducts}', color: p.textPrimary),
-      _StatChip(label: 'In Stock', value: '${stats!.inStock}', color: p.successFg),
-      _StatChip(label: 'Low Stock', value: '${stats!.lowStock}', color: p.warningFg),
-      _StatChip(label: 'Out', value: '${stats!.outOfStock}', color: p.dangerFg),
+      _StatChip(label: 'Products'.tr, value: '${stats!.totalProducts}', color: p.textPrimary),
+      _StatChip(label: 'In Stock'.tr, value: '${stats!.inStock}', color: p.successFg),
+      _StatChip(label: 'Low Stock'.tr, value: '${stats!.lowStock}', color: p.warningFg),
+      _StatChip(label: 'Out'.tr, value: '${stats!.outOfStock}', color: p.dangerFg),
     ];
     // Large text: two rows of two instead of four side by side.
     final stack = MediaQuery.textScalerOf(context).scale(16) > 19;
@@ -111,7 +111,7 @@ class _LowStockToggle extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: Obx(() => AppPill(
-              label: 'Low Stock Only',
+              label: 'Low Stock Only'.tr,
               icon: Icons.warning_amber_rounded,
               selected: c.showLowStockOnly.value,
               onTap: c.toggleLowStockOnly,
@@ -130,7 +130,7 @@ class _InventoryList extends StatelessWidget {
     final p = context.palette;
     return Obx(() {
       if (c.products.isEmpty) {
-        return const EmptyState(icon: Icons.inventory_2_outlined, title: 'No products found.');
+        return EmptyState(icon: Icons.inventory_2_outlined, title: 'No products found.'.tr);
       }
       return RefreshIndicator(
         onRefresh: c.refreshData,
@@ -239,7 +239,7 @@ class _LowStockList extends StatelessWidget {
     final p = context.palette;
     return Obx(() {
       if (c.lowStockItems.isEmpty) {
-        return const EmptyState(icon: Icons.check_circle_outline_rounded, title: 'Nothing is low on stock.');
+        return EmptyState(icon: Icons.check_circle_outline_rounded, title: 'Nothing is low on stock.'.tr);
       }
       return RefreshIndicator(
         onRefresh: c.refreshData,

@@ -89,27 +89,27 @@ class _LocationFormSheetState extends State<LocationFormSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
-          label: 'Branch Name',
-          hint: 'e.g. Downtown Branch',
+          label: 'Branch Name'.tr,
+          hint: 'e.g. Downtown Branch'.tr,
           controller: _nameCtrl,
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: Space.s3),
         AppTextField(
-          label: 'Address (optional)',
-          hint: 'Street address',
+          label: 'Address (optional)'.tr,
+          hint: 'Street address'.tr,
           controller: _addressCtrl,
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: Space.s3),
         AppTextField(
-          label: 'City (optional)',
+          label: 'City (optional)'.tr,
           controller: _cityCtrl,
           textInputAction: TextInputAction.next,
         ),
         const SizedBox(height: Space.s3),
         AppTextField(
-          label: 'Phone (optional)',
+          label: 'Phone (optional)'.tr,
           controller: _phoneCtrl,
           keyboardType: TextInputType.phone,
         ),
@@ -117,7 +117,7 @@ class _LocationFormSheetState extends State<LocationFormSheet> {
           const SizedBox(height: Space.s2),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text('Active', style: context.type.subtitle.copyWith(color: p.textPrimary)),
+            title: Text('Active'.tr, style: context.type.subtitle.copyWith(color: p.textPrimary)),
             value: _active,
             onChanged: (v) => setState(() => _active = v),
           ),

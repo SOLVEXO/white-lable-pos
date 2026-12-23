@@ -14,11 +14,11 @@ class PosDailyReportView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppPage(
-      title: 'Daily Report',
+      title: 'Daily Report'.tr,
       actions: [
         Obx(
           () => IconButton(
-            tooltip: 'Export CSV',
+            tooltip: 'Export CSV'.tr,
             onPressed: c.isExporting.value ? null : c.exportCsv,
             icon: c.isExporting.value
                 ? SizedBox(
@@ -30,7 +30,7 @@ class PosDailyReportView extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Refresh',
+          tooltip: 'Refresh'.tr,
           onPressed: c.onRefresh,
           icon: Icon(Icons.refresh_rounded, color: context.palette.accentFg),
         ),
@@ -43,8 +43,8 @@ class PosDailyReportView extends StatelessWidget {
         if (report == null) {
           return EmptyState(
             icon: Icons.bar_chart_rounded,
-            title: 'No Report Data',
-            message: 'No sales recorded for today.',
+            title: 'No Report Data'.tr,
+            message: 'No sales recorded for today.'.tr,
             actionLabel: 'Retry',
             onAction: c.onRefresh,
           );
@@ -84,14 +84,14 @@ class _SummaryGrid extends StatelessWidget {
         const SectionHeader('Summary'),
         _Pair(
           left: _MetricCard(
-            label: 'Total Revenue',
+            label: 'Total Revenue'.tr,
             value: Money.format(report.totalRevenue),
             icon: Icons.attach_money_rounded,
             tint: p.accentSoft,
             tone: p.accentFg,
           ),
           right: _MetricCard(
-            label: 'Net Revenue',
+            label: 'Net Revenue'.tr,
             value: Money.format(report.netRevenue),
             icon: Icons.trending_up_rounded,
             tint: p.successSoft,
@@ -101,14 +101,14 @@ class _SummaryGrid extends StatelessWidget {
         const SizedBox(height: Space.s2),
         _Pair(
           left: _MetricCard(
-            label: 'Transactions',
+            label: 'Transactions'.tr,
             value: '${report.totalTransactions}',
             icon: Icons.receipt_long_rounded,
             tint: p.warningSoft,
             tone: p.warningFg,
           ),
           right: _MetricCard(
-            label: 'Refunds',
+            label: 'Refunds'.tr,
             value: Money.format(report.refundsTotal),
             icon: Icons.undo_rounded,
             tint: p.dangerSoft,
@@ -118,14 +118,14 @@ class _SummaryGrid extends StatelessWidget {
         const SizedBox(height: Space.s2),
         _Pair(
           left: _MetricCard(
-            label: 'Avg. Sale',
+            label: 'Avg. Sale'.tr,
             value: Money.format(report.avgTransactionValue),
             icon: Icons.calculate_outlined,
             tint: p.accentSoft,
             tone: p.accentFg,
           ),
           right: _MetricCard(
-            label: 'Discount + Tax',
+            label: 'Discount + Tax'.tr,
             value: '-${Money.format(report.totalDiscount)} / +${Money.format(report.totalTax)}',
             icon: Icons.local_offer_outlined,
             tint: p.warningSoft,
@@ -175,14 +175,14 @@ class _PaymentBreakdown extends StatelessWidget {
     final byMethod = report.byPaymentMethod;
     final total = byMethod.total;
     return _SectionCard(
-      title: 'Payment Methods',
+      title: 'Payment Methods'.tr,
       child: Column(
         children: [
-          _PayRow(label: 'Cash', amount: byMethod.cash.total, total: total, color: p.success),
+          _PayRow(label: 'Cash'.tr, amount: byMethod.cash.total, total: total, color: p.success),
           const SizedBox(height: Space.s3),
-          _PayRow(label: 'Card', amount: byMethod.card.total, total: total, color: p.accent),
+          _PayRow(label: 'Card'.tr, amount: byMethod.card.total, total: total, color: p.accent),
           const SizedBox(height: Space.s3),
-          _PayRow(label: 'Other', amount: byMethod.other.total, total: total, color: p.warning),
+          _PayRow(label: 'Other'.tr, amount: byMethod.other.total, total: total, color: p.warning),
         ],
       ),
     );
@@ -199,7 +199,7 @@ class _TopProducts extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     return _SectionCard(
-      title: 'Top Products',
+      title: 'Top Products'.tr,
       child: Column(
         children: [
           for (var i = 0; i < products.length; i++)
@@ -223,7 +223,7 @@ class _TopProducts extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: t.subtitle.copyWith(color: p.textPrimary),
                         ),
-                        Text('${products[i].qty} sold', style: t.caption.copyWith(color: p.textSecondary)),
+                        Text('@a0 sold'.trParams({'a0': '${products[i].qty}'}), style: t.caption.copyWith(color: p.textSecondary)),
                       ],
                     ),
                   ),

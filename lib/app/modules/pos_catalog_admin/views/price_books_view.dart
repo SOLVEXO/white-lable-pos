@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_biz_report_models.dart' show dayKey, parseDayKey;
 import 'package:get/get.dart';
@@ -11,7 +12,7 @@ import 'package:solvexo_pos/app/modules/pos_inventory/views/inv_widgets.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/utils/money.dart';
 
-String _day(DateTime d) => DateFormat('d MMM yyyy').format(d);
+String _day(DateTime d) => localDigits(DateFormat('d MMM yyyy').format(d));
 
 /// G4.8: a store day ("2026-11-12") as "12 Nov 2026" (no time zone conversion — it IS the store's day)
 String _storeDay(String key) => parseDayKey(key) == null ? key : _day(parseDayKey(key)!);
@@ -54,8 +55,8 @@ class _PriceBooksViewState extends State<PriceBooksView> with CatOwnedController
 
   @override
   Widget build(BuildContext context) => InvScaffold(
-    title: 'Price books',
-    actions: [Obx(() => c.hasData ? TextButton(key: const Key('bookNew'), onPressed: () => _edit(null), child: const Text('New book')) : const SizedBox.shrink())],
+    title: 'Price books'.tr,
+    actions: [Obx(() => c.hasData ? TextButton(key: const Key('bookNew'), onPressed: () => _edit(null), child: Text('New book'.tr)) : const SizedBox.shrink())],
     body: CatStateBody(
       c: c,
       subject: 'Price books',
@@ -66,9 +67,9 @@ class _PriceBooksViewState extends State<PriceBooksView> with CatOwnedController
         final now = c.now();
         return [
           const CatHint('Another price for some items. Picked at checkout, or given to a customer. The server decides at each sale whether a book is in force.'),
-          AppButton(key: const Key('bookAssign'), label: 'Assign to a customer', icon: Icons.person_add_alt_rounded, variant: AppButtonVariant.secondary, onPressed: d.books.isEmpty ? null : _assign),
+          AppButton(key: const Key('bookAssign'), label: 'Assign to a customer'.tr, icon: Icons.person_add_alt_rounded, variant: AppButtonVariant.secondary, onPressed: d.books.isEmpty ? null : _assign),
           const SizedBox(height: Space.s3),
-          if (d.books.isEmpty) const CatEmpty(icon: Icons.sell_outlined, title: 'No price books yet', message: 'Add one with "New book".'),
+          if (d.books.isEmpty) CatEmpty(icon: Icons.sell_outlined, title: 'No price books yet'.tr, message: 'Add one with "New book".'.tr),
           for (final b in d.books)
             Builder(
               builder: (context) {
@@ -156,8 +157,8 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
 
   Future<void> _addEntry() async {
     final picked = await CatSearchSheet.open<_PickedVariant>(
-      title: 'Add a price',
-      hint: 'Search products',
+      title: 'Add a price'.tr,
+      hint: 'Search products'.tr,
       search: (q) async {
         final list = await c.searchProducts(q);
         c.names.addAll(list);
@@ -169,7 +170,7 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
       tile: (context, v, pick) => ListTile(
         key: Key('pickVariant_${v.id}'),
         title: Text(v.label),
-        subtitle: Text('Normal price ${Money.format(v.price, currency: c.cur.currency, exponent: c.cur.exponent)}'),
+        subtitle: Text('Normal price @a0'.trParams({'a0': Money.format(v.price, currency: c.cur.currency, exponent: c.cur.exponent)})),
         onTap: pick,
       ),
     );
@@ -218,10 +219,10 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
       title: Text(label),
       subtitle: Text(value == null ? (start ? 'From now' : 'No end') : shown, style: context.type.caption.copyWith(color: p.textSecondary)),
       trailing: value == null
-          ? TextButton(onPressed: () => _pickDate(start), child: const Text('Set'))
+          ? TextButton(onPressed: () => _pickDate(start), child: Text('Set'.tr))
           : IconButton(
               key: Key(start ? 'bookStartsClear' : 'bookEndsClear'),
-              tooltip: 'Clear',
+              tooltip: 'Clear'.tr,
               icon: const Icon(Icons.close_rounded),
               onPressed: () => setState(() => start ? _fromDay = null : _toDay = null),
             ),
@@ -235,7 +236,7 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
     final t = context.type;
     return InvScaffold(
       title: b == null ? 'New price book' : 'Edit price book',
-      actions: [Obx(() => TextButton(key: const Key('bookSave'), onPressed: c.busy.value ? null : _save, child: const Text('Save')))],
+      actions: [Obx(() => TextButton(key: const Key('bookSave'), onPressed: c.busy.value ? null : _save, child: Text('Save'.tr)))],
       body: ListView(
         key: const Key('bookEditor'),
         padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),
@@ -244,9 +245,9 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
           TextField(
             key: const Key('bookName'),
             controller: _name,
-            decoration: catField('Name', hint: 'e.g. Wholesale'),
+            decoration: catField('Name', hint: 'e.g. Wholesale'.tr),
           ),
-          SwitchListTile.adaptive(key: const Key('bookActive'), contentPadding: EdgeInsets.zero, title: const Text('Book is on'), value: _active, onChanged: (v) => setState(() => _active = v)),
+          SwitchListTile.adaptive(key: const Key('bookActive'), contentPadding: EdgeInsets.zero, title: Text('Book is on'.tr), value: _active, onChanged: (v) => setState(() => _active = v)),
           _dateRow('Starts', _fromDay, true, _fromDay == null ? '' : 'From ${_storeDay(_fromDay!)}'),
           _dateRow('Ends', _toDay, false, _toDay == null ? '' : 'Until the end of ${_storeDay(_toDay!)}'),
           TextField(key: const Key('bookNote'), controller: _note, maxLength: 300, decoration: catField('Note (optional)')),
@@ -275,7 +276,7 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
                                       Text(c.names.variant(e.variantId), style: t.body.copyWith(color: p.textPrimary)),
                                       if (c.names.variants[e.variantId] != null)
                                         Text(
-                                          'Normal ${Money.format(c.names.variants[e.variantId]!.price, currency: c.cur.currency, exponent: c.cur.exponent)}',
+                                          'Normal @a0'.trParams({'a0': Money.format(c.names.variants[e.variantId]!.price, currency: c.cur.currency, exponent: c.cur.exponent)}),
                                           style: t.caption.copyWith(color: p.textSecondary),
                                         ),
                                     ],
@@ -293,7 +294,7 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
                                 ),
                                 IconButton(
                                   key: Key('bookEntryRemove_${e.variantId}'),
-                                  tooltip: 'Remove',
+                                  tooltip: 'Remove'.tr,
                                   icon: const Icon(Icons.delete_outline_rounded),
                                   onPressed: () {
                                     setState(() => _entries.remove(e));
@@ -307,9 +308,9 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
                     ],
                   ),
           ),
-          AppButton(key: const Key('bookAddEntry'), label: 'Add a price', icon: Icons.add_rounded, variant: AppButtonVariant.secondary, onPressed: _addEntry),
+          AppButton(key: const Key('bookAddEntry'), label: 'Add a price'.tr, icon: Icons.add_rounded, variant: AppButtonVariant.secondary, onPressed: _addEntry),
           const SizedBox(height: Space.s5),
-          Obx(() => AppButton(key: const Key('bookSaveBottom'), label: 'Save price book', loading: c.busy.value, onPressed: c.busy.value ? null : _save)),
+          Obx(() => AppButton(key: const Key('bookSaveBottom'), label: 'Save price book'.tr, loading: c.busy.value, onPressed: c.busy.value ? null : _save)),
         ],
       ),
     );
@@ -331,8 +332,8 @@ class _AssignPriceBookViewState extends State<AssignPriceBookView> {
 
   Future<void> _pickCustomer() async {
     final picked = await CatSearchSheet.open<PosCustomer>(
-      title: 'Choose a customer',
-      hint: 'Name, phone or e-mail',
+      title: 'Choose a customer'.tr,
+      hint: 'Name, phone or e-mail'.tr,
       search: c.searchCustomers,
       searchOnOpen: true,
       tile: (context, x, pick) => ListTile(key: Key('pickCustomer_${x.id}'), title: Text(x.name), subtitle: x.phone == null ? null : Text(x.phone!), onTap: pick),
@@ -351,7 +352,7 @@ class _AssignPriceBookViewState extends State<AssignPriceBookView> {
   Widget build(BuildContext context) {
     final books = c.data.value?.books ?? const <PriceBook>[];
     return InvScaffold(
-      title: 'Assign a price book',
+      title: 'Assign a price book'.tr,
       body: ListView(
         key: const Key('assignList'),
         padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),
@@ -373,7 +374,7 @@ class _AssignPriceBookViewState extends State<AssignPriceBookView> {
             onChanged: (v) => setState(() => _bookId = v),
             child: Column(
               children: [
-                const RadioListTile<String?>(key: Key('assignNone'), contentPadding: EdgeInsets.zero, value: null, title: Text('Normal prices (no book)')),
+                RadioListTile<String?>(key: Key('assignNone'), contentPadding: EdgeInsets.zero, value: null, title: Text('Normal prices (no book)'.tr)),
                 for (final b in books)
                   RadioListTile<String?>(key: Key('assignBook_${b.id}'), contentPadding: EdgeInsets.zero, value: b.id, title: Text(b.name), subtitle: Text(BookState.of(b, c.now()).label)),
               ],

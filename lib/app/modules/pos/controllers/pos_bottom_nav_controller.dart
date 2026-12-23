@@ -64,7 +64,7 @@ class PosBottomNavController extends GetxController {
 
   void changeTab(int index) {
     if (PosEntitlementService.isRestricted && _isSellingTab(index)) {
-      CustomAppSnackbar.warning('POS plan not active for this store — selling is turned off.');
+      CustomAppSnackbar.warning('POS plan not active for this store — selling is turned off.'.tr);
       return;
     }
     _userChoseTab = true;
