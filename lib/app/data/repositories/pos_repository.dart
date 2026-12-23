@@ -206,6 +206,37 @@ class PosRepository {
     query: {'limit': limit, 'cursor': ?cursor, 'type': 'all', if (ServerCapabilities.advertises('courierOrders')) 'scope': 'all'},
   );
 
+  // ── L5 gift cards (online-only: the balance lives on the server) and the promotions cache ───────────────────────────────────────────────
+  String _gc(String storeId, String path) => '${ApiConstants.apiPrefix}/pos/gift-cards/$storeId$path';
+
+  /// `null` = could not be reached / not supported.
+  Future<Map<String, dynamic>?> giftCardBalance(String storeId, String code) => !ServerCapabilities.has('giftCards') ? Future.value(null) : _invGet('giftCardBalance', _gc(storeId, '/balance'), (d) => d, query: {'code': code});
+
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> giftCardSell(String storeId, {required double amount, String? code, required String requestId}) =>
+      _orderWrite('giftCardSell', _gc(storeId, code == null ? '/sell' : '/activate'), {'amount': amount, 'code': ?code, 'ref': requestId}, requestId: requestId);
+
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> giftCardTopUp(String storeId, {required String code, required double amount, required String requestId}) =>
+      _orderWrite('giftCardTopUp', _gc(storeId, '/topup'), {'code': code, 'amount': amount, 'ref': requestId}, requestId: requestId);
+
+  /// The card as a tender for sale [saleRef]; replays of the same [saleRef] are safe. Online only — callers fast-fail offline (see GiftCardTender).
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> giftCardRedeem(String storeId, {required String code, required double amount, required String saleRef}) =>
+      _orderWrite('giftCardRedeem', _gc(storeId, '/redeem'), {'code': code, 'amount': amount, 'saleRef': saleRef}, requestId: 'gc-redeem-$saleRef');
+
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> giftCardReverse(String storeId, {required String saleRef}) =>
+      _orderWrite('giftCardReverse', _gc(storeId, '/reverse'), {'saleRef': saleRef}, requestId: 'gc-reverse-$saleRef');
+
+  /// Delta of the store's automatic promotions. Null = unreachable / not supported (the till then sells without promotions it does not know).
+  Future<({List<Map<String, dynamic>> items, List<String> removedIds, String? cursor})?> promotionsDelta(String storeId, {String? since}) => !ServerCapabilities.has('promotions') ? Future.value(null) : _invGet(
+    'promotionsDelta',
+    '${ApiConstants.apiPrefix}/pos/sync/$storeId/promotions',
+    (d) => (
+      items: [for (final e in (d['items'] as List? ?? const [])) if (e is Map) e.cast<String, dynamic>()],
+      removedIds: [for (final e in (d['removedIds'] as List? ?? const [])) '$e'],
+      cursor: d['cursor']?.toString(),
+    ),
+    query: {'updatedSince': ?since},
+  );
+
   /// By order number or the QR text, straight from the server (used when the order is not in the till's copy yet).
   Future<Map<String, dynamic>?> onlineOrderLookup(String storeId, String ref) => _invGet('onlineOrderLookup', _oo(storeId, '/lookup'), (d) => d, query: {'ref': ref});
 
