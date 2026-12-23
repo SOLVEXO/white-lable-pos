@@ -4,7 +4,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 234 routes — owner 37, manager-with-limit 128, cashier 60, public 9. Other GET routes (no cost / settings data): 88.
+**Declared:** 234 routes — owner 37, manager-with-limit 128, cashier 60, public 9. Other GET routes (no cost / settings data): 90.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|

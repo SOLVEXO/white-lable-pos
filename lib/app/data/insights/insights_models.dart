@@ -1,0 +1,47 @@
+/// L11 — the server's insights, parsed defensively (missing lists = empty; cost fields may be absent when the owner hides costs).
+class ReorderSuggestion {
+  const ReorderSuggestion({required this.variantId, required this.productId, required this.name, required this.stock, required this.suggestedQty, this.daysOfCover, this.estimatedCostMinor});
+  final String variantId, productId, name;
+  final int stock, suggestedQty;
+  final double? daysOfCover;
+  final int? estimatedCostMinor;
+  factory ReorderSuggestion.fromJson(Map<String, dynamic> j) => ReorderSuggestion(
+        variantId: '${j['variantId']}', productId: '${j['productId']}', name: '${j['name'] ?? j['sku'] ?? ''}',
+        stock: (j['stock'] as num?)?.toInt() ?? 0, suggestedQty: (j['suggestedQty'] as num?)?.toInt() ?? 0,
+        daysOfCover: (j['daysOfCover'] as num?)?.toDouble(), estimatedCostMinor: (j['estimatedCostMinor'] as num?)?.toInt(),
+      );
+}
+
+class StockNote {
+  const StockNote({required this.name, required this.variantId, this.qty = 0, this.detail});
+  final String name, variantId;
+  final int qty;
+  final String? detail;
+}
+
+class Insights {
+  const Insights({this.days = 30, this.bestSellers = const [], this.reorder = const [], this.slowMovers = const [], this.deadStock = const [], this.marginAlerts = const [], this.costsHidden = false});
+  final int days;
+  final List<StockNote> bestSellers, slowMovers, deadStock, marginAlerts;
+  final List<ReorderSuggestion> reorder;
+  final bool costsHidden;
+
+  bool get isEmpty => bestSellers.isEmpty && reorder.isEmpty && slowMovers.isEmpty && deadStock.isEmpty && marginAlerts.isEmpty;
+
+  /// Draft purchase-order lines from the suggestions (one per variant, quantity as suggested); the manager reviews before anything is ordered.
+  List<({String variantId, int qty})> draftPoLines() => [for (final r in reorder) if (r.suggestedQty > 0) (variantId: r.variantId, qty: r.suggestedQty)];
+
+  factory Insights.fromJson(Map<String, dynamic> j) {
+    List<Map<String, dynamic>> list(String k) => [for (final x in (j[k] as List? ?? const [])) if (x is Map) x.cast<String, dynamic>()];
+    StockNote note(Map<String, dynamic> x, String? detail) => StockNote(name: '${x['name'] ?? ''}', variantId: '${x['variantId']}', qty: (x['qty'] as num?)?.toInt() ?? (x['stock'] as num?)?.toInt() ?? 0, detail: detail);
+    return Insights(
+      days: (j['days'] as num?)?.toInt() ?? 30,
+      bestSellers: [for (final x in list('bestSellers')) note(x, null)],
+      reorder: [for (final x in list('reorder')) ReorderSuggestion.fromJson(x)],
+      slowMovers: [for (final x in list('slowMovers')) note(x, '${x['daysOfCover']} days of stock')],
+      deadStock: [for (final x in list('deadStock')) note(x, 'no sales')],
+      marginAlerts: [for (final x in list('marginAlerts')) note(x, x['belowCost'] == true ? 'sold below cost' : '${x['marginPercent']}% margin')],
+      costsHidden: j['costsHidden'] == true,
+    );
+  }
+}

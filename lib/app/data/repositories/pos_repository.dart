@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/insights/insights_models.dart';
 import 'package:solvexo_pos/app/data/home_grid/home_grid.dart';
 import 'dart:async';
 import 'package:solvexo_pos/app/printing/labels/label_size.dart';
@@ -3543,6 +3544,13 @@ class PosRepository {
       return (success: false, message: null);
     }
   }
+
+  // ── L11 insights (read-only; managers / the owner) ──
+  /// null = not available (offline, older backend, no permission).
+  Future<Insights?> insights(String storeId, {int days = 30}) => !ServerCapabilities.has('insights') ? Future.value(null) : _invGet<Insights>('insights', '${ApiConstants.apiPrefix}/pos/insights/$storeId', (d) => Insights.fromJson(d), query: {'days': days});
+
+  /// The end-of-day text the server composes ("today: 12 sales, Rs 40,000 …"). null = not available.
+  Future<String?> dailySummaryText(String storeId) => !ServerCapabilities.has('insights') ? Future.value(null) : _invGet<String>('dailySummary', '${ApiConstants.apiPrefix}/pos/insights/$storeId/summary', (d) => '${d['text'] ?? ''}');
 
   // ── L6 home grid (the store's custom sell-screen tiles; any till reads, managers / the owner write) ──
   String _homeGridUrl(String storeId, [String more = '']) => '${ApiConstants.apiPrefix}/pos/store/home-grid/$storeId$more';
