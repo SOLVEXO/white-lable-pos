@@ -20,6 +20,7 @@ class OnlineOrdersView extends StatelessWidget {
   OnlineOrdersView({super.key, OnlineOrdersController? controller}) : c = controller ?? (Get.isRegistered<OnlineOrdersController>() ? Get.find<OnlineOrdersController>() : Get.put(OnlineOrdersController()));
   final OnlineOrdersController c;
 
+  static const typeFilters = [('all', 'All'), ('pickup', 'Pickup'), ('local_delivery', 'Local delivery'), ('ship', 'Courier')];
   static const filters = [('active', 'Open'), ('new', 'New'), ('preparing', 'Preparing'), ('ready', 'Ready'), ('out_for_delivery', 'Out'), ('done', 'Done')];
 
   Future<void> _open(OnlineOrder? o) async {
@@ -78,6 +79,22 @@ class OnlineOrdersView extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(right: Space.s2),
                           child: ChoiceChip(key: Key('onlineFilter_${f.$1}'), label: Text(f.$2), selected: c.filter.value == f.$1, onSelected: (_) => c.filter.value = f.$1),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 44,
+                child: Obx(
+                  () => ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+                    children: [
+                      for (final f in typeFilters)
+                        Padding(
+                          padding: const EdgeInsets.only(right: Space.s2),
+                          child: ChoiceChip(key: Key('onlineType_${f.$1}'), label: Text(f.$2), selected: c.typeFilter.value == f.$1, onSelected: (_) => c.typeFilter.value = f.$1),
                         ),
                     ],
                   ),
@@ -186,7 +203,7 @@ class _Card extends StatelessWidget {
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text((o.queuedStage ?? o.stage).label, key: Key('stage_${o.orderNumber}'), style: t.body.copyWith(color: o.stage == OnlineStage.newOrder ? p.accent : p.textPrimary)),
+            Text(o.stageLabel(), key: Key('stage_${o.orderNumber}'), style: t.body.copyWith(color: o.stage == OnlineStage.newOrder ? p.accent : p.textPrimary)),
             if (o.queuedStage != null) Text('waiting to sync', style: t.caption.copyWith(color: p.warning)),
             Text('${o.currency ?? ''} ${o.total.toStringAsFixed(2)}'.trim(), style: t.caption.copyWith(color: p.textMuted)),
           ]),

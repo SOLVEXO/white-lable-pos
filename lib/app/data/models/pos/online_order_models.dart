@@ -94,14 +94,22 @@ class OnlineOrder {
   String get qr => 'SVXO:$orderNumber';
   bool get isPickup => type == 'pickup';
   bool get isLocalDelivery => type == 'local_delivery';
-  String get typeLabel => switch (type) { 'pickup' => 'Pickup', 'local_delivery' => 'Local delivery', _ => 'Ship' };
+  String get typeLabel => switch (type) { 'pickup' => 'Pickup', 'local_delivery' => 'Local delivery', _ => 'Courier' };
+  bool get isCourier => type == 'ship';
+
+  /// The stage in the words of this order's own flow (a courier order says Packing / Ready to ship / Shipped).
+  String stageLabel([OnlineStage? s]) {
+    final x = s ?? queuedStage ?? stage;
+    if (!isCourier) return x.label;
+    return switch (x) { OnlineStage.preparing => 'Packing', OnlineStage.ready => 'Ready to ship', OnlineStage.outForDelivery => 'Shipped', _ => x.label };
+  }
 
   /// The next steps a person may press, in the order's own flow (same words as the server's flow table).
   List<OnlineStage> get nextStages {
     final flow = switch (type) {
       'pickup' => [OnlineStage.newOrder, OnlineStage.preparing, OnlineStage.ready, OnlineStage.handedOver],
       'local_delivery' => [OnlineStage.newOrder, OnlineStage.preparing, OnlineStage.ready, OnlineStage.outForDelivery, OnlineStage.delivered],
-      _ => [OnlineStage.newOrder, OnlineStage.preparing, OnlineStage.outForDelivery, OnlineStage.delivered],
+      _ => [OnlineStage.newOrder, OnlineStage.preparing, OnlineStage.ready, OnlineStage.outForDelivery, OnlineStage.delivered],
     };
     final at = flow.indexOf(stage);
     if (stage.isFinished || at < 0) return const [];

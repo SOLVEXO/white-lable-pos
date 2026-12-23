@@ -31,9 +31,35 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
       collect = await _askCollect(o);
       if (collect == null) return;
     }
-    final r = await c.go(o, s, collectMethod: collect);
+    Map<String, String>? tracking;
+    if (o.isCourier && s == OnlineStage.outForDelivery) {
+      tracking = await _askTracking(o);
+      if (tracking == null) return;
+    }
+    final r = await c.go(o, s, collectMethod: collect, tracking: tracking);
     if (!mounted) return;
     if (r.result == StageResult.refused || r.result == StageResult.needsInternet) CustomAppSnackbar.error(r.message ?? 'Not done.');
+  }
+
+  /// Courier name and tracking number: both optional (an empty answer ships without them).
+  Future<Map<String, String>?> _askTracking(OnlineOrder o) async {
+    final carrier = TextEditingController();
+    final number = TextEditingController();
+    final ok = await Get.dialog<bool>(
+      AlertDialog(
+        key: const Key('trackingDialog'),
+        title: Text('Ship #${o.orderNumber}'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(key: const Key('trackingCarrier'), controller: carrier, decoration: const InputDecoration(labelText: 'Courier name (optional)')),
+          TextField(key: const Key('trackingNumber'), controller: number, decoration: const InputDecoration(labelText: 'Tracking number (optional)')),
+        ]),
+        actions: [TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')), TextButton(key: const Key('trackingConfirm'), onPressed: () => Get.back(result: true), child: const Text('Mark shipped'))],
+      ),
+    );
+    final out = <String, String>{if (carrier.text.trim().isNotEmpty) 'carrier': carrier.text.trim(), if (number.text.trim().isNotEmpty) 'trackingNumber': number.text.trim()};
+    carrier.dispose();
+    number.dispose();
+    return ok == true ? out : null;
   }
 
   Future<String?> _askCollect(OnlineOrder o) => Get.dialog<String>(
@@ -130,7 +156,7 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
           AppCard(
             radius: Radii.rMd,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${stage.label} · ${o.typeLabel}', key: const Key('detailStage'), style: t.title.copyWith(color: p.textPrimary)),
+              Text('${o.stageLabel(stage)} · ${o.typeLabel}', key: const Key('detailStage'), style: t.title.copyWith(color: p.textPrimary)),
               if (o.queuedStage != null) Text('This change is waiting to sync.', style: t.caption.copyWith(color: p.warning)),
               const SizedBox(height: Space.s2),
               Text(o.customerName ?? 'Customer', style: t.body.copyWith(color: p.textPrimary)),
@@ -154,10 +180,10 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
           for (final s in o.nextStages.take(1))
             Padding(
               padding: const EdgeInsets.only(bottom: Space.s2),
-              child: AppButton(key: Key('step_${s.wire}'), label: 'Mark ${s.label.toLowerCase()}', onPressed: c.busy.value ? null : () => _step(o, s)),
+              child: AppButton(key: Key('step_${s.wire}'), label: 'Mark ${o.stageLabel(s).toLowerCase()}', onPressed: c.busy.value ? null : () => _step(o, s)),
             ),
           if (o.nextStages.length > 1)
-            Wrap(spacing: Space.s2, children: [for (final s in o.nextStages.skip(1)) OutlinedButton(key: Key('skip_${s.wire}'), onPressed: c.busy.value ? null : () => _step(o, s), child: Text('Skip to ${s.label.toLowerCase()}'))]),
+            Wrap(spacing: Space.s2, children: [for (final s in o.nextStages.skip(1)) OutlinedButton(key: Key('skip_${s.wire}'), onPressed: c.busy.value ? null : () => _step(o, s), child: Text('Skip to ${o.stageLabel(s).toLowerCase()}'))]),
           const SizedBox(height: Space.s2),
           AppButton(key: const Key('printSlip'), label: 'Print packing slip', variant: AppButtonVariant.secondary, icon: Icons.print_outlined, onPressed: () => _print(o)),
           if (!o.stage.isFinished) ...[const SizedBox(height: Space.s2), AppButton(key: const Key('cancelOrder'), label: 'Cancel order', variant: AppButtonVariant.ghost, onPressed: c.busy.value ? null : () => _cancel(o))],

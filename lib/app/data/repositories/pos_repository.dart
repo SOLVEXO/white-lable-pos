@@ -203,7 +203,7 @@ class PosRepository {
       hasMore: d['hasMore'] == true,
       newCount: (d['newCount'] as num?)?.toInt() ?? 0,
     ),
-    query: {'limit': limit, 'cursor': ?cursor, 'type': 'all'},
+    query: {'limit': limit, 'cursor': ?cursor, 'type': 'all', if (ServerCapabilities.advertises('courierOrders')) 'scope': 'all'},
   );
 
   /// By order number or the QR text, straight from the server (used when the order is not in the till's copy yet).
@@ -243,10 +243,11 @@ class PosRepository {
     String? collectMethod,
     String? reason,
     String? approverToken,
+    Map<String, String>? tracking,
   }) => _orderWrite(
     'onlineOrderStage',
     _oo(storeId, '/$orderId/status'),
-    {'stage': stage, 'requestId': requestId, if (collectMethod != null) 'collect': {'method': collectMethod}, if (reason != null) 'reason': reason},
+    {'stage': stage, 'requestId': requestId, if (collectMethod != null) 'collect': {'method': collectMethod}, if (reason != null) 'reason': reason, if (tracking != null && tracking.isNotEmpty) 'tracking': tracking},
     requestId: requestId,
     approverToken: approverToken,
   );
