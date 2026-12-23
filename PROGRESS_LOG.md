@@ -70,3 +70,6 @@ Backend `solvexo-api` feature/jamibranch (NOT merged, NOT deployed). Exchange = 
 ## Parity programme — Phase L1.1 fixes (status: built, awaiting owner approval)
 - Customer price books priced on the till (new pricing delta feed), stock never blocks a sale (warn + sell anyway, store setting "Block sales when stock is 0", default OFF), register receipt numbers (R1-000123, no OFF-/OFFLINE on normal receipts), older-backend contract proven by test, "Prices updated … ago" label (amber after a per-device age, default 24 h).
 - See docs/pos-blueprint/L1_1_SUMMARY.md and the L1.1 section of L1_ADMIN_API.md.
+
+## L3.7 — network resilience, sales pagination, failure log (23 Dec 2026)
+Reachability: shared keep-alive probe, adaptive timeout (4–8 s), any answer = up (4xx too), instant failures weigh double, 3-timeout threshold, 3 s→15 s recovery, connectivity-change probe. Sales list: load-more trigger + "Load more" button, observable totals card. NetLog: one rate-limited, PII-free line per network failure (`solvexo.net`). pos only. Tests l1_sync_engine (reachability groups), l37, l38. Release: see merge entry below.
