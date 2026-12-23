@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/home_grid/home_grid.dart';
 import 'dart:async';
 import 'package:solvexo_pos/app/printing/labels/label_size.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
@@ -3539,6 +3540,32 @@ class PosRepository {
       return (success: false, message: _dioMessage(e));
     } catch (e) {
       debugPrint('❌ putLabelTemplates: $e');
+      return (success: false, message: null);
+    }
+  }
+
+  // ── L6 home grid (the store's custom sell-screen tiles; any till reads, managers / the owner write) ──
+  String _homeGridUrl(String storeId, [String more = '']) => '${ApiConstants.apiPrefix}/pos/store/home-grid/$storeId$more';
+
+  /// null = could not read (offline / older backend); an empty grid = the store has none yet.
+  Future<HomeGrid?> getHomeGrid(String storeId) => !ServerCapabilities.has('homeGrid') ? Future.value(null) : _invGet<HomeGrid>('homeGrid', _homeGridUrl(storeId), (d) => HomeGrid.fromJson(d));
+
+  /// Best sellers not pinned yet. Suggestions only — never applied on their own.
+  Future<List<HomeTile>?> homeGridSuggestions(String storeId) => !ServerCapabilities.has('homeGrid') ? Future.value(null) : _invGet<List<HomeTile>>(
+        'homeGridSuggestions',
+        _homeGridUrl(storeId, '/suggestions'),
+        (d) => [for (final x in (d['items'] as List? ?? const [])) if (x is Map) HomeTile.fromJson({'id': 's-${x['refId']}', ...x.cast<String, dynamic>()})],
+      );
+
+  Future<({bool success, String? message})> putHomeGrid(String storeId, HomeGrid grid) async {
+    try {
+      final res = await _client.put(_homeGridUrl(storeId), data: grid.toJson(), requiresAuth: true, headers: await _employeeAuthHeaders());
+      return (success: _ok(res), message: null);
+    } on DioException catch (e) {
+      _logDioError('putHomeGrid', e);
+      return (success: false, message: _dioMessage(e));
+    } catch (e) {
+      debugPrint('❌ putHomeGrid: $e');
       return (success: false, message: null);
     }
   }
