@@ -69,6 +69,9 @@ class OwnerRoutes {
     if (p.startsWith('/pos/fiscal/')) return true;
     // L2.3: the owner's review of offline approvals (the till's own report POST goes with the device token)
     if (m == 'GET' && p.startsWith('/pos/offline-approvals/')) return true;
+    // L8 / L11: the restaurant setup and the end-of-day e-mail opt-in are the owner's (the server answers a device token with a refusal)
+    if (p.startsWith('/pos/store/restaurant/')) return true;
+    if (RegExp(r'^/pos/insights/[^/]+/email$').hasMatch(p)) return true;
     if (p.startsWith('/inventory/') || p.startsWith('/activity-log/') || p.startsWith('/store/') || p.startsWith('/products/')) return true;
     return false;
   }

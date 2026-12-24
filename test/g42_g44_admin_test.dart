@@ -154,6 +154,9 @@ void main() {
 
   Future<void> tapKey(WidgetTester t, String key) async {
     final f = find.byKey(Key(key));
+    if (f.evaluate().isEmpty && find.byType(Scrollable).evaluate().isNotEmpty) {
+      await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+    }
     await t.ensureVisible(f);
     await t.pump(); // lay out at the new scroll offset before tapping
     await t.tap(f);
