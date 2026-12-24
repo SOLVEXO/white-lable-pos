@@ -137,8 +137,10 @@ class CustomerDisplayService {
       return;
     }
     if (_lastSig.startsWith('thanks:') && !c.hasItems) return; // let the thank-you show for its few seconds
-    final s = displayStateOf(c, storeName: _storeName, paying: paying);
-    final sig = '${s.mode.name}|${s.total}|${s.discount}|${[for (final l in s.lines) '${l.name}${l.qty}${l.total}'].join(',')}';
+    final qr = PaymentQrBroadcast.current.value;
+    var s = displayStateOf(c, storeName: _storeName, paying: paying || qr != null);
+    if (qr != null && s.mode == DisplayMode.payment) s = s.withPayment(qr: qr.payload, label: 'Scan to pay @a0'.trParams({'a0': qr.amount}));
+    final sig = '${s.mode.name}|${s.total}|${s.paymentQr}|${s.discount}|${[for (final l in s.lines) '${l.name}${l.qty}${l.total}'].join(',')}';
     if (sig == _lastSig) return;
     _lastSig = sig;
     _thanksTimer?.cancel();

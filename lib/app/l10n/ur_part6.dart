@@ -151,4 +151,5 @@ const Map<String, String> urduPart6 = {
   'Sold @a0': 'فروخت @a0',
   'returned @a0': 'واپس @a0',
   'kg': 'کلو',
+  'Scan to pay @a0': 'ادائیگی کے لیے اسکین کریں @a0',
 };
