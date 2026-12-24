@@ -6,6 +6,8 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 enum DisplayMode { idle, cart, payment, thanks }
 
 class DisplayLine {
@@ -45,6 +47,12 @@ class CustomerDisplayState {
   CustomerDisplayState copyWith({int? seq}) => CustomerDisplayState(
         mode: mode, lines: lines, subtotal: subtotal, discount: discount, tax: tax, total: total, paymentQr: paymentQr, paymentLabel: paymentLabel,
         change: change, storeName: storeName, logoUrl: logoUrl, message: message, seq: seq ?? this.seq,
+      );
+
+  /// The same screen with the payment QR (and its "Scan to pay …" line) on it.
+  CustomerDisplayState withPayment({required String qr, required String label}) => CustomerDisplayState(
+        mode: DisplayMode.payment, lines: lines, subtotal: subtotal, discount: discount, tax: tax, total: total, paymentQr: qr, paymentLabel: label,
+        change: change, storeName: storeName, logoUrl: logoUrl, message: message, seq: seq,
       );
 
   Map<String, dynamic> toJson() => {
@@ -131,4 +139,14 @@ class CustomerDisplayReceiver {
     await _sub.cancel();
     await _out.close();
   }
+}
+
+
+/// FIX-3: the payment QR that is on the till's screen right now (Raast), mirrored on the customer display with the amount and "Scan to pay".
+/// Set while the QR is open and waiting, cleared the moment it is paid, cancelled, expired or the screen goes away.
+class PaymentQrBroadcast {
+  PaymentQrBroadcast._();
+  static final ValueNotifier<({String payload, String amount})?> current = ValueNotifier(null);
+  static void show({required String payload, required String amount}) => current.value = (payload: payload, amount: amount);
+  static void clear() => current.value = null;
 }

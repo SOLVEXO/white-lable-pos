@@ -155,3 +155,6 @@ Owner-only screen (Settings hub → Restaurant): enable switch, floors/tables, k
 ## FIX round — item 2: weighed lines in returns and exchanges
 Server: return qty may be fractional (≤3 decimals) only for `soldByWeight` variants; proration on integer grams (`cumulativeShare`), specs in `pos-documents.util.spec.ts`.
 App: returns/exchanges/offline returns work in GRAMS for weighed lines (credit = price × weight, same half-up rounding as the sale); weight field + "All"; scale-label scan on the returns screen; ledger lines carry grams + per-kg price (`LedgerLine.weighed`). Test: `test/w_fix_weighed_returns_test.dart`.
+
+## FIX round — item 3: payment QR on the customer display
+`PaymentQrBroadcast` is set by `RaastQrController` while a QR is open and cleared on paid / cancelled / expired / detach / close; the display service publishes it (payment mode, QR + amount + "Scan to pay"). Test: `test/w_fix_display_qr_test.dart`.

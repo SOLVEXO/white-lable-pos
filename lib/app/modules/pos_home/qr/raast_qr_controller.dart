@@ -3,7 +3,9 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/data/customer_display/customer_display.dart';
 import 'package:solvexo_pos/app/data/local/pending_qr_store.dart';
+import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_payment_intent_model.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_payments_repository.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -198,6 +200,12 @@ class RaastQrController extends GetxController {
   /// Takes the server's view of the payment, moves the phase, and (re)starts polling / the countdown while it is open.
   void _adopt(PosPaymentIntent i) {
     intent.value = i;
+    // FIX-3: the customer display shows the QR for as long as it can still be paid
+    if (i.status.isOpen) {
+      PaymentQrBroadcast.show(payload: i.qrPayload, amount: Money.format(i.amount, currency: i.currency, exponent: i.currencyExponent));
+    } else {
+      PaymentQrBroadcast.clear();
+    }
     _serverOffset = i.serverTime.difference(_now());
     _recount();
     switch (i.status) {
@@ -328,6 +336,7 @@ class RaastQrController extends GetxController {
   }
 
   Future<void> _finish(QrResult r) async {
+    PaymentQrBroadcast.clear();
     _stopTimers();
     unawaited(_keepAwake(false).catchError((_) {})); // never block the payment flow on the screen-awake plugin
     if (r.kind != QrResultKind.confirmed) await _store.clear();
@@ -337,6 +346,7 @@ class RaastQrController extends GetxController {
   /// The screen was torn down without a choice (idle lock, sign-out, route replaced): stop polling and releasing the screen-awake lock,
   /// but KEEP the pending payment (on the device and on the server) so it resumes when the till is unlocked. Nothing is cancelled.
   void detach() {
+    PaymentQrBroadcast.clear();
     if (_done.isCompleted) return;
     _stopTimers();
     unawaited(_keepAwake(false).catchError((_) {}));
@@ -353,6 +363,7 @@ class RaastQrController extends GetxController {
 
   @override
   void onClose() {
+    PaymentQrBroadcast.clear();
     _stopTimers();
     unawaited(_keepAwake(false).catchError((_) {}));
     if (!_done.isCompleted) _done.complete(const QrResult(QrResultKind.cancelled));
