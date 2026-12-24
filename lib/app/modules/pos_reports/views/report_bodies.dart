@@ -278,7 +278,7 @@ class _Categories extends StatelessWidget {
       right: Column(
         children: [
           for (final x in r.categories)
-            ReportRow(title: x.name, subtitle: '@a0 sold'.trParams({'a0': _q(x.qty)}), value: m(x.netSalesMinor), detail: r.head.costsHidden ? null : (x.marginPercent == null ? 'Margin unknown' : 'Margin ${x.marginPercent!.toStringAsFixed(1)} %')),
+            ReportRow(title: x.name, subtitle: '@a0 sold'.trParams({'a0': _q(x.qty)}), value: m(x.netSalesMinor), detail: r.head.costsHidden ? null : (x.marginPercent == null ? 'Margin unknown'.tr : 'Margin ${x.marginPercent!.toStringAsFixed(1)} %')),
         ],
       ),
     );
@@ -313,7 +313,7 @@ class _Tax extends StatelessWidget {
             ReportRow(
               key: Key('tax_${x.taxCategory}_${x.hsCode ?? ''}'),
               title: taxCategoryLabel(x.taxCategory),
-              subtitle: '${x.hsCode == null ? 'No HS code' : 'HS ${x.hsCode}'} · net ${m(x.netMinor)}',
+              subtitle: '${x.hsCode == null ? 'No HS code'.tr : 'HS ${x.hsCode}'} · net ${m(x.netMinor)}',
               value: m(x.taxMinor),
               detail: 'Sales ${m(x.salesTaxMinor)} · returns ${m(x.returnsTaxMinor)}',
             ),
@@ -380,7 +380,7 @@ class _Cashiers extends StatelessWidget {
         if (c.employeeId.value != null && !r.ownOnly)
           Align(
             alignment: Alignment.centerLeft,
-            child: InputChip(key: const Key('cashierFilterChip'), label: Text(r.cashiers.firstOrNull?.name ?? 'One cashier'), onDeleted: () => c.setEmployee(null)),
+            child: InputChip(key: const Key('cashierFilterChip'), label: Text(r.cashiers.firstOrNull?.name ?? 'One cashier'.tr), onDeleted: () => c.setEmployee(null)),
           ),
         if (r.cashiers.isEmpty)
           ReportEmpty(message: 'No sales or shifts in this period. Pick another period above.'.tr)

@@ -243,7 +243,7 @@ class _Cta extends StatelessWidget {
       curve: Motion.emphasized,
       alignment: Alignment.centerRight,
       child: AppButton(
-        label: isLast ? 'Get started' : 'Next',
+        label: isLast ? 'Get started'.tr : 'Next'.tr,
         icon: isLast ? Icons.check_rounded : Icons.arrow_forward_rounded,
         size: AppButtonSize.lg,
         expand: false,

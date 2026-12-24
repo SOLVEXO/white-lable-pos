@@ -66,8 +66,8 @@ class PoListView extends StatelessWidget {
               child: list.isEmpty
                   ? EmptyState(
                       icon: Icons.local_shipping_outlined,
-                      title: c.canManage ? 'No purchase orders' : 'Nothing to receive',
-                      message: c.canManage ? 'Orders in this status will show here.' : 'Approved purchase orders waiting for stock will show here.',
+                      title: c.canManage ? 'No purchase orders'.tr : 'Nothing to receive'.tr,
+                      message: c.canManage ? 'Orders in this status will show here.'.tr : 'Approved purchase orders waiting for stock will show here.'.tr,
                     )
                   : RefreshIndicator(
                       onRefresh: c.load,

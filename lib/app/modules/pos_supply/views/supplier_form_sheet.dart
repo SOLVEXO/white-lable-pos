@@ -13,7 +13,7 @@ class SupplierFormSheet extends StatefulWidget {
   final SupplierFormController? controller;
   final Supplier? existing;
 
-  static Future<Supplier?> open({Supplier? existing}) => AppBottomSheet.showGet<Supplier>(SupplierFormSheet(existing: existing), title: existing == null ? 'Add supplier' : 'Edit supplier');
+  static Future<Supplier?> open({Supplier? existing}) => AppBottomSheet.showGet<Supplier>(SupplierFormSheet(existing: existing), title: existing == null ? 'Add supplier'.tr : 'Edit supplier'.tr);
 
   @override
   State<SupplierFormSheet> createState() => _SupplierFormSheetState();
@@ -93,7 +93,7 @@ class _SupplierFormSheetState extends State<SupplierFormSheet> {
                 ),
         ),
         const SizedBox(height: Space.s3),
-        Obx(() => AppButton(key: const Key('sfSave'), label: c.isEdit ? 'Save changes' : 'Save supplier', loading: c.busy.value, onPressed: (c.canSubmit && supplyOnlineRx().value) ? _save : null)),
+        Obx(() => AppButton(key: const Key('sfSave'), label: c.isEdit ? 'Save changes'.tr : 'Save supplier'.tr, loading: c.busy.value, onPressed: (c.canSubmit && supplyOnlineRx().value) ? _save : null)),
         const SizedBox(height: Space.s2),
       ],
     );

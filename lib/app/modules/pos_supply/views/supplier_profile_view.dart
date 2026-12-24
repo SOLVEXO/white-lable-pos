@@ -47,7 +47,7 @@ class SupplierProfileView extends StatelessWidget {
         if (!supplyOnlineRx().value && c.profile.value == null) return const SupplyNeedsInternet(subject: 'Supplier details');
         final p = c.profile.value;
         if (c.loading.value && p == null) return const Center(child: CircularProgressIndicator(key: Key('supplyLoading')));
-        if (p == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (p == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         return RefreshIndicator(onRefresh: c.load, child: _content(context, p));
       }),
     );

@@ -68,7 +68,7 @@ class PaymentSheet extends StatelessWidget {
                     onPressed: busy ? null : c.toggleSplitPayment,
                     style: TextButton.styleFrom(minimumSize: const Size(Space.minTouch, Space.minTouch), foregroundColor: context.palette.accentFg),
                     icon: Icon(split ? Icons.call_merge_rounded : Icons.call_split_rounded, size: 18),
-                    label: Text(split ? 'Single payment' : 'Split payment', style: context.type.label.copyWith(color: context.palette.accentFg)),
+                    label: Text(split ? 'Single payment'.tr : 'Split payment'.tr, style: context.type.label.copyWith(color: context.palette.accentFg)),
                   ),
                 ),
                 CustomerMoneyPanel(c: c, busy: busy),
@@ -274,7 +274,7 @@ class _CashEntry extends StatelessWidget {
                     if (i > 0) const SizedBox(width: Space.s2),
                     _QuickChip(
                       key: Key('quick-${Money.plain(suggestions[i])}'),
-                      label: i == 0 ? 'Exact' : Money.format(suggestions[i]),
+                      label: i == 0 ? 'Exact'.tr : Money.format(suggestions[i]),
                       onTap: busy ? null : () => _set(Money.plain(suggestions[i])),
                     ),
                   ],
@@ -352,7 +352,7 @@ class _ReferenceField extends StatelessWidget {
       padding: const EdgeInsets.only(top: Space.s2),
       child: AppTextField(
         key: const Key('paymentReference'),
-        label: method == PosPaymentMethod.card ? 'Card auth code (optional)' : 'Reference / transaction # (optional)',
+        label: method == PosPaymentMethod.card ? 'Card auth code (optional)'.tr : 'Reference / transaction # (optional)'.tr,
         controller: c.paymentReferenceController,
         prefixIcon: Icons.tag_rounded,
         textInputAction: TextInputAction.done,
@@ -492,7 +492,7 @@ class _SplitLineCard extends StatelessWidget {
             const SizedBox(height: Space.s2),
             AppTextField(
               key: Key('splitAmount-$index'),
-              label: method == PosPaymentMethod.cash ? 'Cash handed over' : 'Amount',
+              label: method == PosPaymentMethod.cash ? 'Cash handed over'.tr : 'Amount'.tr,
               helperText: method == PosPaymentMethod.storeCredit && c.saleCustomer.cur.value != null ? 'Balance ${invMoney(c.saleCustomer.creditBalanceMinor, c.saleCustomer.cur.value!)}' : null,
               controller: line.amount,
               mono: true,
@@ -508,7 +508,7 @@ class _SplitLineCard extends StatelessWidget {
             ),
             if (method != PosPaymentMethod.cash && method != PosPaymentMethod.raastQr && method != PosPaymentMethod.storeCredit) ...[
               const SizedBox(height: Space.s2),
-              Obx(() => AppTextField(key: Key('splitRef-$index'), label: c.cardExternalTerminal.value && line.method.value == PosPaymentMethod.card ? 'Approval code (required)' : 'Reference (optional)', controller: line.reference, prefixIcon: Icons.tag_rounded)),
+              Obx(() => AppTextField(key: Key('splitRef-$index'), label: c.cardExternalTerminal.value && line.method.value == PosPaymentMethod.card ? 'Approval code (required)'.tr : 'Reference (optional)'.tr, controller: line.reference, prefixIcon: Icons.tag_rounded)),
             ],
           ],
         );

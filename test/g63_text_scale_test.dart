@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:solvexo_pos/main.dart' show kMaxTextScale;
 
 void main() {
-  test('the text-scale cap is 1.3 and the app builder clamps OS text scaling to 0.9–kMaxTextScale', () {
-    expect(kMaxTextScale, 1.3);
+  test('the text-scale cap is 1.2 and the app builder clamps OS text scaling to 0.9–kMaxTextScale', () {
+    expect(kMaxTextScale, 1.2);
     final src = File('lib/main.dart').readAsStringSync();
     expect(src, contains('mq.textScaler.scale(1).clamp(0.9, kMaxTextScale)'));
     expect(src.contains('clamp(0.9, 1.2)'), isFalse);

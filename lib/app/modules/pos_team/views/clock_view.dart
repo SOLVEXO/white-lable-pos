@@ -164,9 +164,9 @@ class _TeamClockViewState extends State<TeamClockView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${teamTime(r.clockInAt)} - ${r.clockOutAt == null ? 'now' : teamTime(r.clockOutAt)}', style: t.subtitle.copyWith(color: p.textPrimary)),
+                    Text('${teamTime(r.clockInAt)} - ${r.clockOutAt == null ? 'now'.tr : teamTime(r.clockOutAt)}', style: t.subtitle.copyWith(color: p.textPrimary)),
                     for (final b in r.breaks)
-                      Text('Break ${teamTime(b.startAt)} - ${b.endAt == null ? 'now' : teamTime(b.endAt)} (${formatHm(b.minutes)})', style: t.caption.copyWith(color: p.textSecondary)),
+                      Text('Break ${teamTime(b.startAt)} - ${b.endAt == null ? 'now'.tr : teamTime(b.endAt)} (${formatHm(b.minutes)})', style: t.caption.copyWith(color: p.textSecondary)),
                     if (!r.isOpen) Text('Worked @a0'.trParams({'a0': formatHm(r.workedMinutes)}), style: t.caption.copyWith(color: p.textMuted)),
                   ],
                 ),

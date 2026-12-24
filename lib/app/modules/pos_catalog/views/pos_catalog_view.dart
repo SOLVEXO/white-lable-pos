@@ -68,7 +68,7 @@ class _Row extends StatelessWidget {
             const SizedBox(width: Space.s2),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               AmountText(Money.format(variant.price), style: t.amountMd, color: p.textPrimary, animate: false, alignment: MainAxisAlignment.end),
-              Text(variant.unlimitedStock ? 'Unlimited' : '${variant.stock} in stock', style: t.caption.copyWith(color: p.textMuted)),
+              Text(variant.unlimitedStock ? 'Unlimited'.tr : '${variant.stock} in stock', style: t.caption.copyWith(color: p.textMuted)),
             ]),
             Icon(Icons.chevron_right_rounded, color: p.textMuted),
           ],
@@ -111,7 +111,7 @@ class PosCatalogItemView extends StatelessWidget {
           Obx(() => c.canGenerateBarcode || c.generating.value
               ? Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton.icon(key: const Key('catalogGenerateBarcode'), onPressed: c.generating.value ? null : c.generateBarcode, icon: const Icon(Icons.qr_code_2_rounded), label: Text(c.generating.value ? 'Generating…' : 'Generate barcode')),
+                  child: TextButton.icon(key: const Key('catalogGenerateBarcode'), onPressed: c.generating.value ? null : c.generateBarcode, icon: const Icon(Icons.qr_code_2_rounded), label: Text(c.generating.value ? 'Generating…'.tr : 'Generate barcode'.tr)),
                 )
               : const SizedBox.shrink()),
           const SizedBox(height: Space.s3),
@@ -133,7 +133,7 @@ class PosCatalogItemView extends StatelessWidget {
                 if (!ok) return;
                 // P3: a price change makes the shelf labels wrong — offer to reprint them (not now = just close)
                 final newPrice = c.priceChangedTo;
-                final reprint = newPrice != null && context.mounted && await AppDialog.confirm(context, title: 'Reprint labels?'.tr, message: 'The price changed to @a0. Print new labels for @a1?'.trParams({'a0': Money.format(newPrice), 'a1': product.name}), confirmLabel: 'Reprint labels', cancelLabel: 'Not now');
+                final reprint = newPrice != null && context.mounted && await AppDialog.confirm(context, title: 'Reprint labels?'.tr, message: 'The price changed to @a0. Print new labels for @a1?'.trParams({'a0': Money.format(newPrice), 'a1': product.name}), confirmLabel: 'Reprint labels'.tr, cancelLabel: 'Not now'.tr);
                 Get.back<void>();
                 if (reprint) await showPrintLabels([c.labelItem()], title: 'New price labels'.tr);
               })),

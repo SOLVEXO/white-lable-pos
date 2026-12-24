@@ -296,7 +296,7 @@ class _LabelSizePickerState extends State<LabelSizePicker> {
       decoration: BoxDecoration(border: Border.all(color: p.textMuted.withValues(alpha: 0.4)), borderRadius: BorderRadius.circular(8)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(editingSaved ? 'Edit saved size' : 'Custom size', style: t.subtitle.copyWith(color: p.textPrimary))),
+          Expanded(child: Text(editingSaved ? 'Edit saved size'.tr : 'Custom size'.tr, style: t.subtitle.copyWith(color: p.textPrimary))),
           ChoiceChip(key: const Key('unit_mm'), label: Text('mm'.tr), selected: _unit == LengthUnit.mm, onSelected: (_) => _setUnit(LengthUnit.mm)),
           const SizedBox(width: Space.s1),
           ChoiceChip(key: const Key('unit_inch'), label: Text('inch'.tr), selected: _unit == LengthUnit.inch, onSelected: (_) => _setUnit(LengthUnit.inch)),
@@ -314,7 +314,7 @@ class _LabelSizePickerState extends State<LabelSizePicker> {
         Row(children: [
           TextButton(key: const Key('sizeDone'), onPressed: problem != null ? null : () => setState(() => _editing = false), child: Text('Done'.tr)),
           const Spacer(),
-          FilledButton.tonal(key: const Key('sizeSave'), onPressed: problem != null || _name.text.trim().isEmpty ? null : _saveSize, child: Text(editingSaved ? 'Save changes' : 'Save size')),
+          FilledButton.tonal(key: const Key('sizeSave'), onPressed: problem != null || _name.text.trim().isEmpty ? null : _saveSize, child: Text(editingSaved ? 'Save changes'.tr : 'Save size'.tr)),
         ]),
       ]),
     );

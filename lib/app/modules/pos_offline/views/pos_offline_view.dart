@@ -40,7 +40,7 @@ class PosOfflineView extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(online ? 'Connected' : 'No connection', key: const Key('offlineStatus'), style: t.subtitle.copyWith(color: online ? p.successFg : p.warningFg)),
+                              Text(online ? 'Connected'.tr : 'No connection'.tr, key: const Key('offlineStatus'), style: t.subtitle.copyWith(color: online ? p.successFg : p.warningFg)),
                               Text(
                                 online ? 'Everything works, and sales go straight to the server.' : 'You can keep selling. Cash and recorded card sales are saved here and sync later.',
                                 style: t.caption.copyWith(color: p.textSecondary),

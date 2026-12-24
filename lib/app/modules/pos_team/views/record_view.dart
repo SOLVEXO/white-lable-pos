@@ -90,7 +90,7 @@ class _AttendanceRecordViewState extends State<AttendanceRecordView> {
           key: const Key('recordView'),
           padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),
           children: [
-            Text(record.employeeName ?? 'Team member', style: t.title.copyWith(color: p.textPrimary)),
+            Text(record.employeeName ?? 'Team member'.tr, style: t.title.copyWith(color: p.textPrimary)),
             const SizedBox(height: Space.s2),
             AttendanceBadges(record),
             const SizedBox(height: Space.s3),

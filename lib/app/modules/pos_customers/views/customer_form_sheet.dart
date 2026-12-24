@@ -13,7 +13,7 @@ class CustomerFormSheet extends StatefulWidget {
   final CustomerFormController? controller;
   final PosCustomer? existing;
 
-  static Future<PosCustomer?> open({PosCustomer? existing}) => AppBottomSheet.showGet<PosCustomer>(CustomerFormSheet(existing: existing), title: existing == null ? 'Add customer' : 'Edit customer');
+  static Future<PosCustomer?> open({PosCustomer? existing}) => AppBottomSheet.showGet<PosCustomer>(CustomerFormSheet(existing: existing), title: existing == null ? 'Add customer'.tr : 'Edit customer'.tr);
 
   @override
   State<CustomerFormSheet> createState() => _CustomerFormSheetState();
@@ -136,7 +136,7 @@ class _CustomerFormSheetState extends State<CustomerFormSheet> {
                 ),
         ),
         const SizedBox(height: Space.s3),
-        Obx(() => AppButton(key: const Key('cfSave'), label: c.isEdit ? 'Save changes' : 'Save customer', loading: c.busy.value, onPressed: (c.canSubmit && (c.isEdit ? customersOnlineRx().value : true)) ? _save : null)),
+        Obx(() => AppButton(key: const Key('cfSave'), label: c.isEdit ? 'Save changes'.tr : 'Save customer'.tr, loading: c.busy.value, onPressed: (c.canSubmit && (c.isEdit ? customersOnlineRx().value : true)) ? _save : null)),
         const SizedBox(height: Space.s2),
       ],
     );

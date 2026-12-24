@@ -114,7 +114,7 @@ class _OnBehalfClockSheetState extends State<OnBehalfClockSheet> {
                 contentPadding: EdgeInsets.zero,
                 leading: CircleAvatar(backgroundColor: p.fill, child: Text(e.name.isEmpty ? '?' : e.name[0].toUpperCase(), style: t.subtitle.copyWith(color: p.textPrimary))),
                 title: Text(e.name, style: t.subtitle.copyWith(color: p.textPrimary)),
-                subtitle: Text(e.role == 'manager' ? 'Manager' : 'Cashier', style: t.caption.copyWith(color: p.textSecondary)),
+                subtitle: Text(e.role == 'manager' ? 'Manager'.tr : 'Cashier'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                 trailing: Icon(Icons.chevron_right_rounded, color: p.textMuted),
                 onTap: () => setState(() => _member = e),
               ),
@@ -133,7 +133,7 @@ class _OnBehalfClockSheetState extends State<OnBehalfClockSheet> {
           onSelectionChanged: _busy ? null : (s) => setState(() => _action = s.first),
         ),
         const SizedBox(height: Space.s3),
-        Text(_managerMode ? 'A manager enters their email and PIN.' : '${m.name}, enter your PIN.', key: const Key('onBehalfPrompt'), style: t.body.copyWith(color: p.textSecondary)),
+        Text(_managerMode ? 'A manager enters their email and PIN.'.tr : '${m.name}, enter your PIN.', key: const Key('onBehalfPrompt'), style: t.body.copyWith(color: p.textSecondary)),
         if (_managerMode) ...[
           const SizedBox(height: Space.s2),
           AppTextField(key: const Key('onBehalfManagerEmail'), label: 'Manager email'.tr, controller: _managerEmail, keyboardType: TextInputType.emailAddress, enabled: !_busy),
@@ -154,7 +154,7 @@ class _OnBehalfClockSheetState extends State<OnBehalfClockSheet> {
             _pin = '';
             _error = null;
           }),
-          child: Text(_managerMode ? 'Use ${m.name}\'s PIN instead' : 'Use a manager\'s PIN instead'),
+          child: Text(_managerMode ? 'Use ${m.name}\'s PIN instead' : 'Use a manager\'s PIN instead'.tr),
         ),
       ],
     );

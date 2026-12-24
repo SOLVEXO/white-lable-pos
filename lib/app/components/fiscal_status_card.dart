@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import 'package:solvexo_pos/app/data/models/pos/pos_credit_note_model.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -41,7 +42,7 @@ class FiscalStatusCard extends StatelessWidget {
       if (f.pending && !compact)
         Padding(
           padding: const EdgeInsets.only(top: Space.s1),
-          child: Text(f.willRetry ? 'It will be sent to the tax authority automatically.' : 'Not sent to the tax authority yet.', style: t.caption.copyWith(color: p.textSecondary)),
+          child: Text(f.willRetry ? 'It will be sent to the tax authority automatically.'.tr : 'Not sent to the tax authority yet.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
         ),
       if (f.needsAttention) ...[
         if ((f.message ?? '').isNotEmpty)

@@ -36,7 +36,7 @@ class HoldConfirmSheet extends StatelessWidget {
                 children: [
                   Icon(Icons.shopping_bag_outlined, color: p.textSecondary),
                   const SizedBox(width: Space.s3),
-                  Expanded(child: Text('${c.itemCount} ${c.itemCount == 1 ? 'item' : 'items'}', style: context.type.subtitle.copyWith(color: p.textPrimary))),
+                  Expanded(child: Text((c.itemCount == 1 ? '@a0 item' : '@a0 items').trParams({'a0': '${c.itemCount}'}), style: context.type.subtitle.copyWith(color: p.textPrimary))),
                   AmountText(Money.format(c.total), style: context.type.amountMd.copyWith(fontWeight: FontWeight.w600)),
                 ],
               ),

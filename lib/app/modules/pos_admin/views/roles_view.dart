@@ -91,7 +91,7 @@ class _RolesViewState extends State<RolesView> {
         final m = c.matrix.value;
         if (!reportsOnlineRx().value && m == null) return const ReportsNeedsInternet(subject: 'Roles & permissions');
         if (m == null && c.loading.value) return const Center(child: CircularProgressIndicator(key: Key('permLoading')));
-        if (m == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (m == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         final p = context.palette;
         final groups = c.byArea;
         return Column(
@@ -191,7 +191,7 @@ class _ActionCard extends StatelessWidget {
                   ),
                   if (a.pinned) const StatusBadge('Locked', icon: Icons.lock_outline_rounded, tone: StatusTone.neutral),
                   if (!a.pinned && (a.changed || edited))
-                    StatusBadge(edited ? 'Edited' : 'Changed', key: Key('permChanged_${a.action}'), icon: Icons.edit_outlined, tone: edited ? StatusTone.warning : StatusTone.accent),
+                    StatusBadge(edited ? 'Edited'.tr : 'Changed'.tr, key: Key('permChanged_${a.action}'), icon: Icons.edit_outlined, tone: edited ? StatusTone.warning : StatusTone.accent),
                 ],
               ),
               if (a.pinned)

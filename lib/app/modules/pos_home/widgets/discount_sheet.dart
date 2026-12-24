@@ -52,7 +52,7 @@ class _DiscountSheetState extends State<DiscountSheet> {
       if (hasCoupon || !manager) {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: Space.s3),
-          child: Text(hasCoupon ? 'A coupon is applied. Remove it first — a coupon and a discount cannot be combined.' : 'Only managers can apply a discount.', key: const Key('discountBlocked'), style: context.type.body.copyWith(color: p.textSecondary)),
+          child: Text(hasCoupon ? 'A coupon is applied. Remove it first — a coupon and a discount cannot be combined.'.tr : 'Only managers can apply a discount.'.tr, key: const Key('discountBlocked'), style: context.type.body.copyWith(color: p.textSecondary)),
         );
       }
       return Column(
@@ -70,7 +70,7 @@ class _DiscountSheetState extends State<DiscountSheet> {
           const SizedBox(height: Space.s3),
           AppTextField(
             key: const Key('discountValue'),
-            label: _percent ? 'Discount (%)' : 'Discount amount',
+            label: _percent ? 'Discount (%)'.tr : 'Discount amount'.tr,
             controller: _value,
             autofocus: true,
             mono: true,

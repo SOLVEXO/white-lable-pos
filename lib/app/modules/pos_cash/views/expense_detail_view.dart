@@ -115,7 +115,7 @@ class ExpenseDetailView extends StatelessWidget {
         if (!cashOnlineRx().value && c.expense.value == null) return const CashNeedsInternet(subject: 'This expense');
         final e = c.expense.value;
         if (c.loading.value && e == null) return const Center(child: CircularProgressIndicator(key: Key('cashLoading')));
-        if (e == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (e == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         return RefreshIndicator(onRefresh: c.load, child: _content(context, e));
       }),
     );
@@ -220,7 +220,7 @@ class ExpenseDetailView extends StatelessWidget {
                 if (link != null) const SizedBox(height: Space.s2),
                 AppButton(
                   key: Key(link == null ? 'viewReceipt' : 'hideReceipt'),
-                  label: link == null ? 'View receipt' : 'Hide receipt',
+                  label: link == null ? 'View receipt'.tr : 'Hide receipt'.tr,
                   variant: AppButtonVariant.secondary,
                   icon: link == null ? Icons.receipt_long_outlined : Icons.visibility_off_outlined,
                   loading: c.receiptLoading.value,

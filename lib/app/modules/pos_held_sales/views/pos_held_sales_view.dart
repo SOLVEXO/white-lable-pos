@@ -96,7 +96,7 @@ class _HeldSaleTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(walkIn ? 'Walk-in customer' : sale.customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.subtitle.copyWith(color: p.textPrimary)),
+                      Text(walkIn ? 'Walk-in customer'.tr : sale.customerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.subtitle.copyWith(color: p.textPrimary)),
                       Text(_formatDate(sale.createdAt), style: t.caption.copyWith(color: p.textMuted)),
                     ],
                   ),

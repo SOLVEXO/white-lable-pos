@@ -86,7 +86,7 @@ class PrintLabelsBody extends StatelessWidget {
           SegmentedButton<LabelDestination>(
             key: const Key('labelDestination'),
             segments: [
-              ButtonSegment(value: LabelDestination.printer, label: Text(c.hasPrinter ? 'Label printer' : 'No label printer'), enabled: c.hasPrinter, icon: const Icon(Icons.print_outlined)),
+              ButtonSegment(value: LabelDestination.printer, label: Text(c.hasPrinter ? 'Label printer'.tr : 'No label printer'.tr), enabled: c.hasPrinter, icon: const Icon(Icons.print_outlined)),
               ButtonSegment(value: LabelDestination.sheet, label: Text('A4 sticker sheet'.tr), icon: Icon(Icons.grid_view_rounded)),
             ],
             selected: {c.destination.value},
@@ -128,7 +128,7 @@ class PrintLabelsBody extends StatelessWidget {
             const SizedBox(height: Space.s1),
             AppButton(
               key: const Key('labelCalibrate'),
-              label: c.calibration.value.isZero ? 'Calibrate sheet alignment' : 'Alignment: X ${_mm(c.calibration.value.xMm)}, Y ${_mm(c.calibration.value.yMm)} mm',
+              label: c.calibration.value.isZero ? 'Calibrate sheet alignment'.tr : 'Alignment: X ${_mm(c.calibration.value.xMm)}, Y ${_mm(c.calibration.value.yMm)} mm',
               icon: Icons.straighten_rounded,
               variant: AppButtonVariant.ghost,
               onPressed: () => Get.to<void>(() => SheetCalibrationView(controller: c)),
@@ -145,11 +145,11 @@ class PrintLabelsBody extends StatelessWidget {
             const SizedBox(height: Space.s2),
             AppButton(key: const Key('labelCancel'), label: 'Cancel'.tr, variant: AppButtonVariant.secondary, onPressed: c.cancel),
           ] else if (toSheet) ...[
-            AppButton(key: const Key('labelPrintSheet'), label: n == 0 ? 'Nothing to print' : 'Print sheet ($n ${n == 1 ? 'label' : 'labels'})', icon: Icons.print_outlined, onPressed: c.canPrint ? () => c.run() : null),
+            AppButton(key: const Key('labelPrintSheet'), label: n == 0 ? 'Nothing to print'.tr : 'Print sheet ($n ${n == 1 ? 'label' : 'labels'})', icon: Icons.print_outlined, onPressed: c.canPrint ? () => c.run() : null),
             const SizedBox(height: Space.s2),
             AppButton(key: const Key('labelShareSheet'), label: 'Share as PDF'.tr, icon: Icons.ios_share_rounded, variant: AppButtonVariant.secondary, onPressed: c.canPrint ? () => c.run(sheetAction: PrintFallback.share) : null),
           ] else
-            AppButton(key: const Key('labelPrint'), label: n == 0 ? 'Nothing to print' : 'Print $n ${n == 1 ? 'label' : 'labels'}', icon: Icons.print_outlined, onPressed: c.canPrint ? () => c.run() : null),
+            AppButton(key: const Key('labelPrint'), label: n == 0 ? 'Nothing to print'.tr : 'Print $n ${n == 1 ? 'label' : 'labels'}', icon: Icons.print_outlined, onPressed: c.canPrint ? () => c.run() : null),
           if (c.error.value != null && !toSheet && c.totalLabels > 0)
             Padding(padding: const EdgeInsets.only(top: Space.s2), child: AppButton(key: const Key('labelUseSheet'), label: 'Print an A4 sheet instead'.tr, variant: AppButtonVariant.ghost, onPressed: () => c.setDestination(LabelDestination.sheet))),
         ],

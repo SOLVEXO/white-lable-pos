@@ -32,7 +32,7 @@ class PosIntegrationsView extends StatelessWidget {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.error_outline_rounded, size: 40, color: p.textMuted),
                       const SizedBox(height: Space.s3),
-                      Text(c.error.value ?? 'Could not load the integrations.', key: const Key('intError'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
+                      Text(c.error.value ?? 'Could not load the integrations.'.tr, key: const Key('intError'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
                       const SizedBox(height: Space.s4),
                       AppButton(key: const Key('intReload'), label: 'Reload'.tr, expand: false, onPressed: c.load),
                     ]),
@@ -70,7 +70,7 @@ class PosIntegrationsView extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.payments_outlined),
                         title: Text('Payments setup'.tr),
-                        subtitle: Text(s.raast?.enabled == true ? 'Raast QR is on' : 'Raast QR, card on a bank terminal'),
+                        subtitle: Text(s.raast?.enabled == true ? 'Raast QR is on'.tr : 'Raast QR, card on a bank terminal'.tr),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Get.toNamed(Routes.posPaymentsSetup),
                       ),
@@ -248,7 +248,7 @@ class _ApiKeys extends StatelessWidget {
             ListTile(
               key: Key('apiKey_${k.id}'),
               contentPadding: EdgeInsets.zero,
-              title: Row(children: [Flexible(child: Text(k.name)), const SizedBox(width: Space.s2), StatusBadge(k.active ? 'Active' : (k.status == 'revoked' ? 'Revoked' : 'Expired'), tone: k.active ? StatusTone.success : StatusTone.neutral)]),
+              title: Row(children: [Flexible(child: Text(k.name)), const SizedBox(width: Space.s2), StatusBadge(k.active ? 'Active'.tr : (k.status == 'revoked' ? 'Revoked'.tr : 'Expired'.tr), tone: k.active ? StatusTone.success : StatusTone.neutral)]),
               subtitle: Text('sxk_${k.prefix}_…  ·  ${k.scopes.map(StoreApiKey.scopeLabel).join(', ')}\n${k.expiresAt != null ? 'Expires ${f.format(k.expiresAt!.toLocal())}' : ''}${k.lastUsedAt != null ? '  ·  Last used ${f.format(k.lastUsedAt!.toLocal())}' : '  ·  Never used'}'),
               isThreeLine: true,
               trailing: k.active ? IconButton(key: Key('apiKeyRevoke_${k.id}'), tooltip: 'Revoke'.tr, icon: const Icon(Icons.block_rounded), onPressed: c.saving.value != null ? null : () => _revoke(context, k)) : null,
@@ -337,7 +337,7 @@ class _FiscalIssuesCard extends StatelessWidget {
                     Row(children: [
                       Flexible(child: Text(i.documentNumber, style: t.body.copyWith(color: p.textPrimary))),
                       const SizedBox(width: Space.s2),
-                      StatusBadge(i.status == 'rejected' ? 'Refused' : 'Not sent', tone: i.status == 'rejected' ? StatusTone.danger : StatusTone.warning),
+                      StatusBadge(i.status == 'rejected' ? 'Refused'.tr : 'Not sent'.tr, tone: i.status == 'rejected' ? StatusTone.danger : StatusTone.warning),
                     ]),
                     if ((i.message ?? '').isNotEmpty) Text(i.message!, style: t.caption.copyWith(color: p.textSecondary)),
                   ]),

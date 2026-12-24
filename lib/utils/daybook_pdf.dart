@@ -130,6 +130,7 @@ class DaybookPdf {
           ),
           _row('Cash sales', m(t.cashSalesMinor)),
           _row('Refunds / voids', m(-t.cashRefundsMinor)),
+          if (t.giftCardCashMinor != 0) _row('Gift cards sold (cash)', m(t.giftCardCashMinor)),
           _row('Cash in', m(t.cashInMinor)),
           _row('Cash out', m(-t.cashOutMinor)),
           _row('Expenses', m(-t.expensesMinor)),

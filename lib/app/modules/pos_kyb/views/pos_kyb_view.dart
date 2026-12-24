@@ -35,7 +35,7 @@ class PosKybView extends StatelessWidget {
                         children: [
                           Icon(c.wiped.value ? Icons.lock_outline_rounded : Icons.error_outline_rounded, size: 40, color: p.textMuted),
                           const SizedBox(height: Space.s3),
-                          Text(c.error.value ?? 'Hidden while the app was in the background.', key: const Key('kybEmpty'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
+                          Text(c.error.value ?? 'Hidden while the app was in the background.'.tr, key: const Key('kybEmpty'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
                           const SizedBox(height: Space.s4),
                           AppButton(key: const Key('kybReload'), label: 'Reload'.tr, expand: false, onPressed: c.load),
                         ],
@@ -57,7 +57,7 @@ class PosKybView extends StatelessWidget {
                     if (v.editable) ...[
                       AppButton(key: const Key('kybSave'), label: 'Save draft'.tr, variant: AppButtonVariant.secondary, loading: c.saving.value, onPressed: c.submitting.value ? null : c.save),
                       const SizedBox(height: Space.s3),
-                      AppButton(key: const Key('kybSubmit'), label: v.status == 'rejected' ? 'Submit again' : 'Submit for review', loading: c.submitting.value, onPressed: (c.saving.value || v.missingDocuments.isNotEmpty) ? null : c.submit),
+                      AppButton(key: const Key('kybSubmit'), label: v.status == 'rejected' ? 'Submit again'.tr : 'Submit for review'.tr, loading: c.submitting.value, onPressed: (c.saving.value || v.missingDocuments.isNotEmpty) ? null : c.submit),
                       if (v.missingDocuments.isNotEmpty)
                         Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('Upload the required documents to submit.'.tr, key: const Key('kybMissingHint'), textAlign: TextAlign.center, style: context.type.caption.copyWith(color: p.textMuted))),
                     ],
@@ -154,7 +154,7 @@ class _Form extends StatelessWidget {
         gap(),
         AppTextField(key: const Key('kybBank'), label: 'Bank name'.tr, controller: c.bankName, readOnly: ro),
         gap(),
-        AppTextField(key: const Key('kybAccountTitle'), label: 'Account title'.tr, controller: c.accountTitle, readOnly: ro, helperText: v.accountTitleSet ? 'Saved. Type a new one only to replace it.' : null),
+        AppTextField(key: const Key('kybAccountTitle'), label: 'Account title'.tr, controller: c.accountTitle, readOnly: ro, helperText: v.accountTitleSet ? 'Saved. Type a new one only to replace it.'.tr : null),
         gap(),
         AppTextField(key: const Key('kybIban'), label: 'IBAN'.tr, controller: c.iban, readOnly: ro, helperText: v.ibanMasked == null ? null : 'Saved: ${v.ibanMasked}. Type a new one only to replace it.'),
       ],
@@ -208,7 +208,7 @@ class _DocRow extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(kKybDocumentLabels[type] ?? type, style: context.type.subtitle.copyWith(color: p.textPrimary))),
-              StatusBadge(docs.isNotEmpty ? 'Uploaded' : (required ? 'Required' : 'Optional'), tone: docs.isNotEmpty ? StatusTone.success : (required ? StatusTone.warning : StatusTone.neutral)),
+              StatusBadge(docs.isNotEmpty ? 'Uploaded'.tr : (required ? 'Required'.tr : 'Optional'.tr), tone: docs.isNotEmpty ? StatusTone.success : (required ? StatusTone.warning : StatusTone.neutral)),
             ],
           ),
           for (final d in docs)

@@ -120,7 +120,7 @@ class _Filters extends StatelessWidget {
             _Menu(
               key: const Key('auditTypeFilter'),
               icon: Icons.filter_list_rounded,
-              label: c.type.value == null ? 'All types' : (auditTypes[c.type.value] ?? c.type.value!),
+              label: c.type.value == null ? 'All types'.tr : (auditTypes[c.type.value] ?? c.type.value!),
               items: {null: 'All types', ...auditTypes},
               onSelected: c.setType,
             ),
@@ -128,7 +128,7 @@ class _Filters extends StatelessWidget {
               _Menu(
                 key: const Key('auditPersonFilter'),
                 icon: Icons.person_outline_rounded,
-                label: c.employeeId.value == null ? 'Everyone' : c.nameOf(c.employeeId.value),
+                label: c.employeeId.value == null ? 'Everyone'.tr : c.nameOf(c.employeeId.value),
                 items: {null: 'Everyone', ...c.people},
                 onSelected: c.setEmployee,
               ),
@@ -186,7 +186,7 @@ class _IntegrityPanel extends StatelessWidget {
               TextButton(
                 key: const Key('auditCheck'),
                 onPressed: c.checking.value ? null : c.checkIntegrity,
-                child: Text(c.checking.value ? 'Checking…' : (v == null ? 'Check this period' : 'Check again')),
+                child: Text(c.checking.value ? 'Checking…'.tr : (v == null ? 'Check this period'.tr : 'Check again'.tr)),
               ),
             ],
           ),

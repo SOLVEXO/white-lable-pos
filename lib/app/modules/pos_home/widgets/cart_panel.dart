@@ -85,7 +85,7 @@ class _CartHeader extends StatelessWidget {
                 ? const SizedBox.shrink()
                 : Padding(
                     padding: const EdgeInsets.only(right: Space.s1),
-                    child: StatusBadge('${c.itemCount} ${c.itemCount == 1 ? 'item' : 'items'}', tone: StatusTone.accent),
+                    child: StatusBadge((c.itemCount == 1 ? '@a0 item' : '@a0 items').trParams({'a0': '${c.itemCount}'}), tone: StatusTone.accent),
                   ),
           ),
           Obx(() => OnlineOrderSyncService.supported && c.hasItems
@@ -112,7 +112,7 @@ class _CartHeader extends StatelessWidget {
   }
 
   Future<void> _confirmClear(BuildContext context) async {
-    final ok = await AppDialog.confirm(context, title: 'Clear the cart?'.tr, message: 'All items in this sale will be removed.'.tr, confirmLabel: 'Clear cart', destructive: true);
+    final ok = await AppDialog.confirm(context, title: 'Clear the cart?'.tr, message: 'All items in this sale will be removed.'.tr, confirmLabel: 'Clear cart'.tr, destructive: true);
     if (ok) {
       CartRemovalUndo.of(c).invalidate();
       c.clearSale();
@@ -164,10 +164,10 @@ class CartLine extends StatelessWidget {
                         if (item.isCustom)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: Text('Custom item${item.taxCategory == 'exempt' ? ' · tax exempt' : ''}', key: const Key('customLineTag'), style: context.type.caption.copyWith(color: p.accentFg)),
+                            child: Text('Custom item${item.taxCategory == 'exempt' ? ' · tax exempt'.tr : ''}', key: const Key('customLineTag'), style: context.type.caption.copyWith(color: p.accentFg)),
                           ),
                         const SizedBox(height: 2),
-                        Text((item.byWeight ? '@a0 per kg' : '@a0 each').trParams({'a0': Money.format(item.unitPrice)}), style: context.type.amountSm.copyWith(color: p.textMuted)),
+                        Text((item.byWeight ? '@a0 per kg'.tr : '@a0 each'.tr).trParams({'a0': Money.format(item.unitPrice)}), style: context.type.amountSm.copyWith(color: p.textMuted)),
                       ],
                     ),
                   ),
@@ -260,20 +260,20 @@ class CartFooter extends StatelessWidget {
               children: [
                 Expanded(child: _ActionChip(key: const Key('customItemButton'), icon: Icons.edit_note_rounded, label: 'Custom item'.tr, onPressed: c.isChargingOrHolding.value ? null : () => CustomItemSheet.open(c))),
                 const SizedBox(width: Space.s2),
-                Expanded(child: _ActionChip(key: const Key('couponButton'), icon: Icons.sell_rounded, label: c.appliedCoupon.value == null ? 'Coupon' : c.appliedCoupon.value!.code, active: c.appliedCoupon.value != null, onPressed: (!c.hasItems || c.isChargingOrHolding.value) ? null : () => CouponSheet.open(c))),
+                Expanded(child: _ActionChip(key: const Key('couponButton'), icon: Icons.sell_rounded, label: c.appliedCoupon.value == null ? 'Coupon'.tr : c.appliedCoupon.value!.code, active: c.appliedCoupon.value != null, onPressed: (!c.hasItems || c.isChargingOrHolding.value) ? null : () => CouponSheet.open(c))),
                 const SizedBox(width: Space.s2),
                 Expanded(child: _ActionChip(key: const Key('discountSheetButton'), icon: Icons.percent_rounded, label: 'Discount'.tr, onPressed: (!c.hasItems || c.isChargingOrHolding.value) ? null : () => DiscountSheet.open(c))),
               ],
             ),
             const SizedBox(height: Space.s2),
-            _ActionChip(key: const Key('giftCardButton'), icon: Icons.card_giftcard_rounded, label: c.giftCardLines.isEmpty ? 'Gift card' : 'Gift card (${c.giftCardLines.length})', active: c.giftCardLines.isNotEmpty, onPressed: c.isChargingOrHolding.value ? null : () => GiftCardSheet.open(c)),
+            _ActionChip(key: const Key('giftCardButton'), icon: Icons.card_giftcard_rounded, label: c.giftCardLines.isEmpty ? 'Gift card'.tr : 'Gift card (@a0)'.trParams({'a0': '${c.giftCardLines.length}'}), active: c.giftCardLines.isNotEmpty, onPressed: c.isChargingOrHolding.value ? null : () => GiftCardSheet.open(c)),
             // G4.5: the price book of this sale (only when the store has any)
             if (c.priceBooks.isNotEmpty || c.priceBook.value != null) ...[
               const SizedBox(height: Space.s2),
               _ActionChip(
                 key: const Key('priceBookButton'),
                 icon: Icons.menu_book_rounded,
-                label: c.priceBook.value == null ? 'Prices: normal' : 'Prices: ${c.priceBook.value!.name}',
+                label: c.priceBook.value == null ? 'Prices: normal'.tr : 'Prices: ${c.priceBook.value!.name}',
                 active: c.priceBook.value != null,
                 onPressed: c.isChargingOrHolding.value ? null : () => PriceBookSheet.open(c),
               ),
@@ -310,7 +310,7 @@ class CartFooter extends StatelessWidget {
                 ignoring: !c.isManager.value || c.appliedCoupon.value != null, // a coupon and a discount cannot be combined
                 child: AppTextField(
                   key: const Key('discountField'),
-                  label: c.isManager.value ? (c.isPercentDiscount.value ? 'Discount (%)' : 'Discount (${c.currencySymbol.value})') : 'Discount (managers only)',
+                  label: c.isManager.value ? (c.isPercentDiscount.value ? 'Discount (%)'.tr : 'Discount (${c.currencySymbol.value})') : 'Discount (managers only)'.tr,
                   controller: c.discountController,
                   mono: true,
                   prefixIcon: Icons.sell_outlined,
@@ -342,8 +342,8 @@ class CartFooter extends StatelessWidget {
             ReceiptRow('Subtotal', Money.format(totals.subtotal)),
             if (c.promoLines.isNotEmpty) ...[
               for (final l in c.promoLines) ReceiptRow('Promo: ${l.name}', '-${Money.format(Money.fromMinor(l.amountMinor))}', valueColor: p.successFg),
-              if (c.appliedCoupon.value != null && totals.discount > Money.fromMinor(c.promoLines.fold<int>(0, (n, l) => n + l.amountMinor))) ReceiptRow('Coupon ${c.appliedCoupon.value!.code}', '-${Money.format(totals.discount - Money.fromMinor(c.promoLines.fold<int>(0, (n, l) => n + l.amountMinor)))}', valueColor: p.successFg),
-            ] else if (totals.discount > 0) ReceiptRow(c.appliedCoupon.value != null ? 'Coupon ${c.appliedCoupon.value!.code}' : 'Discount', '-${Money.format(totals.discount)}', valueColor: p.successFg),
+              if (c.appliedCoupon.value != null && totals.discount > Money.fromMinor(c.promoLines.fold<int>(0, (n, l) => n + l.amountMinor))) ReceiptRow('Coupon @a0'.trParams({'a0': c.appliedCoupon.value!.code}), '-${Money.format(totals.discount - Money.fromMinor(c.promoLines.fold<int>(0, (n, l) => n + l.amountMinor)))}', valueColor: p.successFg),
+            ] else if (totals.discount > 0) ReceiptRow(c.appliedCoupon.value != null ? 'Coupon @a0'.trParams({'a0': c.appliedCoupon.value!.code}) : 'Discount'.tr, '-${Money.format(totals.discount)}', valueColor: p.successFg),
             if (totals.tax > 0) ReceiptRow('Tax (${c.taxLabel})', '+${Money.format(totals.tax)}'),
             const ReceiptDivider(padding: EdgeInsets.symmetric(vertical: Space.s2)),
             Row(
@@ -397,7 +397,7 @@ class CartFooter extends StatelessWidget {
   String _label() {
     if (!c.hasItems) return 'Add items';
     if (c.isDiscountInvalid) return 'Discount too large';
-    return 'Charge ${Money.format(c.total)}';
+    return 'Charge @a0'.trParams({'a0': Money.format(c.total)});
   }
 }
 

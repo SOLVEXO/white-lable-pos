@@ -154,7 +154,7 @@ class ShiftTile extends StatelessWidget {
                       if (mine) const StatusBadge('You', tone: StatusTone.accent),
                     ],
                   ),
-                  if (!mine) Text(shift.employeeName ?? 'Team member', style: t.body.copyWith(color: p.textSecondary)),
+                  if (!mine) Text(shift.employeeName ?? 'Team member'.tr, style: t.body.copyWith(color: p.textSecondary)),
                   Text(['${formatHm(shift.minutes)} h', if (locationName != null) locationName!, if (shift.note != null) shift.note!].join(' · '), style: t.caption.copyWith(color: p.textMuted)),
                 ],
               ),

@@ -57,7 +57,7 @@ class _ModifierGroupsViewState extends State<ModifierGroupsView> with CatOwnedCo
                         Expanded(
                           child: Text(g.name, style: t.subtitle.copyWith(color: p.textPrimary)),
                         ),
-                        StatusBadge(g.active ? 'On' : 'Off', tone: g.active ? StatusTone.success : StatusTone.neutral),
+                        StatusBadge(g.active ? 'On' : 'Off'.tr, tone: g.active ? StatusTone.success : StatusTone.neutral),
                       ],
                     ),
                     Text(
@@ -171,7 +171,7 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: g == null ? 'New modifier group' : 'Edit modifier group',
+      title: g == null ? 'New modifier group'.tr : 'Edit modifier group'.tr,
       actions: [Obx(() => TextButton(key: const Key('modSave'), onPressed: c.busy.value ? null : _save, child: Text('Save'.tr)))],
       body: ListView(
         key: const Key('modEditor'),

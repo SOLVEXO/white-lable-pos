@@ -66,7 +66,7 @@ class _CustomerDisplaySettingsViewState extends State<CustomerDisplaySettingsVie
                     Text('Pairing code'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                     Text(svc.code.value, key: const Key('displayCode'), style: t.display.copyWith(letterSpacing: 4)),
                     const SizedBox(height: Space.s3),
-                    Center(child: QrImageView(key: const Key('displayPairQr'), data: svc.pairing.uri, size: 180, backgroundColor: Colors.white)),
+                    Center(child: QrImageView(key: const Key('displayPairQr'), data: svc.pairing.uri, size: 180, backgroundColor: context.palette.qrLight)),
                     const SizedBox(height: Space.s2),
                     Text(
                       svc.lanHost.value == null ? 'No Wi-Fi address found: the second screen will connect through the internet.'.tr : 'On this Wi-Fi: @a0'.trParams({'a0': '${svc.lanHost.value}:${svc.lanPort.value}'}),

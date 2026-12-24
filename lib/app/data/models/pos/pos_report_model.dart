@@ -149,10 +149,17 @@ class PosDailyReportModel {
 // ── GET /pos/sessions/:sessionId/report ──────────────────────────────────────
 class PosSessionCashFlow {
   final double openingCash;
+  /// Cash sales NET of cash refunds and voids (the shift counter).
   final double cashSales;
   final double cashIn;
   final double cashOut;
   final double expectedCash;
+
+  /// Cash paid back to customers on this shift (already inside the net [cashSales]); 0 from an older server.
+  final double cashRefunds;
+
+  /// Cash taken for gift cards sold / topped up: in the drawer, not sales revenue; 0 from an older server.
+  final double giftCardCash;
   final double? closingCash;
   final double? cashDifference;
 
@@ -165,10 +172,15 @@ class PosSessionCashFlow {
     required this.cashIn,
     required this.cashOut,
     required this.expectedCash,
+    this.cashRefunds = 0,
+    this.giftCardCash = 0,
     this.closingCash,
     this.cashDifference,
     this.expectedIsLive = false,
   });
+
+  /// Cash sales before refunds: net sales + the cash that went back out, so every line of the drawer can be followed.
+  double get cashSalesGross => cashSales + cashRefunds;
 
   bool get hasVariance => (cashDifference ?? 0).abs() > 0.009;
   bool get isShortfall => (cashDifference ?? 0) < 0;
@@ -180,6 +192,8 @@ class PosSessionCashFlow {
         cashIn: MoneyJson.read(json, 'cashIn'),
         cashOut: MoneyJson.read(json, 'cashOut'),
         expectedCash: MoneyJson.read(json, 'expectedCash'),
+        cashRefunds: MoneyJson.read(json, 'cashRefunds'),
+        giftCardCash: MoneyJson.read(json, 'giftCardCash'),
         closingCash: MoneyJson.readNullable(json, 'closingCash'),
         cashDifference: MoneyJson.readNullable(json, 'cashDifference'),
         expectedIsLive: json?['expectedCashLive'] == true,

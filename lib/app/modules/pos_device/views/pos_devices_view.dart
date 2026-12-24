@@ -93,7 +93,7 @@ class _PosDevicesViewState extends State<PosDevicesView> {
                           const SizedBox(width: Space.s3),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('${d.name}${d.id == _thisDeviceId ? '  (this device)' : ''}', style: context.type.subtitle.copyWith(color: p.textPrimary)),
+                              Text('${d.name}${d.id == _thisDeviceId ? '  ${'(this device)'.tr}' : ''}', style: context.type.subtitle.copyWith(color: p.textPrimary)),
                               const SizedBox(height: 2),
                               Text(
                                 d.revoked ? 'Revoked${d.revokedAt != null ? ' ${fmt.format(d.revokedAt!.toLocal())}' : ''}' : 'Last seen ${d.lastSeenAt != null ? fmt.format(d.lastSeenAt!.toLocal()) : '—'}${d.platform != null ? ' · ${d.platform}' : ''}',

@@ -82,7 +82,7 @@ class SupplierLedgerView extends StatelessWidget {
         if (!supplyOnlineRx().value && c.ledger.value == null) return const SupplyNeedsInternet(subject: 'The ledger');
         final l = c.ledger.value;
         if (c.loading.value && l == null) return const Center(child: CircularProgressIndicator(key: Key('supplyLoading')));
-        if (l == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (l == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         final t = context.type;
         final owed = supplyMoney(l.aging.balanceMinor, l.cur);
         return RefreshIndicator(

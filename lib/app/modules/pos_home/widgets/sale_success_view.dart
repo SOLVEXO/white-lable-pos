@@ -168,7 +168,7 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
                   Semantics(
                     header: true,
                     liveRegion: true,
-                    child: Text(offline ? 'Saved offline' : 'Sale complete', key: const Key('successTitle'), style: context.type.headline.copyWith(color: p.textPrimary)),
+                    child: Text(offline ? 'Saved offline'.tr : 'Sale complete'.tr, key: const Key('successTitle'), style: context.type.headline.copyWith(color: p.textPrimary)),
                   ),
                   const SizedBox(height: Space.s1),
                   Text(
@@ -356,7 +356,7 @@ class _DigitalReceipt extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Digital receipt'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
-                Text(offline ? 'The customer can scan it now — it shows "syncing" until this sale reaches the server.' : 'The customer scans this to see their receipt — no personal details on it.', style: t.caption.copyWith(color: p.textSecondary)),
+                Text(offline ? 'The customer can scan it now — it shows "syncing" until this sale reaches the server.'.tr : 'The customer scans this to see their receipt — no personal details on it.'.tr, style: t.caption.copyWith(color: p.textSecondary)),
                 TextButton.icon(key: const Key('shareReceiptLink'), onPressed: onShare, icon: const Icon(Icons.link_rounded, size: 18), label: Text('Share link'.tr)),
               ],
             ),

@@ -181,7 +181,7 @@ class PosPaymentMethod {
         // other non-card electronic payment are recorded as 'other' with an
         // optional reference captured in the sale's notes (see
         // PosHomeController._buildNotes).
-        return 'Bank / Other';
+        return 'Bank / Other'.tr;
       default:
         return method;
     }
@@ -633,7 +633,7 @@ class PosHomeController extends GetxController {
     if (!ServerCapabilities.advertises('giftCards')) return (card: null, error: 'Gift cards are not available on this server yet.');
     if (!await OnlineGate.available()) return (card: null, error: OnlineRequiredException('Gift cards').message);
     final c = (code ?? '').trim().toUpperCase();
-    final r = topUp ? await _posRepo.giftCardTopUp(storeId.value, code: c, amount: amount, requestId: requestId) : await _posRepo.giftCardSell(storeId.value, amount: amount, code: c.isEmpty ? null : c, requestId: requestId);
+    final r = topUp ? await _posRepo.giftCardTopUp(storeId.value, code: c, amount: amount, requestId: requestId, sessionId: sessionId.value) : await _posRepo.giftCardSell(storeId.value, amount: amount, code: c.isEmpty ? null : c, requestId: requestId, sessionId: sessionId.value);
     if (r.success) return (card: r.data, error: null);
     return (card: null, error: r.connectivityError ? 'Could not reach the server. Try again.' : (r.message ?? 'The gift card could not be saved.'));
   }
@@ -1287,7 +1287,7 @@ class PosHomeController extends GetxController {
   Future<bool> Function(PosProductModel product, PosProductVariant variant) confirmSellAnyway = (product, variant) async {
     final ctx = Get.context;
     if (ctx == null) return true;
-    return AppDialog.confirm(ctx, title: 'Stock shows 0 here, sell anyway?'.tr, message: '${product.name} shows ${variant.stock < 0 ? variant.stock : 0} in stock on this till. The count may be behind (a delivery, a return). The sale is recorded either way and a manager sees any real oversell.', confirmLabel: 'Sell anyway', cancelLabel: 'Cancel');
+    return AppDialog.confirm(ctx, title: 'Stock shows 0 here, sell anyway?'.tr, message: '${product.name} shows ${variant.stock < 0 ? variant.stock : 0} in stock on this till. The count may be behind (a delivery, a return). The sale is recorded either way and a manager sees any real oversell.', confirmLabel: 'Sell anyway'.tr, cancelLabel: 'Cancel'.tr);
   };
 
   /// The last "sell anyway?" question (tests await it).

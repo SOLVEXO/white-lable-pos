@@ -68,7 +68,7 @@ class _TransfersViewState extends State<TransfersView> {
             else if (c.error.value != null && c.transfers.isEmpty)
               InvErrorState(message: c.error.value!, onRetry: c.load)
             else if (c.transfers.isEmpty)
-              EmptyState(key: const Key('transferEmpty'), icon: Icons.local_shipping_outlined, title: 'No transfers'.tr, message: c.status.value == 'open' ? 'Nothing is on its way between locations.' : 'None with this status.')
+              EmptyState(key: const Key('transferEmpty'), icon: Icons.local_shipping_outlined, title: 'No transfers'.tr, message: c.status.value == 'open' ? 'Nothing is on its way between locations.'.tr : 'None with this status.'.tr)
             else
               for (final t in c.transfers) _TransferCard(c: c, t: t),
           ],

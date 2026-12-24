@@ -69,9 +69,9 @@ class _AboutViewState extends State<AboutView> {
         ),
         HubSection('This till', [
           ReportRow(key: const Key('aboutBuild'), title: 'Version'.tr, value: AppVersion.version, detail: 'Build ${AppVersion.build}'),
-          ReportRow(key: const Key('aboutStore'), title: 'Store id'.tr, value: (_storeId ?? '').isEmpty ? 'Not set up' : _storeId!, onTap: (_storeId ?? '').isEmpty ? null : () => Clipboard.setData(ClipboardData(text: _storeId!))),
+          ReportRow(key: const Key('aboutStore'), title: 'Store id'.tr, value: (_storeId ?? '').isEmpty ? 'Not set up'.tr : _storeId!, onTap: (_storeId ?? '').isEmpty ? null : () => Clipboard.setData(ClipboardData(text: _storeId!))),
           ReportRow(key: const Key('aboutEnv'), title: 'Environment'.tr, value: envLabel(AppEnv.name), detail: host),
-          ReportRow(key: const Key('aboutReceiptBase'), title: 'Receipt links'.tr, value: _receiptBase == null ? 'Not received yet' : 'Ready', detail: _receiptBase == null ? 'Receipts print without a QR until this till has loaded the store settings online' : Uri.tryParse(_receiptBase!)?.host),
+          ReportRow(key: const Key('aboutReceiptBase'), title: 'Receipt links'.tr, value: _receiptBase == null ? 'Not received yet'.tr : 'Ready'.tr, detail: _receiptBase == null ? 'Receipts print without a QR until this till has loaded the store settings online'.tr : Uri.tryParse(_receiptBase!)?.host),
         ]),
         HubSection('Legal', [
           HubRow(key: const Key('aboutLicences'), icon: Icons.description_outlined, title: 'Open-source licences'.tr, subtitle: 'The software this app is built with'.tr, onTap: () => showLicensePage(context: context, applicationName: 'Solvexo POS', applicationVersion: AppVersion.label)),
@@ -218,7 +218,7 @@ class _HardwareCheckViewState extends State<HardwareCheckView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(pr?.hasSavedPrinter == true ? 'Printer: ${pr!.savedPrinterName.value} · ${pr.paperMm.value} mm' : 'No printer set up on this device.', key: const Key('hwPrinter'), style: t.body.copyWith(color: p.textSecondary)),
+                Text(pr?.hasSavedPrinter == true ? 'Printer: ${pr!.savedPrinterName.value} · ${pr.paperMm.value} mm' : 'No printer set up on this device.'.tr, key: const Key('hwPrinter'), style: t.body.copyWith(color: p.textSecondary)),
                 const SizedBox(height: Space.s2),
                 AppButton(key: const Key('hwTestPrint'), label: 'Print a test page'.tr, icon: Icons.print_outlined, variant: AppButtonVariant.secondary, loading: _busy, onPressed: _busy ? null : () => _run((x) => x.printTest(), (m, ok) { _printResult = m; _printOk = ok; }, 'Test page sent. Check that every column is visible and nothing is cut off.')),
                 result(_printResult, _printOk, const Key('hwPrintResult')),
@@ -263,7 +263,7 @@ class _HardwareCheckViewState extends State<HardwareCheckView> {
                 if (_scanned != null)
                   Padding(
                     padding: const EdgeInsets.only(top: Space.s2),
-                    child: Text(_scanned!.isEmpty ? 'Nothing was read.' : 'Read: $_scanned', key: const Key('hwScanResult'), style: t.body.copyWith(color: _scanned!.isEmpty ? p.danger : p.successFg)),
+                    child: Text(_scanned!.isEmpty ? 'Nothing was read.'.tr : 'Read: $_scanned', key: const Key('hwScanResult'), style: t.body.copyWith(color: _scanned!.isEmpty ? p.danger : p.successFg)),
                   ),
               ],
             ),

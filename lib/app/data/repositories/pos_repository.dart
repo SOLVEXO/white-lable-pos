@@ -216,11 +216,11 @@ class PosRepository {
   /// `null` = could not be reached / not supported.
   Future<Map<String, dynamic>?> giftCardBalance(String storeId, String code) => !ServerCapabilities.has('giftCards') ? Future.value(null) : _invGet('giftCardBalance', _gc(storeId, '/balance'), (d) => d, query: {'code': code});
 
-  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> giftCardSell(String storeId, {required double amount, String? code, required String requestId}) =>
-      _orderWrite('giftCardSell', _gc(storeId, code == null ? '/sell' : '/activate'), {'amount': amount, 'code': ?code, 'ref': requestId}, requestId: requestId);
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> giftCardSell(String storeId, {required double amount, String? code, required String requestId, String? sessionId}) =>
+      _orderWrite('giftCardSell', _gc(storeId, code == null ? '/sell' : '/activate'), {'amount': amount, 'code': ?code, 'ref': requestId, 'method': 'cash', if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId}, requestId: requestId);
 
-  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> giftCardTopUp(String storeId, {required String code, required double amount, required String requestId}) =>
-      _orderWrite('giftCardTopUp', _gc(storeId, '/topup'), {'code': code, 'amount': amount, 'ref': requestId}, requestId: requestId);
+  Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> giftCardTopUp(String storeId, {required String code, required double amount, required String requestId, String? sessionId}) =>
+      _orderWrite('giftCardTopUp', _gc(storeId, '/topup'), {'code': code, 'amount': amount, 'ref': requestId, 'method': 'cash', if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId}, requestId: requestId);
 
   /// The card as a tender for sale [saleRef]; replays of the same [saleRef] are safe. Online only — callers fast-fail offline (see GiftCardTender).
   Future<({bool success, bool connectivityError, bool retryable, String? code, String? message, Map<String, dynamic>? data})> giftCardRedeem(String storeId, {required String code, required double amount, required String saleRef}) =>

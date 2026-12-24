@@ -73,6 +73,9 @@ class PosOrdersController extends GetxController {
   int    get txnCount   => _counted.length;
   bool   get hasMore    => hasMoreRx.value;
 
+  /// The server's own count for the current filter (all pages), so "N of M" is honest while only some pages are loaded.
+  final RxInt serverTotal = 0.obs;
+
   List<PosSaleModel> get filteredSales => sales;
 
   @override
@@ -114,6 +117,8 @@ class PosOrdersController extends GetxController {
     isLoading.value = true;
     _page = 1;
     try {
+      // The open shift can change after this controller was created (a shift opened or switched later, a fresh login): never page through a stale shift id.
+      _sessionId = await AppPreferences.getPosSessionId() ?? '';
       if (searchQuery.value.isNotEmpty && _storeId.isNotEmpty) {
         // a receipt-number lookup is store-wide (the return may be at a different till than the sale), not limited to this shift
         sales.assignAll(await _posRepo.lookupSales(_storeId, searchQuery.value));
@@ -133,6 +138,7 @@ class PosOrdersController extends GetxController {
       );
       sales.assignAll(result.items);
       hasMoreRx.value = result.hasMore;
+      serverTotal.value = result.total;
     } finally {
       isLoading.value = false;
     }
@@ -156,6 +162,7 @@ class PosOrdersController extends GetxController {
       sales.addAll(result.items);
       _page++;
       hasMoreRx.value = result.hasMore;
+      serverTotal.value = result.total;
     } finally {
       isLoadingMore.value = false;
     }

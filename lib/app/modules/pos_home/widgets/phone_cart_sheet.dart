@@ -131,7 +131,7 @@ class _Pill extends StatelessWidget {
       final n = c.itemCount;
       return Semantics(
         button: true,
-        label: 'Cart, $n ${n == 1 ? 'item' : 'items'}, ${Money.format(c.total)}. ${openness < 0.5 ? 'Expand' : 'Collapse'}',
+        label: '${'Cart'.tr}, ${(n == 1 ? '@a0 item' : '@a0 items').trParams({'a0': '$n'})}, ${Money.format(c.total)}. ${openness < 0.5 ? 'Expand'.tr : 'Collapse'.tr}',
         excludeSemantics: true,
         child: Column(
           children: [
@@ -149,7 +149,7 @@ class _Pill extends StatelessWidget {
                     child: Icon(Icons.shopping_bag_outlined, size: 20, color: p.onAccentFill),
                   ),
                   const SizedBox(width: Space.s3),
-                  Expanded(child: Text('$n ${n == 1 ? 'item' : 'items'}', key: const Key('pillCount'), style: context.type.subtitle.copyWith(color: p.textPrimary))),
+                  Expanded(child: Text((n == 1 ? '@a0 item' : '@a0 items').trParams({'a0': '$n'}), key: const Key('pillCount'), style: context.type.subtitle.copyWith(color: p.textPrimary))),
                   AmountText(Money.format(c.total), key: const Key('pillTotal'), style: context.type.amountLg),
                   const SizedBox(width: Space.s2),
                   Transform.rotate(angle: openness * 3.14159, child: Icon(Icons.keyboard_arrow_up_rounded, color: p.textSecondary)),

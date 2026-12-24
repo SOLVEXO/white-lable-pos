@@ -103,7 +103,7 @@ class _InvAdjustSheetState extends State<InvAdjustSheet> {
           ),
         ),
         const SizedBox(height: Space.s3),
-        Obx(() => AppTextField(key: const Key('invAdjustNote'), label: c.noteRequired ? 'Note (required)' : 'Note (optional)', controller: _note, onChanged: (s) => c.note.value = s)),
+        Obx(() => AppTextField(key: const Key('invAdjustNote'), label: c.noteRequired ? 'Note (required)'.tr : 'Note (optional)'.tr, controller: _note, onChanged: (s) => c.note.value = s)),
         Obx(
           () => c.error.value == null
               ? const SizedBox.shrink()

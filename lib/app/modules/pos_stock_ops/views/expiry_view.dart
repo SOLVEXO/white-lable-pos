@@ -112,7 +112,7 @@ class _ExpiryViewState extends State<ExpiryView> {
         final b = c.buckets.value;
         if (!reportsOnlineRx().value && b == null) return const ReportsNeedsInternet(subject: 'Expiring lots');
         if (b == null && c.loading.value) return const Center(child: CircularProgressIndicator(key: Key('expiryLoading')));
-        if (b == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (b == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         final p = context.palette;
         String money(int m) => Money.format(Money.fromMinor(m, b.exponent), currency: b.currency, exponent: b.exponent);
         Widget bucket(String key, String title, List<ExpiringLot> lots, StatusTone tone) => Column(

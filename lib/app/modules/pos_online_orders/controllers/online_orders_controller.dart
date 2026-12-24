@@ -138,7 +138,7 @@ class OnlineOrdersController extends GetxController {
         return (ok: true, message: r.message, order: fresh);
       }
       if (r.connectivityError) return (ok: false, message: 'Returning an online order needs an internet connection: the refund and the stock are done on the server.'.tr, order: null);
-      return (ok: false, message: r.message ?? 'The return was refused.', order: null);
+      return (ok: false, message: r.message ?? 'The return was refused.'.tr, order: null);
     } finally {
       busy.value = false;
     }

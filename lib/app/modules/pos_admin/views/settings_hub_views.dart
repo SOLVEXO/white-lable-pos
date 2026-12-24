@@ -67,8 +67,8 @@ class _SettingsHubViewState extends State<SettingsHubView> {
           ],
           if (c.error.value != null && s == null) ReportInfo(c.error.value!, warn: true),
           HubSection('Store', [
-            HubRow(icon: Icons.storefront_outlined, title: s?.businessName ?? 'Store profile', subtitle: s?.businessAddress ?? 'Name, address and tax ID (from the tax profile)', onTap: () => Get.toNamed(Routes.posTaxProfile), locked: true),
-            HubRow(icon: Icons.public_rounded, title: 'Store time zone'.tr, subtitle: s?.timeZone ?? 'Decides when a business day starts and ends', onTap: () => Get.toNamed(Routes.posStoreTimeZone)),
+            HubRow(icon: Icons.storefront_outlined, title: s?.businessName ?? 'Store profile'.tr, subtitle: s?.businessAddress ?? 'Name, address and tax ID (from the tax profile)'.tr, onTap: () => Get.toNamed(Routes.posTaxProfile), locked: true),
+            HubRow(icon: Icons.public_rounded, title: 'Store time zone'.tr, subtitle: s?.timeZone ?? 'Decides when a business day starts and ends'.tr, onTap: () => Get.toNamed(Routes.posStoreTimeZone)),
             // G6.1: features of backend release #2 — hidden when the server is older (closed testing against the G5.1 production API)
             if (ServerCapabilities.has('integrations')) HubRow(icon: Icons.hub_outlined, title: 'Integrations'.tr, subtitle: 'E-mail / SMS receipts, fiscal invoices, accounting export, API keys'.tr, onTap: () => Get.toNamed(Routes.posIntegrations), locked: true),
             if (ServerCapabilities.has('connectors')) HubRow(icon: Icons.payments_outlined, title: 'Payments setup'.tr, subtitle: 'Raast QR, card on a bank terminal'.tr, onTap: () => Get.toNamed(Routes.posPaymentsSetup), locked: true),
@@ -83,7 +83,7 @@ class _SettingsHubViewState extends State<SettingsHubView> {
               key: const Key('hubReceipt'),
               icon: Icons.receipt_long_outlined,
               title: 'Receipt designer'.tr,
-              subtitle: s == null ? 'What every receipt shows' : '${s.receipt.defaultPaperWidth} mm · ${ReceiptOptions.flags.where(s.receipt.flag).length} of ${ReceiptOptions.flags.length} items shown',
+              subtitle: s == null ? 'What every receipt shows'.tr : '${s.receipt.defaultPaperWidth} mm · ${ReceiptOptions.flags.where(s.receipt.flag).length} of ${ReceiptOptions.flags.length} items shown',
               onTap: () => Get.to(() => ReceiptDesignerView(controller: c)),
             ),
             HubRow(icon: Icons.print_outlined, title: 'Printer, drawer & sound'.tr, subtitle: 'This device'.tr, onTap: () => Get.toNamed(Routes.posSettings)),
@@ -98,7 +98,7 @@ class _SettingsHubViewState extends State<SettingsHubView> {
               key: const Key('hubSecurity'),
               icon: Icons.lock_clock_outlined,
               title: 'Security'.tr,
-              subtitle: s == null ? 'Auto-lock' : 'Auto-lock after ${s.security.autoLockMinutes} min · lock in background ${onOff(s.security.lockOnBackground)}',
+              subtitle: s == null ? 'Auto-lock'.tr : 'Auto-lock after ${s.security.autoLockMinutes} min · lock in background ${onOff(s.security.lockOnBackground)}',
               onTap: () => Get.to(() => SecuritySettingsView(controller: c)),
             ),
             HubRow(icon: Icons.shield_outlined, title: 'Activity log & integrity'.tr, subtitle: 'Who did what, and whether anything changed'.tr, onTap: () => Get.toNamed(Routes.posAuditLog), locked: true),
@@ -108,7 +108,7 @@ class _SettingsHubViewState extends State<SettingsHubView> {
               key: const Key('hubAlerts'),
               icon: Icons.notifications_none_rounded,
               title: 'Notifications'.tr,
-              subtitle: s == null ? 'Which alerts managers see' : '${AlertKeys.all.where(s.alert).length} of ${AlertKeys.all.length} alerts on',
+              subtitle: s == null ? 'Which alerts managers see'.tr : '${AlertKeys.all.where(s.alert).length} of ${AlertKeys.all.length} alerts on',
               onTap: () => Get.to(() => AlertSettingsView(controller: c)),
             ),
           ]),
@@ -138,7 +138,7 @@ class _SettingsBody extends StatelessWidget {
     final s = c.settings.value;
     if (!reportsOnlineRx().value && s == null) return ReportsNeedsInternet(subject: subject);
     if (s == null && c.loading.value) return const Center(child: CircularProgressIndicator(key: Key('settingsLoading')));
-    if (s == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+    if (s == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
     final p = context.palette;
     // the outcome of a save stays in sight above the list, wherever it is scrolled
     final banners = [
@@ -447,7 +447,7 @@ class SecuritySettingsView extends StatelessWidget {
             runSpacing: Space.s1,
             children: [
               for (final m in {...autoLockChoices, cur}.toList()..sort())
-                ChoiceChip(key: Key('autoLock_$m'), label: Text(m == 60 ? '1 hour' : '$m min'), selected: m == cur, onSelected: edit && m != cur ? (_) => c.setAutoLock(m) : null),
+                ChoiceChip(key: Key('autoLock_$m'), label: Text(m == 60 ? '1 hour'.tr : '$m min'), selected: m == cur, onSelected: edit && m != cur ? (_) => c.setAutoLock(m) : null),
             ],
           ),
           const SizedBox(height: Space.s3),
@@ -559,7 +559,7 @@ class _BackupSyncViewState extends State<BackupSyncView> {
               ReportRow(
                 key: const Key('syncSeal'),
                 title: 'Last audit seal'.tr,
-                subtitle: s.lastSealDay == null ? 'Days are sealed the night after' : '${storeDayLabel(s.lastSealDay!)} · ${s.lastSealRecords} records',
+                subtitle: s.lastSealDay == null ? 'Days are sealed the night after'.tr : '${storeDayLabel(s.lastSealDay!)} · ${s.lastSealRecords} records',
                 value: _ago(s.lastSealAt, now),
               ),
               if (s.timeZone != null) ReportRow(title: 'Store time zone'.tr, value: s.timeZone!),
@@ -567,7 +567,7 @@ class _BackupSyncViewState extends State<BackupSyncView> {
               for (final d in s.devices)
                 ReportRow(
                   key: Key('syncDevice_${d.id}'),
-                  title: d.name ?? 'Till',
+                  title: d.name ?? 'Till'.tr,
                   subtitle: [if (d.platform != null) d.platform!, if (d.appVersion != null) 'v${d.appVersion}'].join(' · '),
                   value: _ago(d.lastSeenAt, now),
                 ),
@@ -610,7 +610,7 @@ class _LogoSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: Space.s2),
               child: Row(children: [
-                Expanded(child: OutlinedButton.icon(key: const Key('logoUpload'), onPressed: c.logoBusy.value ? null : _pick, icon: const Icon(Icons.upload_rounded), label: Text(has ? 'Replace logo' : 'Upload logo'))),
+                Expanded(child: OutlinedButton.icon(key: const Key('logoUpload'), onPressed: c.logoBusy.value ? null : _pick, icon: const Icon(Icons.upload_rounded), label: Text(has ? 'Replace logo'.tr : 'Upload logo'.tr))),
                 if (has) ...[
                   const SizedBox(width: Space.s2),
                   Expanded(child: OutlinedButton.icon(key: const Key('logoRemove'), onPressed: c.logoBusy.value ? null : c.removeLogo, icon: const Icon(Icons.delete_outline_rounded), label: Text('Remove'.tr))),

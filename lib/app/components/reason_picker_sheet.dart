@@ -97,7 +97,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
           ],
         ),
         const SizedBox(height: Space.s3),
-        AppTextField(key: const Key('reasonNote'), label: _code == 'other' ? 'What happened?' : 'Note (optional)', controller: _note, maxLines: 2),
+        AppTextField(key: const Key('reasonNote'), label: _code == 'other' ? 'What happened?'.tr : 'Note (optional)'.tr, controller: _note, maxLines: 2),
         if (_error != null) ...[
           const SizedBox(height: Space.s2),
           Text(_error!, key: const Key('reasonError'), style: context.type.caption.copyWith(color: p.danger)),

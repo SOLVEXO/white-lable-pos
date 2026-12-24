@@ -124,7 +124,7 @@ class _Identity extends StatelessWidget {
               icon: Icons.point_of_sale_rounded,
               leading: const StoreBrandLogo(size: 64),
               title: 'Employee login'.tr,
-              subtitle: name.isEmpty ? 'Enter your email and 4-digit PIN' : '$name · enter your email and 4-digit PIN',
+              subtitle: name.isEmpty ? 'Enter your email and 4-digit PIN'.tr : '$name · enter your email and 4-digit PIN',
             );
             return b == null ? header('') : Obx(() => header(b.storeName.value));
           }),

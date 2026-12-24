@@ -41,15 +41,15 @@ Styles carry no colour; the widget adds one from the palette (`context.type.body
 
 | Style | Phone | Tablet | Family / weight |
 |---|---|---|---|
-| `display` | 32/40 | 40/48 | Manrope 800 |
-| `headline` | 24/32 | 28/36 | Manrope 700 |
-| `title` | 18/24 | 20/28 | Manrope 700 |
-| `subtitle` | 16/22 | 17/24 | DM Sans 600 |
-| `body` | 15/22 | 16/24 | DM Sans 400 |
-| `bodySmall` | 13/18 | 14/20 | DM Sans 400 |
-| `label` | 13/16 | 14/18 | DM Sans 600 |
-| `caption` | 12/16 | 12/16 | DM Sans 500 |
-| `amountXl` / `amountLg` / `amountMd` | 36 / 24 / 16 | 44 / 28 / 17 | Manrope with tabular figures — **every amount** |
+| `display` | 28/36 | 40/48 | Manrope 800 |
+| `headline` | 22/30 | 28/36 | Manrope 700 |
+| `title` | 17/23 | 20/28 | Manrope 700 |
+| `subtitle` | 15/21 | 17/24 | DM Sans 600 |
+| `body` | 14/20 | 16/24 | DM Sans 400 |
+| `bodySmall` | 12/17 | 14/20 | DM Sans 400 |
+| `label` | 12/16 | 14/18 | DM Sans 600 |
+| `caption` | 11/15 | 12/16 | DM Sans 500 |
+| `amountXl` / `amountLg` / `amountMd` | 32 / 22 / 15 | 44 / 28 / 17 | Manrope with tabular figures — **every amount** |
 | `amountSm` | 12/16 | 13/18 | Manrope 600, tabular: small figures under a line ("Rs120.00 each") (G6.3) |
 | `mono` | 12/16 | 13/18 | The platform's own monospace face (Menlo / Courier / system monospace; no font asset): the thermal-receipt preview's character columns, CSV text, API keys (G6.3) |
 | `amountDisplay` | 56/60 | 64/68 | Manrope 700, tabular: the one figure read from a distance (customer-facing QR amount, lock-screen clock) (G6.3) |
@@ -104,7 +104,7 @@ Manrope and DM Sans are variable fonts: each style sets the `wght` axis explicit
   4. offline → `AppBanner.offline()` above whatever this device last saw, with selling never blocked;
   5. older backend → the feature is simply absent (gated by `ServerCapabilities.has`), never an error.
 - **Lists:** `AppListRow`s with an `s2` gap, grouped by `AppSection`.
-- **Large text:** readable at text scale 1.3. Rows of side-by-side figures or buttons stack when `MediaQuery.textScalerOf(context).scale(16) > 19`. Figures may scale down (`FittedBox`) but never clip or wrap mid-number.
+- **Large text:** readable at text scale 1.2. Rows of side-by-side figures or buttons stack when `MediaQuery.textScalerOf(context).scale(16) > 19`. Figures may scale down (`FittedBox`) but never clip or wrap mid-number.
 - **Tablet:** cap the width (720), or use two columns for dashboards and master/detail screens.
 - **Dark:** nothing to do per screen when only palette tokens are used.
 
@@ -128,7 +128,7 @@ The guard's baseline is empty, and `test/design_guard_test.dart` fails if it eve
 
 **Placeholders:** `test/no_placeholder_guard_test.dart` fails on any "Coming soon" or "Soon" label in `lib/`. An entry links to its screen, or it is hidden.
 
-**Text scale:** the app honours OS text scaling up to `kMaxTextScale = 1.3` (`main.dart`). Every screen was checked at 1.3 against the real backend (`integration_test/g63_screens_shots_test.dart`, `G63_SCALE=1.3`).
+**Text scale:** the app honours OS text scaling up to `kMaxTextScale = 1.2` (`main.dart`). Every screen was checked at 1.3 (then capped to 1.2 in FIX-8) against the real backend (`integration_test/g63_screens_shots_test.dart`, `G63_SCALE=1.3`).
 
 **Theme (G6.4):**
 - **Default:** the app follows the device's light/dark setting.

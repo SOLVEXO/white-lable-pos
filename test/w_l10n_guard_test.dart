@@ -10,6 +10,10 @@ final _tr = RegExp(r"""'((?:[^'\\$\n]|\\.)*)'\.tr(?:Params)?\b""");
 // a string with a value in it that is NOT yet a '…@a0…'.trParams(…) template (complex expressions: plurals, conditionals) — listed in the baseline
 final _bareInterp = RegExp(r"""(?:\bText\(\s*|\blabel:\s*|\btitle:\s*|\bhint:\s*|\btooltip:\s*|\bsubtitle:\s*|\bhelper:\s*|\bCustomAppSnackbar\.[a-z]+\(\s*|\bhintText:\s*|\blabelText:\s*|\bmessage:\s*)'((?:[^'\\\n]|\\.)*\$(?:[^'\\\n]|\\.)*)'(?!\s*\.tr)""");
 
+// a conditional / dynamic literal on a visible line: `title: a ? 'X' : 'Y'`, `Text(open ? 'A' : 'B')` — each branch must be `.tr` too (M-3)
+final _visibleLine = RegExp(r"""\b(?:Text\(|label:|title:|subtitle:|hint:|hintText:|tooltip:|caption:|footnote:|message:|StatusBadge\(|SectionHeader\()""");
+final _branch = RegExp(r"""(?:(?<!\?)\?(?![?.])\s*|\s:\s+)'((?:[^'\\$\n]|\\.)*)'(?!\s*\)?\s*\.tr)(?=\s*(?:[:,)]|$))""");
+
 const _roots = ['lib/app/modules', 'lib/app/printing/ui', 'lib/app/components', 'lib/core/design/components', 'lib/app/data/services'];
 
 Iterable<File> _files() sync* {
@@ -39,6 +43,16 @@ void main() {
       for (final m in _bareInterp.allMatches(f.readAsStringSync())) {
         final t = m.group(1)!;
         if (RegExp(r'[A-Za-z]{3}').hasMatch(t.replaceAll(RegExp(r'\$\{[^}]*\}|\$\w+'), ''))) found.add('${f.path}|$t');
+      }
+    }
+    for (final f in _files()) {
+      for (final line in f.readAsLinesSync()) {
+        if (!_visibleLine.hasMatch(line) || !line.contains(RegExp(r'(?<!\?)\?(?![?.])'))) continue;
+        for (final m in _branch.allMatches(line)) {
+          final t = m.group(1)!;
+          if (!RegExp(r'[A-Za-z]{3}').hasMatch(t) || RegExp(r'^[a-z_]+\$').hasMatch(t) || t.contains('@a')) continue; // '@a0 item' is a trParams template // identifiers / keys are not words
+          found.add('${f.path}|$t');
+        }
       }
     }
     final fresh = found.difference(baseline);

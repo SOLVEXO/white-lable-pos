@@ -82,7 +82,7 @@ class PosPermissionsView extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s4),
                   child: AppButton(
                     key: const Key('permContinue'),
-                    label: c.afterSetup ? 'Continue' : 'Done',
+                    label: c.afterSetup ? 'Continue'.tr : 'Done'.tr,
                     onPressed: () => c.afterSetup ? Get.offAllNamed(Routes.posPinLogin) : Get.back<void>(),
                   ),
                 ),

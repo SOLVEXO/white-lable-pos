@@ -177,7 +177,7 @@ class _ItemsCard extends StatelessWidget {
     // signed-token-verified enforcement — see PosRole's doc comment.
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SectionHeader('Items', padding: EdgeInsets.zero),
+        SectionHeader('Items'.tr, padding: EdgeInsets.zero),
         if (sale.priceBookName != null) Text(key: const Key('salePriceBook'), 'Priced with: ${sale.priceBookName}', style: meta),
         const SizedBox(height: Space.s3),
         ...sale.items.map((item) => Padding(
@@ -328,7 +328,7 @@ class _ActionsSection extends StatelessWidget {
         if (sale.status != 'held' && sale.status != 'discarded')
           _ActionButton(
             key: const Key('openTaxInvoice'),
-            label: sale.invoice != null ? 'Tax invoice ${sale.invoice!.number}' : 'Tax invoice',
+            label: sale.invoice != null ? 'Tax invoice ${sale.invoice!.number}' : 'Tax invoice'.tr,
             variant: AppButtonVariant.secondary,
             icon: Icons.description_outlined,
             onTap: () => Get.toNamed(Routes.posTaxInvoice, arguments: sale.id),
@@ -386,5 +386,5 @@ class _ActionButton extends StatelessWidget {
 
 /// Display label for a tender method (cash / card / other).
 class PosPaymentMethodLabel {
-  static String of(String method) => switch (method) { 'cash' => 'Cash', 'card' => 'Card', 'raast_qr' => 'Raast', 'store_credit' => 'Store credit', _ => 'Bank / Other' };
+  static String of(String method) => switch (method) { 'cash' => 'Cash'.tr, 'card' => 'Card'.tr, 'raast_qr' => 'Raast'.tr, 'store_credit' => 'Store credit'.tr, _ => 'Bank / Other'.tr };
 }

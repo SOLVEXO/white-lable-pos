@@ -97,7 +97,7 @@ class PoDetailView extends StatelessWidget {
         if (!supplyOnlineRx().value && c.detail.value == null) return const SupplyNeedsInternet(subject: 'Purchase orders');
         final d = c.detail.value;
         if (c.loading.value && d == null) return const Center(child: CircularProgressIndicator(key: Key('supplyLoading')));
-        if (d == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (d == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         return RefreshIndicator(onRefresh: c.load, child: _content(context, d));
       }),
     );

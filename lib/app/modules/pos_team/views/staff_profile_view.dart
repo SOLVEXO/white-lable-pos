@@ -52,7 +52,7 @@ class _TeamMembersViewState extends State<TeamMembersView> {
               key: Key('member_${e.id}'),
               icon: e.role == 'manager' ? Icons.verified_user_outlined : Icons.person_outline_rounded,
               title: e.name,
-              subtitle: '${e.role == 'manager' ? 'Manager' : 'Cashier'}${e.status == 'inactive' ? ' · deactivated' : ''}',
+              subtitle: '${e.role == 'manager' ? 'Manager'.tr : 'Cashier'}${e.status == 'inactive' ? ' · deactivated'.tr : ''}',
               onTap: () => Get.to(() => StaffProfileView(employeeId: e.id, repository: widget.repository, storeId: widget.storeId)),
             ),
         if (people != null && people.isNotEmpty) Padding(padding: const EdgeInsets.all(Space.s3), child: Text('Edit people and PINs in Settings → Registers & team.'.tr, style: context.type.caption.copyWith(color: p.textMuted))),
@@ -107,7 +107,7 @@ class _StaffProfileViewState extends State<StaffProfileView> {
     final p = _p;
     String money(({int sales, int totalMinor}) w) => p?.cur == null ? '${w.sales} sales' : '${w.sales} · ${invMoney(w.totalMinor, p!.cur!)}';
     return HubScaffold(
-      title: p?.name ?? 'Profile',
+      title: p?.name ?? 'Profile'.tr,
       listKey: const Key('staffProfile'),
       children: [
         if (_loading && p == null) const Padding(padding: EdgeInsets.all(Space.s6), child: Center(child: CircularProgressIndicator())),
@@ -124,11 +124,11 @@ class _StaffProfileViewState extends State<StaffProfileView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(p.name, style: t.title.copyWith(color: pal.textPrimary)),
-                      Text('${p.role == 'manager' ? 'Manager' : 'Cashier'}${p.status == 'inactive' ? ' · deactivated' : ''}${p.email != null ? ' · ${p.email}' : ''}', style: t.caption.copyWith(color: pal.textSecondary)),
+                      Text('${p.role == 'manager' ? 'Manager'.tr : 'Cashier'}${p.status == 'inactive' ? ' · deactivated'.tr : ''}${p.email != null ? ' · ${p.email}' : ''}', style: t.caption.copyWith(color: pal.textSecondary)),
                     ],
                   ),
                 ),
-                StatusBadge(p.clockedIn ? 'Clocked in' : 'Not clocked in', key: const Key('staffClockState'), tone: p.clockedIn ? StatusTone.success : StatusTone.neutral),
+                StatusBadge(p.clockedIn ? 'Clocked in'.tr : 'Not clocked in'.tr, key: const Key('staffClockState'), tone: p.clockedIn ? StatusTone.success : StatusTone.neutral),
               ],
             ),
           ),

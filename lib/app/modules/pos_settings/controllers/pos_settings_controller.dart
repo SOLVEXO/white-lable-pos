@@ -623,7 +623,9 @@ class PosSettingsController extends GetxController {
                 children: [
                   if (report != null) ...[
                     _CashFlowRow(label: 'Opening Cash'.tr, amount: report.cashFlow.openingCash),
-                    _CashFlowRow(label: 'Cash Sales'.tr, amount: report.cashFlow.cashSales),
+                    _CashFlowRow(label: 'Cash Sales'.tr, amount: report.cashFlow.cashSalesGross),
+                    if (report.cashFlow.cashRefunds > 0) _CashFlowRow(label: 'Cash refunds'.tr, amount: -report.cashFlow.cashRefunds),
+                    if (report.cashFlow.giftCardCash > 0) _CashFlowRow(label: 'Gift cards sold (cash)'.tr, amount: report.cashFlow.giftCardCash),
                     _CashFlowRow(label: 'Cash In'.tr, amount: report.cashFlow.cashIn),
                     _CashFlowRow(label: 'Cash Out'.tr, amount: -report.cashFlow.cashOut),
                     Padding(padding: const EdgeInsets.symmetric(vertical: Space.s2), child: Divider(height: 1, color: p.border)),
@@ -659,7 +661,7 @@ class PosSettingsController extends GetxController {
                             variant: AppButtonVariant.ghost,
                             expand: false,
                             icon: Icons.calculate_outlined,
-                            label: closingDenominations.isEmpty ? 'Count notes & coins' : 'Counted ${closingDenominations.fold<int>(0, (n, d) => n + d.count)} notes & coins · edit',
+                            label: closingDenominations.isEmpty ? 'Count notes & coins'.tr : 'Counted ${closingDenominations.fold<int>(0, (n, d) => n + d.count)} notes & coins · edit',
                             onPressed: countClosingCash,
                           ),
                         ),

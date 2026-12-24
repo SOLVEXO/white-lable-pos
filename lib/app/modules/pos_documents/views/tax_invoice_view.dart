@@ -28,7 +28,7 @@ class TaxInvoiceView extends StatelessWidget {
             child: Obx(() {
               if (c.loading.value) return const Center(child: CircularProgressIndicator(key: Key('invoiceLoading')));
               final s = c.sale.value;
-              if (s == null) return Center(child: Text(c.error.value ?? 'Not found', key: const Key('invoiceError')));
+              if (s == null) return Center(child: Text(c.error.value ?? 'Not found'.tr, key: const Key('invoiceError')));
               final inv = s.invoice;
               String m(num v) => Money.format(v, currency: s.currency, exponent: s.currencyExponent);
               String mm(int? minor) => Money.format((minor ?? 0) / _p10(s.currencyExponent), currency: s.currency, exponent: s.currencyExponent);
@@ -52,7 +52,7 @@ class TaxInvoiceView extends StatelessWidget {
                           spacing: Space.s3,
                           runSpacing: Space.s1,
                           children: [
-                            StatusBadge(inv?.number ?? 'No invoice number', key: const Key('invoiceNumber'), tone: inv == null ? StatusTone.neutral : StatusTone.accent, icon: Icons.receipt_long_rounded),
+                            StatusBadge(inv?.number ?? 'No invoice number'.tr, key: const Key('invoiceNumber'), tone: inv == null ? StatusTone.neutral : StatusTone.accent, icon: Icons.receipt_long_rounded),
                             Text(localDigits(DateFormat('d MMM yyyy, HH:mm').format((inv?.issuedAt ?? s.createdAt).toLocal())), style: t.caption.copyWith(color: p.textMuted)),
                           ],
                         ),
@@ -114,7 +114,7 @@ class TaxInvoiceView extends StatelessWidget {
                   if (c.noticeFor('invoice:${c.sale.value?.id}') != null) Padding(padding: const EdgeInsets.only(bottom: Space.s2), child: Text(c.noticeFor('invoice:${c.sale.value?.id}')!, key: const Key('printNotice'), style: t.body.copyWith(color: c.printOk.value ? p.successFg : p.danger))),
                   Padding(
                     padding: const EdgeInsets.only(bottom: Space.s3),
-                    child: SizedBox(width: double.infinity, child: AppButton(key: const Key('invoicePrint'), label: c.isPrinted('invoice', c.sale.value?.id ?? '') ? 'Reprint' : 'Print original', icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : c.printInvoice)),
+                    child: SizedBox(width: double.infinity, child: AppButton(key: const Key('invoicePrint'), label: c.isPrinted('invoice', c.sale.value?.id ?? '') ? 'Reprint'.tr : 'Print original'.tr, icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : c.printInvoice)),
                   ),
                   AppButton(key: const Key('invoiceViewPdf'), label: 'View PDF'.tr, icon: Icons.picture_as_pdf_outlined, variant: AppButtonVariant.secondary, onPressed: c.busy.value ? null : c.viewInvoicePdf),
                   const SizedBox(height: Space.s3),
@@ -162,7 +162,7 @@ class _NoteRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(n.number, style: context.type.subtitle.copyWith(color: p.textPrimary)),
-                    Text('${n.kind == 'void' ? 'Void' : (n.scope == 'full' ? 'Full return' : 'Partial return')}${n.createdAt != null ? ' · ${localDigits(DateFormat('d MMM').format(n.createdAt!.toLocal()))}' : ''}', style: context.type.caption.copyWith(color: p.textMuted)),
+                    Text('${n.kind == 'void' ? 'Void'.tr : (n.scope == 'full' ? 'Full return'.tr : 'Partial return'.tr)}${n.createdAt != null ? ' · ${localDigits(DateFormat('d MMM').format(n.createdAt!.toLocal()))}' : ''}', style: context.type.caption.copyWith(color: p.textMuted)),
                   ],
                 ),
               ),

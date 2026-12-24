@@ -76,7 +76,10 @@ class _CashKeypadState extends State<CashKeypad> {
       ['4', '5', '6'],
       ['7', '8', '9'],
     ];
-    return Focus(
+    // A numeric pad is never mirrored: 1-2-3 stays 1-2-3 in Urdu too.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Focus(
       focusNode: _focus,
       onKeyEvent: _onKey,
       child: Column(
@@ -90,6 +93,7 @@ class _CashKeypadState extends State<CashKeypad> {
           ]),
         ],
       ),
+    ),
     );
   }
 

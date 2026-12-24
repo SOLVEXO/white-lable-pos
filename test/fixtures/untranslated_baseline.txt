@@ -99,3 +99,14 @@ lib/app/printing/ui/printers_sheet.dart|${roleLabel(pr.role)} · ${routeLabel(pr
 lib/core/design/components/app_toast.dart|${widget.title ?? 
 lib/core/design/components/product_tile.dart|$name, $priceText${_soldOut ? 
 lib/core/design/components/product_tile.dart|${stock! > 99 ? 
+lib/app/modules/pos_catalog_admin/views/bulk_barcode_sheet.dart|item now has
+lib/app/modules/pos_catalog_admin/views/bulk_barcode_sheet.dart|item has
+lib/app/modules/pos_catalog_admin/views/bulk_barcode_sheet.dart|item
+lib/app/modules/pos_reports/views/pulse_home_card.dart|week
+lib/app/modules/pos_reports/views/pulse_view.dart|item low on stock
+lib/app/modules/pos_reports/views/pulse_view.dart|items low on stock
+lib/app/modules/pos/views/dashboard_pulse.dart|item needs
+lib/app/modules/pos_integrations/views/pos_integrations_view.dart|document needs
+lib/app/modules/pos_supply/views/supplier_profile_view.dart|received / ordered
+lib/app/printing/ui/print_labels_sheet.dart|label
+lib/app/printing/ui/print_labels_sheet.dart|item has

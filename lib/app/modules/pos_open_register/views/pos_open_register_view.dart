@@ -129,7 +129,7 @@ class PosOpenRegisterView extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(Space.s6, Space.s2, Space.s6, Space.s4),
                   child: Obx(
                     () => AppButton(
-                      label: c.isOpening.value ? 'Opening...' : 'Open Register & Start Shift',
+                      label: c.isOpening.value ? 'Opening...'.tr : 'Open Register & Start Shift'.tr,
                       size: AppButtonSize.lg,
                       loading: c.isOpening.value,
                       onPressed: c.isOpening.value ? null : c.openRegister,

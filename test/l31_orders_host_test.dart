@@ -85,8 +85,14 @@ void main() {
     expect(find.byKey(const Key('ordersSegment')), findsOneWidget);
     expect(find.text('Sales'), findsOneWidget);
     expect(find.text('Online orders'), findsOneWidget);
+    expect(find.byKey(const Key('returnExchangeButton')), findsOneWidget);
+    await t.tap(find.byKey(const Key('returnExchangeButton')));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(milliseconds: 500));
     expect(find.byKey(const Key('startExchange')), findsOneWidget);
     expect(find.byKey(const Key('startOfflineReturn')), findsOneWidget);
+    await t.tapAt(const Offset(5, 5));
+    await t.pump(const Duration(milliseconds: 500));
 
     await t.tap(find.text('Online orders'));
     await t.pump(const Duration(milliseconds: 500));

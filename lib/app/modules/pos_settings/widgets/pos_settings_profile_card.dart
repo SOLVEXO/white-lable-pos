@@ -29,7 +29,7 @@ class PosSettingsProfileCard extends StatelessWidget {
                     style: context.type.bodySmall.copyWith(color: p.textSecondary),
                   ),
                   const SizedBox(height: Space.s2),
-                  StatusBadge('Shift open since ${controller.shiftSince.value}', tone: StatusTone.success, dot: true),
+                  StatusBadge('Shift open since @a0'.trParams({'a0': controller.shiftSince.value}), tone: StatusTone.success, dot: true),
                 ],
               ),
             ),

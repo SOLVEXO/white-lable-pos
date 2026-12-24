@@ -168,7 +168,10 @@ class _PinPadState extends State<PinPad> {
   @override
   Widget build(BuildContext context) {
     final keyH = context.isPhone ? 64.0 : 72.0;
-    return Focus(
+    // A numeric pad is never mirrored: 1-2-3 stays 1-2-3 in Urdu too.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Focus(
       focusNode: _focus,
       autofocus: widget.autofocus,
       onKeyEvent: _onKey,
@@ -215,6 +218,7 @@ class _PinPadState extends State<PinPad> {
           ],
         ),
       ),
+    ),
     );
   }
 

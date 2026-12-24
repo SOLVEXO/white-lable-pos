@@ -136,7 +136,7 @@ class ReachabilityService extends GetxController with WidgetsBindingObserver {
     });
     _connSub?.cancel();
     final changes = connectivityChanges ?? _platformConnectivity();
-    _connSub = changes?.listen((_) => unawaited(check(force: true))); // the network changed: find out now
+    _connSub = changes?.listen((_) => unawaited(recheckNow())); // the network changed: find out now
     unawaited(check());
   }
 
@@ -151,7 +151,31 @@ class ReachabilityService extends GetxController with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
-    if (_foreground) unawaited(check(force: true)); // coming back: find out now
+    if (_foreground) unawaited(recheckNow()); // coming back: find out now
+  }
+
+  Timer? _burst;
+
+  /// The network changed or the app came back: probe NOW (a probe that was started on the old network and is still hanging is not waited
+  /// for), forget the back-off, and while the server still does not answer retry after 1 s, 2 s, 4 s … (a Wi-Fi that was just joined often
+  /// has no route for the first second). Recovery is seconds, not the next 15 s back-off tick.
+  Future<bool> recheckNow() async {
+    _burst?.cancel();
+    _currentOpenFor = Duration.zero;
+    _nextProbeAt = null;
+    _inFlight = null; // drop the stale probe; a late answer of it still only reports success/failure
+    final ok = await check(force: true);
+    if (!ok) _scheduleBurst(const Duration(seconds: 1), 0);
+    return ok;
+  }
+
+  void _scheduleBurst(Duration after, int n) {
+    if (n >= 5) return;
+    _burst = Timer(after, () async {
+      if (isClosed || (isUp && _consecutiveFailures == 0)) return;
+      final ok = await check(force: true);
+      if (!ok) _scheduleBurst(Duration(milliseconds: (after.inMilliseconds * 2).clamp(1000, 8000)), n + 1);
+    });
   }
 
   /// One probe, with the breaker rules. Concurrent callers share the same probe. While the circuit is open and its pause has not passed,
@@ -214,6 +238,7 @@ class ReachabilityService extends GetxController with WidgetsBindingObserver {
   @override
   void onClose() {
     _timer?.cancel();
+    _burst?.cancel();
     _connSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.onClose();

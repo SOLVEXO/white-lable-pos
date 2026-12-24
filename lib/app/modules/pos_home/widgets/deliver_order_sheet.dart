@@ -95,7 +95,7 @@ class _DeliverOrderSheetState extends State<DeliverOrderSheet> {
           ),
           if (error != null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(error!, key: const Key('deliverError'), style: context.type.body.copyWith(color: context.palette.dangerFg))),
           const SizedBox(height: Space.s3),
-          AppButton(key: const Key('deliverSubmit'), label: busy ? 'Creating…' : 'Create order', onPressed: busy ? null : _send),
+          AppButton(key: const Key('deliverSubmit'), label: busy ? 'Creating…'.tr : 'Create order'.tr, onPressed: busy ? null : _send),
         ]),
       ),
     );

@@ -84,7 +84,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
         Obx(
           () => AppTextField(
             key: const Key('exAmount'),
-            label: c.cur == null ? 'Amount' : 'Amount (${c.cur!.code})',
+            label: c.cur == null ? 'Amount'.tr : 'Amount (${c.cur!.code})',
             controller: _amount,
             mono: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -124,7 +124,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
                 ),
         ),
         const SizedBox(height: Space.s3),
-        Obx(() => AppTextField(key: const Key('exNote'), label: c.noteRequired ? 'Note (required)' : 'Note (optional)', controller: _note, onChanged: (s) => c.note.value = s)),
+        Obx(() => AppTextField(key: const Key('exNote'), label: c.noteRequired ? 'Note (required)'.tr : 'Note (optional)'.tr, controller: _note, onChanged: (s) => c.note.value = s)),
         const SizedBox(height: Space.s3),
         Obx(() {
           final f = c.photo.value;
@@ -151,7 +151,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
               Expanded(
                 child: AppButton(
                   key: const Key('exPhoto'),
-                  label: f == null ? 'Add receipt photo' : 'Change photo',
+                  label: f == null ? 'Add receipt photo'.tr : 'Change photo'.tr,
                   variant: AppButtonVariant.secondary,
                   icon: Icons.photo_camera_outlined,
                   onPressed: _choosePhoto,
@@ -175,7 +175,7 @@ class _ExpenseFormSheetState extends State<ExpenseFormSheet> {
                 ),
         ),
         const SizedBox(height: Space.s3),
-        Obx(() => AppButton(key: const Key('exConfirm'), label: cashOnlineRx().value ? 'Save expense' : 'Save on this device', loading: c.busy.value, onPressed: c.canSubmit ? _save : null)),
+        Obx(() => AppButton(key: const Key('exConfirm'), label: cashOnlineRx().value ? 'Save expense'.tr : 'Save on this device'.tr, loading: c.busy.value, onPressed: c.canSubmit ? _save : null)),
         const SizedBox(height: Space.s2),
       ],
     );

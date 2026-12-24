@@ -56,7 +56,7 @@ class _DayOrdersViewState extends State<DayOrdersView> {
               for (final s in c.sales)
                 ReportRow(
                   key: Key('daySale_${s.id}'),
-                  title: s.saleNumber.isEmpty ? 'Sale' : s.saleNumber,
+                  title: s.saleNumber.isEmpty ? 'Sale'.tr : s.saleNumber,
                   subtitle: [_hm(s.createdAt), if ((s.employeeName ?? '').isNotEmpty) s.employeeName!, s.paymentMethod].join(' · '),
                   value: _saleMoney(s),
                   detail: s.status == 'completed' ? null : s.status.replaceAll('_', ' '),

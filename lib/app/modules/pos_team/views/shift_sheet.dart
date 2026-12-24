@@ -17,7 +17,7 @@ class ShiftSheet extends StatefulWidget {
     ShiftSheet(
       controller: controller ?? ShiftController(existing: existing, presetDay: day),
     ),
-    title: existing == null ? 'Add shift' : 'Edit shift',
+    title: existing == null ? 'Add shift'.tr : 'Edit shift'.tr,
   );
 
   @override
@@ -151,7 +151,7 @@ class _ShiftSheetState extends State<ShiftSheet> {
                 ),
         ),
         const SizedBox(height: Space.s3),
-        Obx(() => AppButton(key: const Key('shiftSave'), label: c.isEdit ? 'Save changes' : 'Add shift', loading: c.busy.value, onPressed: c.canSubmit && teamOnlineRx().value ? _save : null)),
+        Obx(() => AppButton(key: const Key('shiftSave'), label: c.isEdit ? 'Save changes'.tr : 'Add shift'.tr, loading: c.busy.value, onPressed: c.canSubmit && teamOnlineRx().value ? _save : null)),
         const SizedBox(height: Space.s2),
       ],
     );

@@ -58,7 +58,7 @@ class PosSessionHistoryView extends StatelessWidget {
         if (c.sessions.isEmpty) {
           return EmptyState(
             icon: Icons.history_rounded,
-            title: c.currentRegisterOnly.value ? 'No past shifts yet on this register.' : 'No past shifts yet.',
+            title: c.currentRegisterOnly.value ? 'No past shifts yet on this register.'.tr : 'No past shifts yet.'.tr,
           );
         }
         return RefreshIndicator(
@@ -98,7 +98,7 @@ class _SessionTile extends StatelessWidget {
       icon: isOpen ? Icons.lock_open_rounded : Icons.lock_rounded,
       tone: isOpen ? StatusTone.success : StatusTone.neutral,
       title: localDigits(DateFormat('MMM d, y  h:mm a').format(session.openedAt.toLocal())),
-      subtitle: session.isForceClosed ? 'Force closed' : (isOpen ? 'Currently open' : '${session.totalTransactions} transactions'),
+      subtitle: session.isForceClosed ? 'Force closed'.tr : (isOpen ? 'Currently open'.tr : '${session.totalTransactions} transactions'),
       trailing: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 140),
         child: AmountText(Money.format(session.totalSales), style: context.type.amountMd, color: p.accentFg, animate: false, alignment: MainAxisAlignment.end),

@@ -165,7 +165,7 @@ class StoreSettingsController extends GetxController {
         'FILE_TYPE' => 'Use a JPEG, PNG or WebP image.',
         'FILE_TOO_LARGE' => 'The logo can be at most 2 MB.',
         'POS_ACTION_FORBIDDEN' => 'Only the owner can change the logo.',
-        _ => settingsErrorMessage(code, message: message ?? 'Could not save the logo. Try again.'),
+        _ => settingsErrorMessage(code, message: message ?? 'Could not save the logo. Try again.'.tr),
       };
 
   /// header / footer / promo: an empty field clears the line

@@ -132,7 +132,7 @@ class _InvCountViewState extends State<InvCountView> {
         const SizedBox(height: Space.s3),
         Text('No stock count is open'.tr, style: t.title.copyWith(color: p.textPrimary)),
         const SizedBox(height: Space.s1),
-        Text(c.canManage ? 'Start a count, then scan each item and enter how many you see.' : 'Ask a manager to start a stock count.', style: t.body.copyWith(color: p.textSecondary)),
+        Text(c.canManage ? 'Start a count, then scan each item and enter how many you see.'.tr : 'Ask a manager to start a stock count.'.tr, style: t.body.copyWith(color: p.textSecondary)),
         if (c.error.value != null)
           Padding(
             padding: const EdgeInsets.only(top: Space.s3),
@@ -159,7 +159,7 @@ class _InvCountViewState extends State<InvCountView> {
                     Expanded(
                       child: Text('@a0  ·  @a1 of @a2 counted'.trParams({'a0': invDate(h.startedAt), 'a1': '${h.countedCount}', 'a2': '${h.items.length}'}), style: t.body.copyWith(color: p.textPrimary)),
                     ),
-                    StatusBadge(h.status == 'completed' ? 'Finished' : (h.status == 'cancelled' ? 'Cancelled' : 'Open'), tone: h.status == 'completed' ? StatusTone.success : StatusTone.neutral),
+                    StatusBadge(h.status == 'completed' ? 'Finished'.tr : (h.status == 'cancelled' ? 'Cancelled'.tr : 'Open'.tr), tone: h.status == 'completed' ? StatusTone.success : StatusTone.neutral),
                   ],
                 ),
               ),

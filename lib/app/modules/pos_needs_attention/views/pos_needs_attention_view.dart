@@ -232,7 +232,7 @@ class _UnsyncedTile extends StatelessWidget {
             AppButton(label: 'Retry'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.retry(r)),
             Obx(
               () => AppButton(
-                label: c.isManager.value ? 'Discard…' : 'Discard (manager)',
+                label: c.isManager.value ? 'Discard…'.tr : 'Discard (manager)'.tr,
                 variant: AppButtonVariant.secondary,
                 expand: false,
                 onPressed: c.isManager.value ? () => c.discard(r) : null,
@@ -275,7 +275,7 @@ class _CashTile extends StatelessWidget {
             Obx(
               () => AppButton(
                 key: Key('cashDismiss_${r.id}'),
-                label: c.isManager.value ? 'Dismiss…' : 'Dismiss (manager)',
+                label: c.isManager.value ? 'Dismiss…'.tr : 'Dismiss (manager)'.tr,
                 variant: AppButtonVariant.secondary,
                 expand: false,
                 onPressed: c.isManager.value ? () => c.dismissCash(r) : null,
@@ -354,7 +354,7 @@ class _ClockQueueTile extends StatelessWidget {
             Obx(
               () => AppButton(
                 key: Key('clockDismiss_${r.id}'),
-                label: c.isManager.value ? 'Dismiss…' : 'Dismiss (manager)',
+                label: c.isManager.value ? 'Dismiss…'.tr : 'Dismiss (manager)'.tr,
                 variant: AppButtonVariant.secondary,
                 expand: false,
                 onPressed: c.isManager.value ? () => c.dismissClock(r) : null,
@@ -383,7 +383,7 @@ class _FlaggedTile extends StatelessWidget {
         _actions([
           Obx(
             () => AppButton(
-              label: c.isManager.value ? 'Mark reviewed…' : 'Mark reviewed (manager)',
+              label: c.isManager.value ? 'Mark reviewed…'.tr : 'Mark reviewed (manager)'.tr,
               variant: AppButtonVariant.secondary,
               expand: false,
               onPressed: c.isManager.value ? () => c.markReviewed(sale) : null,
@@ -434,7 +434,7 @@ class _DigitalTile extends StatelessWidget {
               AppButton(key: const Key('digitalAttach'), label: 'Attach to sale…'.tr, variant: AppButtonVariant.secondary, expand: false, onPressed: () => c.attachToSale(i)),
             AppButton(
               key: const Key('digitalRefund'),
-              label: i.reason == PosAttentionReason.refundFailed ? 'Retry refund' : 'Refund…',
+              label: i.reason == PosAttentionReason.refundFailed ? 'Retry refund'.tr : 'Refund…'.tr,
               variant: AppButtonVariant.secondary,
               expand: false,
               onPressed: () => c.refund(i),

@@ -26,12 +26,12 @@ class PosStockHubView extends StatelessWidget {
               HubRow(icon: Icons.inventory_2_outlined, title: 'Products'.tr, subtitle: 'Search the catalogue and see prices'.tr, onTap: () => Get.toNamed(Routes.posProducts)),
             ]),
             HubSection('Stock', [
-              HubRow(icon: Icons.fact_check_outlined, title: 'Stock on hand'.tr, subtitle: a.canManage ? 'Levels, low stock and adjustments' : 'Levels and low stock', onTap: () => Get.toNamed(Routes.posInventory)),
+              HubRow(icon: Icons.fact_check_outlined, title: 'Stock on hand'.tr, subtitle: a.canManage ? 'Levels, low stock and adjustments'.tr : 'Levels and low stock'.tr, onTap: () => Get.toNamed(Routes.posInventory)),
               // G3.4: a cashier receives stock against approved purchase orders (no costs); managers get the whole supply area
               HubRow(
                 icon: Icons.move_to_inbox_outlined,
-                title: a.canManage ? 'Suppliers & receiving' : 'Receive stock',
-                subtitle: a.canManage ? 'Purchase orders, receiving and payables' : 'Receive goods against an approved purchase order',
+                title: a.canManage ? 'Suppliers & receiving'.tr : 'Receive stock'.tr,
+                subtitle: a.canManage ? 'Purchase orders, receiving and payables'.tr : 'Receive goods against an approved purchase order'.tr,
                 onTap: () => Get.toNamed(a.canManage ? Routes.posSupply : Routes.posSupplyOrders),
               ),
               if (a.canManage) HubRow(icon: Icons.history_rounded, title: 'Stock activity'.tr, subtitle: 'Every change to stock, with who and why'.tr, onTap: () => Get.toNamed(Routes.posStockActivity), locked: true),
