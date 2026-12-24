@@ -152,4 +152,11 @@ const Map<String, String> urduPart6 = {
   'returned @a0': 'واپس @a0',
   'kg': 'کلو',
   'Scan to pay @a0': 'ادائیگی کے لیے اسکین کریں @a0',
+  'How many to void?': 'کتنے منسوخ کرنے ہیں؟',
+  'Void @a0 × @a1 already sent to the kitchen': 'کچن کو بھیجی جا چکی @a0 × @a1 منسوخ کریں',
+  'Nothing to void.': 'منسوخ کرنے کے لیے کچھ نہیں۔',
+  'The void is on the kitchen screen, but the slip did not print: @a0': 'منسوخی کچن اسکرین پر ہے، مگر پرچی پرنٹ نہیں ہوئی: @a0',
+  'Voided — the kitchen has been told.': 'منسوخ ہو گیا — کچن کو بتا دیا گیا۔',
+  'Void': 'منسوخ',
+  'VOID — do not make': 'منسوخ — نہ بنائیں',
 };

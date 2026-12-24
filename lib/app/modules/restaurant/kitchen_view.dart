@@ -65,16 +65,17 @@ class _KitchenDisplayViewState extends State<KitchenDisplayView> {
               width: 280,
               child: AppCard(
                 key: Key('job_${e.key}'),
-                color: now.difference(e.at).inMinutes >= 15 && e.state != KitchenState.ready ? p.warningSoft : null,
+                color: e.job.isVoid ? p.dangerSoft : (now.difference(e.at).inMinutes >= 15 && e.state != KitchenState.ready ? p.warningSoft : null),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [
                     Expanded(child: Text(e.job.kind == OrderKind.dineIn ? '${'Table'.tr} ${e.tableName}' : (e.job.kind == OrderKind.takeaway ? 'Takeaway'.tr : 'Delivery'.tr), style: t.title)),
                     Text('${now.difference(e.at).inMinutes} ${'min'.tr}', key: Key('age_${e.key}'), style: t.label),
                   ]),
+                  if (e.job.isVoid) Text('VOID — do not make'.tr, key: Key('voidBanner_${e.key}'), style: t.title.copyWith(color: p.danger)),
                   if (e.job.station != null) Text(e.job.station!.name, style: t.caption.copyWith(color: p.textSecondary)),
                   const Divider(),
                   for (final l in e.job.lines) ...[
-                    Text('${l.qty} × ${l.name}', style: t.body),
+                    Text('${l.qty} × ${l.name}', style: e.job.isVoid ? t.body.copyWith(decoration: TextDecoration.lineThrough, color: p.danger) : t.body),
                     if (l.note != null && l.note!.isNotEmpty) Text('» ${l.note}', style: t.caption.copyWith(color: p.warningFg)),
                   ],
                   const SizedBox(height: Space.s2),

@@ -152,15 +152,18 @@ class TicketOps {
 
 /// One job for one kitchen station: what is new since the last send, grouped by course.
 class KitchenJob {
-  const KitchenJob({required this.station, required this.ticketId, required this.tableId, required this.kind, required this.lines});
+  const KitchenJob({required this.station, required this.ticketId, required this.tableId, required this.kind, required this.lines, this.isVoid = false});
   final KitchenStation? station;
+
+  /// FIX-4: a VOID of units the kitchen already had (shown red on the kitchen screen, printed as a VOID slip)
+  final bool isVoid;
   final String ticketId;
   final String? tableId;
   final OrderKind kind;
   final List<({String name, int qty, int course, String? note})> lines;
 
   Map<String, dynamic> toJson() => {
-        'ticketId': ticketId, 'stationId': station?.id, 'stationName': station?.name, 'tableId': tableId, 'kind': kind.name,
+        'ticketId': ticketId, 'stationId': station?.id, 'stationName': station?.name, 'tableId': tableId, 'kind': kind.name, if (isVoid) 'void': true,
         'lines': [for (final l in lines) {'name': l.name, 'qty': l.qty, 'course': l.course, 'note': l.note}],
       };
 }

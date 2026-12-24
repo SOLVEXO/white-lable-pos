@@ -3586,6 +3586,22 @@ class PosRepository {
     }
   }
 
+  /// FIX-4: reports a manager-approved void of a line the kitchen already had. `answered` = the server gave a final answer (done or refused),
+  /// false = a connection problem (keep it and try again). An older server (no `restaurantVoid`) is a final "nothing to do".
+  Future<({bool answered, bool recorded})> reportKitchenVoid(String storeId, Map<String, dynamic> body, {required String approverToken}) async {
+    if (!ServerCapabilities.has('restaurantVoid')) return (answered: true, recorded: false);
+    try {
+      final res = await _client.post('${ApiConstants.apiPrefix}/pos/store/restaurant/$storeId/kitchen-void', data: body, requiresAuth: true, headers: {...await _employeeAuthHeaders(), 'x-pos-approver-token': approverToken});
+      return (answered: true, recorded: _ok(res));
+    } on DioException catch (e) {
+      _logDioError('reportKitchenVoid', e);
+      final code = e.response?.statusCode;
+      return (answered: code != null && code >= 400 && code < 500, recorded: false);
+    } catch (_) {
+      return (answered: false, recorded: false);
+    }
+  }
+
   // ── L11 insights (read-only; managers / the owner) ──
   /// null = not available (offline, older backend, no permission).
   Future<Insights?> insights(String storeId, {int days = 30}) => !ServerCapabilities.has('insights') ? Future.value(null) : _invGet<Insights>('insights', '${ApiConstants.apiPrefix}/pos/insights/$storeId', (d) => Insights.fromJson(d), query: {'days': days});
