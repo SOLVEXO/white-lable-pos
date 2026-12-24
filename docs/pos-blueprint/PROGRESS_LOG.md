@@ -137,3 +137,10 @@ Screenshot passes (`*_screens_shots_test.dart`) are not flows; the G5.1 one pass
 - Display device: same screen → "Use this device as the customer screen" (scan QR or type code) → full-screen canvas; LAN client auto-reconnects, relay long-poll as fallback; long-press leaves.
 - Android secondary display: own Kotlin (`SecondDisplay.kt`, Presentation + second Flutter engine, entrypoint `secondDisplayEntry`); used automatically when the device has a presentation display.
 - TO ADD LATER: the Kotlin was NOT compiled here (local Gradle needs another JDK) nor run on hardware — verify with a debug build on a dual-screen device; payment QR on the display (lives inside the payment sheet); loyalty prompt; auto-start of a dedicated display tablet after reboot; iOS local-network permission text is already present.
+
+## UI wiring round — L8 (restaurant)
+- Shown only when the store's restaurant setting is on (cached setup; Home "Tables" tile + More → Restaurant).
+- Floor screen: tables by floor with what is owed; takeaway / delivery bills; open bills persisted on the device (survive restart, work offline).
+- Bill screen: add items from the menu, qty ±, courses, notes to the kitchen, Send to kitchen (per course "Send Main"), split a line to a new bill, merge bills, move table, Charge (the bill's lines become the Sell cart; the bill closes when the sale completes).
+- Kitchen: per-station slip on the station's printer (printer role `kitchen`), Kitchen Display (this device, or a paired tablet over LAN with the server relay as fallback), bump New → Preparing → Ready → Served (idempotent), reprint.
+- TO ADD LATER: restaurant setup editor in the app (web panel owns it; `PUT /api/pos/store/restaurant`), modifiers/variants on a bill line, split by seat / equal parts UI (logic `TicketOps.splitEvenly` exists), voiding a sent line with manager approval, payment of a split bill as one sale per part is done by charging each bill separately, kitchen printing was tested with no printers (bytes builder only), KDS auto-start on a dedicated tablet.

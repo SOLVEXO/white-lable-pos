@@ -7,6 +7,7 @@ import 'package:solvexo_pos/app/data/models/pos/pos_payment_intent_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_report_model.dart';
 import 'package:solvexo_pos/app/data/services/network_status_service.dart';
 import 'package:solvexo_pos/app/modules/pos/controllers/dashboard_alerts_controller.dart';
+import 'package:solvexo_pos/app/data/restaurant/restaurant_service.dart';
 import 'package:solvexo_pos/app/modules/pos/controllers/pos_bottom_nav_controller.dart';
 import 'package:solvexo_pos/app/modules/pos/controllers/pos_home_tab_controller.dart';
 import 'package:solvexo_pos/app/modules/pos/utils/pos_access.dart';
@@ -432,10 +433,13 @@ class _Actions extends StatelessWidget {
   final PosAccess access;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() => _grid(context));
+
+  Widget _grid(BuildContext context) {
     final m = access.canManage;
     final items = <_Action>[
       _Action(keyName: 'newSale', icon: Icons.point_of_sale_rounded, label: 'New sale'.tr, primary: true, onTap: () => PosHomeTabView.goTab(PosBottomNavController.saleTab)),
+      if (RestaurantService.shared.setup.value.enabled) _Action(keyName: 'tables', icon: Icons.table_restaurant_outlined, label: 'Tables'.tr, onTap: () => Get.toNamed(Routes.posTables)),
       _Action(keyName: 'heldSales', icon: Icons.pause_circle_outline_rounded, label: 'Held sales'.tr, onTap: () => Get.toNamed(Routes.posHeldSales)),
       _Action(keyName: 'products', icon: Icons.inventory_2_outlined, label: 'Products'.tr, onTap: () => Get.toNamed(Routes.posProducts)),
       _Action(keyName: 'orders', icon: Icons.receipt_long_outlined, label: 'Orders'.tr, onTap: () => PosHomeTabView.goTab(PosBottomNavController.ordersTab)),

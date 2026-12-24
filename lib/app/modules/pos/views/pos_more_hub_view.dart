@@ -7,6 +7,7 @@ import 'package:solvexo_pos/app/modules/pos_team/controllers/clock_controller.da
 import 'package:solvexo_pos/app/modules/pos/utils/pos_access.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_hub_widgets.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
+import 'package:solvexo_pos/app/data/restaurant/restaurant_service.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 
 /// The More tab: everything that is not selling, orders or stock, grouped, with the rows each role may open. Every row opens an
@@ -73,6 +74,7 @@ class PosMoreHubView extends StatelessWidget {
           if (a.canManage) HubRow(icon: Icons.insights_rounded, title: 'Reports'.tr, subtitle: 'Sales, profit, products, tax, payments, cashiers, hours'.tr, onTap: () => Get.toNamed(Routes.posReports)),
           if (!a.canManage) HubRow(icon: Icons.insights_rounded, title: 'My sales'.tr, subtitle: 'Your sales, returns and hours'.tr, onTap: () => Get.toNamed(Routes.posReport, arguments: {'kind': 'cashiers'})),
         ]),
+        Obx(() => RestaurantService.shared.setup.value.enabled ? HubSection('Restaurant', [HubRow(icon: Icons.table_restaurant_outlined, title: 'Tables & kitchen'.tr, subtitle: 'Open bills, split, send to the kitchen'.tr, onTap: () => Get.toNamed(Routes.posTables))]) : const SizedBox.shrink()),
         HubSection('Cash', [
           HubRow(icon: Icons.account_balance_wallet_outlined, title: 'Cash & expenses'.tr, subtitle: a.canManage ? 'Cash in / out, expenses and the daybook' : 'Cash in / out, your expenses and your shifts', onTap: () => Get.toNamed(Routes.posCash)),
         ]),
