@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/services/network_printer_transport.dart';
+import 'package:solvexo_pos/app/data/terminal/vendor_sdk.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
 import 'package:solvexo_pos/app/printing/models/printer_preset.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
@@ -27,7 +28,10 @@ String languageLabel(PrinterLanguage l) => switch (l) { PrinterLanguage.escpos =
 
 /// Settings → Printers: every printer set up on this device (receipt, label, kitchen), add / test / remove.
 class PrintersSheet extends StatelessWidget {
-  const PrintersSheet({super.key, required this.service, this.discovery, this.canEdit = true});
+  const PrintersSheet({super.key, required this.service, this.discovery, this.canEdit = true, this.identity});
+
+  /// Replaced in tests; the real one asks the device who made it.
+  final Future<DeviceIdentity> Function()? identity;
   final ThermalPrinterService service;
   final NetworkPrinterDiscovery? discovery;
   final bool canEdit;
@@ -81,6 +85,22 @@ class PrintersSheet extends StatelessWidget {
                       : null,
                 ),
               ),
+            FutureBuilder<DeviceIdentity>(
+              future: (identity ?? DeviceIdentity.read)(),
+              builder: (ctx, snap) {
+                final v = snap.data == null ? TerminalVendor.none : TerminalDetector.detect(snap.data!);
+                if (v == TerminalVendor.none) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: Space.s2),
+                  child: Container(
+                    key: const Key('terminalDetected'),
+                    padding: const EdgeInsets.all(Space.s3),
+                    decoration: BoxDecoration(color: p.accentSoft, borderRadius: Radii.rMd),
+                    child: Text('Terminal detected: @a0. Its built-in printer needs the maker\'s SDK, which is not installed yet — print over Bluetooth, USB or Wi-Fi for now.'.trParams({'a0': v.name.toUpperCase()}), style: context.type.caption.copyWith(color: p.textPrimary)),
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: Space.s2),
             AppButton(key: const Key('addPrinter'), label: 'Add printer'.tr, icon: Icons.add_rounded, expand: true, onPressed: canEdit ? () => _add(context) : null),
             if (!canEdit)

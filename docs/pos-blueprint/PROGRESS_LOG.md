@@ -144,3 +144,7 @@ Screenshot passes (`*_screens_shots_test.dart`) are not flows; the G5.1 one pass
 - Bill screen: add items from the menu, qty ±, courses, notes to the kitchen, Send to kitchen (per course "Send Main"), split a line to a new bill, merge bills, move table, Charge (the bill's lines become the Sell cart; the bill closes when the sale completes).
 - Kitchen: per-station slip on the station's printer (printer role `kitchen`), Kitchen Display (this device, or a paired tablet over LAN with the server relay as fallback), bump New → Preparing → Ready → Served (idempotent), reprint.
 - TO ADD LATER: restaurant setup editor in the app (web panel owns it; `PUT /api/pos/store/restaurant`), modifiers/variants on a bill line, split by seat / equal parts UI (logic `TicketOps.splitEvenly` exists), voiding a sent line with manager approval, payment of a split bill as one sale per part is done by charging each bill separately, kitchen printing was tested with no printers (bytes builder only), KDS auto-start on a dedicated tablet.
+
+## UI wiring round — L9
+- Settings → Printers shows "Terminal detected: SUNMI / IMIN / PAX …" when the device identity (own Android channel `solvexo/device_identity`) matches; interface + mocks unchanged, no vendor SDK added.
+- TO ADD LATER: the vendor SDK adapters (need approved packages/AARs) and device verification; the identity channel Kotlin is uncompiled locally (see L4 note).

@@ -22,6 +22,15 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        // L9: who made this device (a Sunmi / iMin / PAX terminal is told apart from a phone by its manufacturer, brand and model).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "solvexo/device_identity").setMethodCallHandler { call, result ->
+            if (call.method == "identity") {
+                result.success(mapOf("manufacturer" to android.os.Build.MANUFACTURER, "brand" to android.os.Build.BRAND, "model" to android.os.Build.MODEL))
+            } else {
+                result.notImplemented()
+            }
+        }
+
         // L4: the customer-facing screen of an Android POS with a second display (Presentation + its own Flutter engine; see SecondDisplay.kt).
         val second = SecondDisplay(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "solvexo/second_display").setMethodCallHandler { call, result ->
