@@ -2,6 +2,7 @@
 
 import 'dart:typed_data';
 
+import 'package:solvexo_pos/app/data/terminal/built_in_terminal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
@@ -112,9 +113,13 @@ void main() {
       expect(h[PrinterRoute.usb], contains("can't talk to USB"));
       expect(h.values.every((r) => !r.contains('\n')), isTrue);
     });
-    test('Android: Classic, network, system print offered; BLE / USB / vendor SDK hidden and flagged "needs approval"', () {
+    test('Android phone: Classic, network, system print offered; BLE / USB hidden and flagged "needs approval"; built-in printer hidden (no terminal)', () {
+      BuiltInTerminal.reset();
       expect(RouteAvailability.usable(PrintPlatform.android).map((e) => e.route).toSet(), {PrinterRoute.network, PrinterRoute.bluetoothClassic, PrinterRoute.systemPrint});
-      for (final r in [PrinterRoute.ble, PrinterRoute.usb, PrinterRoute.vendorSdk]) {
+      final v = RouteAvailability.of(PrinterRoute.vendorSdk, PrintPlatform.android);
+      expect(v.available, isFalse);
+      expect(v.reason, contains('no built-in'));
+      for (final r in [PrinterRoute.ble, PrinterRoute.usb]) {
         final i = RouteAvailability.of(r, PrintPlatform.android);
         expect(i.available, isFalse);
         expect(i.needsApproval, isTrue, reason: '$r');
@@ -201,13 +206,16 @@ void main() {
       final r = await _d(PrintPlatform.android).send(_p(PrinterRoute.ble), [1]);
       expect(r.error, contains('has not been approved'));
     });
-    test('USB / vendor SDK are stubs that say so (and offer the fallbacks)', () async {
-      for (final route in [PrinterRoute.usb, PrinterRoute.vendorSdk]) {
-        final r = await _d(PrintPlatform.android).send(_p(route), [1]);
-        expect(r.ok, isFalse);
-        expect(r.error, contains('approv'));
-        expect(r.fallbacks, contains(PrintFallback.systemPrint));
-      }
+    test('USB is a stub that says so (and offers the fallbacks); the built-in printer on a phone says there is none', () async {
+      BuiltInTerminal.reset();
+      final u = await _d(PrintPlatform.android).send(_p(PrinterRoute.usb), [1]);
+      expect(u.ok, isFalse);
+      expect(u.error, contains('approv'));
+      expect(u.fallbacks, contains(PrintFallback.systemPrint));
+      final v = await _d(PrintPlatform.android).send(_p(PrinterRoute.vendorSdk), [1]);
+      expect(v.ok, isFalse);
+      expect(v.error, contains('no built-in'));
+      expect(v.fallbacks, contains(PrintFallback.systemPrint));
     });
     test('system print is not a bytes route', () async {
       final r = await _d(PrintPlatform.ios).send(_p(PrinterRoute.systemPrint, address: ''), [1]);

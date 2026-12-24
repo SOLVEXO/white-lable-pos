@@ -4,6 +4,8 @@
 library;
 
 import 'package:flutter/services.dart';
+import 'package:solvexo_pos/app/data/terminal/imin_adapter.dart';
+import 'package:solvexo_pos/app/data/terminal/sunmi_adapter.dart';
 
 enum TerminalVendor { sunmi, imin, pax, newland, other, none }
 
@@ -17,6 +19,9 @@ abstract class VendorSdk {
   /// ESC/POS bytes to the built-in printer. false = could not print (the caller falls back to the normal printer path).
   Future<bool> printRaw(List<int> bytes);
   Future<bool> openCashDrawer();
+
+  /// Null when the built-in printer is ready; else a plain-language reason ("Out of paper", "Cover open" …). Never throws.
+  Future<String?> printerProblem() async => null;
 
   /// Text on the built-in customer-facing screen (L4 uses [features] to decide whether a secondary display exists).
   Future<bool> showOnCustomerDisplay(String line1, [String? line2]);
@@ -67,12 +72,13 @@ class TerminalDetector {
 
 /// A scripted terminal for tests and demos: records what it was asked to do.
 class MockVendorSdk implements VendorSdk {
-  MockVendorSdk({this.vendor = TerminalVendor.sunmi, Set<TerminalFeature>? features, this.printOk = true}) : features = features ?? TerminalDetector.expectedFeatures(vendor);
+  MockVendorSdk({this.vendor = TerminalVendor.sunmi, Set<TerminalFeature>? features, this.printOk = true, this.problem}) : features = features ?? TerminalDetector.expectedFeatures(vendor);
   @override
   final TerminalVendor vendor;
   @override
   final Set<TerminalFeature> features;
   final bool printOk;
+  final String? problem;
   final printed = <List<int>>[];
   int drawerOpens = 0;
   final display = <String>[];
@@ -83,6 +89,9 @@ class MockVendorSdk implements VendorSdk {
     printed.add(bytes);
     return true;
   }
+
+  @override
+  Future<String?> printerProblem() async => problem;
 
   @override
   Future<bool> openCashDrawer() async {
@@ -102,11 +111,17 @@ class MockVendorSdk implements VendorSdk {
   Stream<String> get scans => _scan;
 }
 
-/// Which adapter serves this device. Real adapters are registered here when their SDK is approved; today the answer is always "none",
-/// so every caller keeps its normal path.
+/// Which adapter serves this device. The real adapters live in `sunmi_adapter.dart` / `imin_adapter.dart` (see [VendorSdkRegistry.standard]);
+/// an ordinary phone or tablet gets "none", so every caller keeps its normal path.
 class VendorSdkRegistry {
   VendorSdkRegistry({Map<TerminalVendor, VendorSdk Function()>? adapters}) : _adapters = adapters ?? const {};
   final Map<TerminalVendor, VendorSdk Function()> _adapters;
+
+  /// The adapters shipped with the app: Sunmi and iMin (built-in printer, cash drawer, iMin vice screen). Others stay on the normal paths.
+  factory VendorSdkRegistry.standard() => VendorSdkRegistry(adapters: {
+        TerminalVendor.sunmi: () => SunmiVendorSdk(),
+        TerminalVendor.imin: () => IminVendorSdk(),
+      });
 
   VendorSdk? forDevice(DeviceIdentity d) {
     final v = TerminalDetector.detect(d);

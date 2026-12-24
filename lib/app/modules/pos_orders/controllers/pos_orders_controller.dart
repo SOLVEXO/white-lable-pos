@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
@@ -113,6 +114,32 @@ class PosOrdersController extends GetxController {
     await loadSales();
   }
 
+  /// One page of the Sales list. In debug builds every request and answer is logged (shift id, page, filters → count, total, first / last id),
+  /// so a device run shows exactly what the list asked for and got. Nothing is logged in profile / release builds.
+  Future<({List<PosSaleModel> items, bool hasMore, int total, int totalPages})> _fetchPage(int page) async {
+    final session = _sessionId.isEmpty || _storeWide ? null : _sessionId;
+    final filters = 'employee=${cashierFilter.value?.id} register=${registerFilter.value?.id} from=${_fmtDate(fromDate.value)} to=${_fmtDate(toDate.value)} pay=$_paymentParam status=$_statusParam storeWide=$_storeWide';
+    if (kDebugMode) debugPrint('[sales-list] → page=$page session=$session store=$_storeId $filters');
+    try {
+      final r = await _posRepo.getSales(
+        storeId: _storeId,
+        sessionId: session,
+        employeeId: cashierFilter.value?.id,
+        registerId: registerFilter.value?.id,
+        page: page,
+        from: _fmtDate(fromDate.value),
+        to: _fmtDate(toDate.value),
+        paymentMethod: _paymentParam,
+        status: _statusParam,
+      );
+      if (kDebugMode) debugPrint('[sales-list] ← page=$page count=${r.items.length} total=${r.total} totalPages=${r.totalPages} hasMore=${r.hasMore} first=${r.items.isEmpty ? '-' : r.items.first.id} last=${r.items.isEmpty ? '-' : r.items.last.id}');
+      return r;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[sales-list] ✗ page=$page $e');
+      rethrow;
+    }
+  }
+
   Future<void> loadSales() async {
     isLoading.value = true;
     _page = 1;
@@ -125,17 +152,7 @@ class PosOrdersController extends GetxController {
         hasMoreRx.value = false;
         return;
       }
-      final result = await _posRepo.getSales(
-        storeId: _storeId,
-        sessionId: _sessionId.isEmpty || _storeWide ? null : _sessionId,
-        employeeId: cashierFilter.value?.id,
-        registerId: registerFilter.value?.id,
-        page: _page,
-        from: _fmtDate(fromDate.value),
-        to: _fmtDate(toDate.value),
-        paymentMethod: _paymentParam,
-        status: _statusParam,
-      );
+      final result = await _fetchPage(1);
       sales.assignAll(result.items);
       hasMoreRx.value = result.hasMore;
       serverTotal.value = result.total;
@@ -148,17 +165,7 @@ class PosOrdersController extends GetxController {
     if (isLoadingMore.value || !hasMoreRx.value || isLoading.value) return;
     isLoadingMore.value = true;
     try {
-      final result = await _posRepo.getSales(
-        storeId: _storeId,
-        sessionId: _sessionId.isEmpty || _storeWide ? null : _sessionId,
-        employeeId: cashierFilter.value?.id,
-        registerId: registerFilter.value?.id,
-        page: _page + 1,
-        from: _fmtDate(fromDate.value),
-        to: _fmtDate(toDate.value),
-        paymentMethod: _paymentParam,
-        status: _statusParam,
-      );
+      final result = await _fetchPage(_page + 1);
       sales.addAll(result.items);
       _page++;
       hasMoreRx.value = result.hasMore;

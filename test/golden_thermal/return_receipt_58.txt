@@ -5,11 +5,11 @@ Test Traders Ltd
         Sale INV-000007
         <date time>
 --------------------------------
-Tea x1                  USD 9.90
+Tea x1                     $9.90
 --------------------------------
-REFUND                  USD 9.90
+REFUND                     $9.90
 
-Cash                    USD 9.90
+Cash                       $9.90
 
 Reason: size
 

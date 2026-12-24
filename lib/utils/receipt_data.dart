@@ -339,7 +339,7 @@ class ReceiptData {
     final code = sale.currency;
     final exp = sale.currencyExponent;
     String m(num v) => asciiSafeMoney
-        ? '$code ${NumberFormat.decimalPatternDigits(locale: 'en_US', decimalDigits: exp).format(Money.round(v, exp))}'
+        ? Money.formatAscii(v, currency: code, exponent: exp)
         : Money.format(v, currency: code, exponent: exp);
 
     String? clean(String? s) => (s ?? '').trim().isEmpty ? null : s!.trim();

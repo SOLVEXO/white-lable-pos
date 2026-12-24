@@ -267,7 +267,7 @@ void main() {
       expect(text, contains('Paid Cash'));
       expect(text, contains('Change'));
       expect(text, contains('CUSTOMER PAYS'));
-      expect(text, contains('USD 12.10'));
+      expect(text, contains(r'$12.10'));
       expect(text, isNot(contains('Refund')));
     });
   });

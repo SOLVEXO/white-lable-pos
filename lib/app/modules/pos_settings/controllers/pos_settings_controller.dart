@@ -105,6 +105,7 @@ class PosSettingsController extends GetxController {
 
   // Shift stats
   final RxDouble todaySales   = 0.0.obs;
+  final RxBool todayIsDay = false.obs; // todaySales is the store's day (true) or this shift only (false)
   final RxDouble openingFloat = 0.0.obs;
 
   // Preferences (device-local)
@@ -260,7 +261,7 @@ class PosSettingsController extends GetxController {
       tiles: [
         PosSettingsTile(
           emoji: AppIcons.anylaticsIcon,
-          title: "Today's Sales",
+          title: todayIsDay.value ? "Today's Sales".tr : 'Shift sales'.tr,
           trailing: Money.format(todaySales.value),
           onTap: () => Get.toNamed(Routes.posDailyReport),
         ),
@@ -399,8 +400,19 @@ class PosSettingsController extends GetxController {
   Future<void> _loadSessionStats() async {
     final report = await _posRepo.getSessionReport(_sessionId);
     if (report != null) {
-      todaySales.value   = report.totalSales;
+      todaySales.value   = report.totalSales; // the SHIFT total — the fallback when the day's report is not available to this person
       openingFloat.value = report.openingCash;
+    }
+    // "Today's Sales" is the store's whole day (what the tile opens), not this shift: ask for the daily report; a cashier / an offline till
+    // that cannot get it sees the shift total under its true name, "Shift sales".
+    if (_storeId.isNotEmpty) {
+      try {
+        final day = await _posRepo.getDailyReport(_storeId);
+        if (day != null) {
+          todaySales.value = day.netRevenue;
+          todayIsDay.value = true;
+        }
+      } catch (_) {/* keep the shift total */}
     }
   }
 

@@ -73,6 +73,18 @@ class Money {
     return AppLocalePreference.useEasternDigits ? toEasternDigits(out) : out; // L10: on-screen amounts in Urdu digits when chosen
   }
 
+  /// For thermal printers and tax documents (they cannot print most currency symbols, and never Urdu digits): the SAME symbol the screen uses
+  /// when it is plain ASCII (`Rs1,234.00`, `$5.00`), else the ISO code (`JPY 1,234`). One store-currency format on screen and on paper.
+  static String formatAscii(num v, {required String currency, required int exponent}) {
+    final code = currency.toUpperCase();
+    final rounded = round(v, exponent);
+    final symbol = NumberFormat.simpleCurrency(locale: 'en_US', name: code).currencySymbol;
+    if (symbol.isNotEmpty && symbol.codeUnits.every((c) => c < 128) && symbol != code) {
+      return NumberFormat.simpleCurrency(locale: 'en_US', name: code, decimalDigits: exponent).format(rounded);
+    }
+    return '$code ${NumberFormat.decimalPatternDigits(locale: 'en_US', decimalDigits: exponent).format(rounded)}';
+  }
+
   /// Like [format] but always shows the sign: `+$2.16`, `-$5.00`.
   static String signed(num v, {String? currency, int? exponent}) =>
       '${v < 0 ? '-' : '+'}${format(v.abs(), currency: currency, exponent: exponent)}';

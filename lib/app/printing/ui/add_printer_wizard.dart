@@ -291,6 +291,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
             icon: switch (i.route) {
               PrinterRoute.network => Icons.wifi_rounded,
               PrinterRoute.systemPrint => Icons.ios_share_rounded,
+              PrinterRoute.vendorSdk => Icons.point_of_sale_rounded,
               _ => Icons.bluetooth_rounded,
             },
             title: i.title,
@@ -299,6 +300,13 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
               _address = '';
               _devices = null;
               _found = null;
+              if (i.route == PrinterRoute.vendorSdk) {
+                // a built-in printer needs no searching: there is exactly one, and it is this device's own
+                _address = 'builtin';
+                _name = i.title;
+                _go(_Step.type);
+                return;
+              }
               _go(_Step.find);
               if (i.route == PrinterRoute.bluetoothClassic || i.route == PrinterRoute.ble) _loadDevices();
             },

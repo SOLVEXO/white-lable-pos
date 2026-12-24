@@ -38,9 +38,14 @@ class AppLocalePreference extends GetxService {
 
   Future<void> setLanguage(AppLanguage l) async {
     language.value = l;
+    // Urdu digits belong to Urdu: leaving it switches them off, so they never survive into English (B15).
+    final resetDigits = l != AppLanguage.ur && easternDigits.value;
+    if (resetDigits) easternDigits.value = false;
     _apply();
     try {
-      await (await _prefs()).setString(languageKey, l.name);
+      final p = await _prefs();
+      await p.setString(languageKey, l.name);
+      if (resetDigits) await p.setBool(easternDigitsKey, false);
     } catch (_) {}
   }
 

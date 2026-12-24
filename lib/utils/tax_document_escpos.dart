@@ -2,6 +2,7 @@ import 'package:solvexo_pos/utils/receipt_data.dart' show receiptRefLine;
 import 'package:solvexo_pos/utils/fiscal_print.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:intl/intl.dart';
+import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/utils/exchange_receipt.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_credit_note_model.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
@@ -46,11 +47,11 @@ class FiscalSlots {
 
 /// The thermal layouts of the three documents that are not the sale receipt: tax invoice, credit note and return receipt. Same layout rules as
 /// [ReceiptEscPosBuilder]: characters per paper width (58 mm = 32, 80 mm = 48), long names wrap, amounts flush right, nothing cut off.
-/// Amounts are written `PKR 1,234.00` (printers cannot print most currency symbols).
+/// Amounts are written like the screen (`Rs1,234.00`); a currency whose symbol is not ASCII is written with its code (printers cannot print most symbols).
 class TaxDocumentEscPos {
   static String _money(int minor, String currency, int exp) {
     final v = minor / (exp <= 0 ? 1 : List.filled(exp, 10).fold<num>(1, (a, b) => a * b));
-    return '$currency ${NumberFormat.decimalPatternDigits(locale: 'en_US', decimalDigits: exp).format(v)}';
+    return Money.formatAscii(v, currency: currency, exponent: exp);
   }
 
   static String _tender(String m) => switch (m) { 'cash' => 'Cash', 'card' => 'Card', 'raast_qr' => 'Raast', 'store_credit' => 'Store credit', 'exchange_credit' => 'Exchange credit', _ => 'Bank / Other' };

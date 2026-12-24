@@ -3023,7 +3023,15 @@ class PosRepository {
   Future<StaffProfile?> getStaffProfile(String storeId, String employeeId) => _invGet('teamProfile', '${ApiConstants.apiPrefix}/pos/team/profile/$storeId/$employeeId', StaffProfile.fromJson);
 
   /// The signed-in person: are they clocked in / on a break, their next rostered shifts and the server's time.
-  Future<TeamMe?> getTeamMe(String storeId) => _invGet('teamMe', _team(storeId, 'me'), TeamMe.fromJson);
+  Future<TeamMe?> getTeamMe(String storeId) async {
+    // Same gate as the pricing delta: the route is checked against the PERSON (a PIN session). Without one there is nothing to ask — do not
+    // call (it answered 403 POS_PIN_REQUIRED right after every login, B13). The clock screen then shows what the till remembers.
+    if ((await _employeeAuthHeaders()).isEmpty) {
+      lastErrorCode = null;
+      return null;
+    }
+    return _invGet('teamMe', _team(storeId, 'me'), TeamMe.fromJson);
+  }
 
   /// clock_in | clock_out | break_start | break_end for the PIN-signed-in person. [deviceAt] is the till's time at the tap (an offline event keeps it);
   /// [requestId] makes a retry or replay a no-op (`duplicate: true` is success). [employeeToken] replays a queued event as the person who made it.
