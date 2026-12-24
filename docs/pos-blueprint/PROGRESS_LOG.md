@@ -148,3 +148,6 @@ Screenshot passes (`*_screens_shots_test.dart`) are not flows; the G5.1 one pass
 ## UI wiring round — L9
 - Settings → Printers shows "Terminal detected: SUNMI / IMIN / PAX …" when the device identity (own Android channel `solvexo/device_identity`) matches; interface + mocks unchanged, no vendor SDK added.
 - TO ADD LATER: the vendor SDK adapters (need approved packages/AARs) and device verification; the identity channel Kotlin is uncompiled locally (see L4 note).
+
+## FIX round — item 1: restaurant mode setup in the app
+Owner-only screen (Settings hub → Restaurant): enable switch, floors/tables, kitchen stations + printer + categories, courses; saves via PUT restaurant setup (same settings as the web panel). `/pos/store/restaurant/*` and `/pos/insights/:id/email` are now owner routes. Test: `test/w_fix_restaurant_setup_test.dart`.

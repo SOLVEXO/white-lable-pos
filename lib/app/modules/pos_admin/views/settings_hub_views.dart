@@ -11,6 +11,7 @@ import 'package:solvexo_pos/app/modules/pos/views/pos_hub_widgets.dart';
 import 'package:solvexo_pos/app/modules/pos_admin/controllers/store_settings_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_admin/views/about_help_views.dart';
 import 'package:solvexo_pos/app/modules/customer_display/customer_display_settings_view.dart';
+import 'package:solvexo_pos/app/modules/restaurant/restaurant_setup_view.dart';
 import 'package:solvexo_pos/app/modules/pos_admin/views/scale_settings_view.dart';
 import 'package:solvexo_pos/app/modules/pos_inventory/views/inv_widgets.dart';
 import 'package:solvexo_pos/app/modules/pos_reports/controllers/reports_common.dart';
@@ -87,6 +88,7 @@ class _SettingsHubViewState extends State<SettingsHubView> {
             ),
             HubRow(icon: Icons.print_outlined, title: 'Printer, drawer & sound'.tr, subtitle: 'This device'.tr, onTap: () => Get.toNamed(Routes.posSettings)),
             if (ServerCapabilities.has('scale')) HubRow(key: const Key('hubScale'), icon: Icons.scale_rounded, title: 'Weighing scale'.tr, subtitle: 'Scale label rules and barcode check'.tr, onTap: () => Get.to(() => const ScaleSettingsView())),
+            if (ServerCapabilities.has('restaurant')) HubRow(key: const Key('hubRestaurant'), icon: Icons.restaurant_outlined, title: 'Restaurant mode'.tr, subtitle: 'Tables, kitchen stations and courses'.tr, onTap: () => Get.to(() => const RestaurantSetupView())),
             HubRow(key: const Key('hubCustomerDisplay'), icon: Icons.tv_rounded, title: 'Customer display'.tr, subtitle: 'Show the sale to the customer on a second screen'.tr, onTap: () => Get.to(() => const CustomerDisplaySettingsView())),
             HubRow(key: const Key('hubHardware'), icon: Icons.build_circle_outlined, title: 'Hardware check'.tr, subtitle: 'Test page, cash drawer, barcode scanner'.tr, onTap: () => Get.to(() => const HardwareCheckView())),
           ]),
