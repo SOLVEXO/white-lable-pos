@@ -7,19 +7,19 @@ Test Traders Ltd
            INV-000007
         <date time>
 --------------------------------
-Tea                    USD 30.00
-  3 x USD 10.00 HS 09024090
-excl. tax              USD 27.00
-tax                     USD 2.70
-Coffee                  USD 5.00
-  1 x USD 5.00
-excl. tax               USD 4.50
-tax                     USD 0.45
+Tea                       $30.00
+  3 x $10.00 HS 09024090
+excl. tax                 $27.00
+tax                        $2.70
+Coffee                     $5.00
+  1 x $5.00
+excl. tax                  $4.50
+tax                        $0.45
 --------------------------------
-Subtotal               USD 30.00
-Discount               -USD 3.00
-Sales tax               USD 2.70
+Subtotal                  $30.00
+Discount                  -$3.00
+Sales tax                  $2.70
 
-TOTAL                  USD 29.70
+TOTAL                     $29.70
 
-Cash                   USD 29.70
+Cash                      $29.70

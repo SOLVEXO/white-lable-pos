@@ -92,10 +92,10 @@ void main() {
     expect(kwd.total, endsWith('3.428'));
   });
 
-  test('thermal-safe money uses the currency CODE, not a symbol the printer cannot print', () {
+  test('thermal-safe money uses the screen symbol when it is plain ASCII (the same format as the UI)', () {
     final d = ReceiptData.fromSale(sale(currency: 'JPY', exp: 0, total: 934), null, asciiSafeMoney: true);
     expect(d.total, 'JPY 934');
-    expect(ReceiptData.fromSale(sale(), null, asciiSafeMoney: true).total, 'USD 58.42');
+    expect(ReceiptData.fromSale(sale(), null, asciiSafeMoney: true).total, r'$58.42');
   });
 
   test('plain text includes banner, COPY, tax id, tenders, refunds and footer', () {

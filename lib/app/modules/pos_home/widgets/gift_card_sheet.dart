@@ -61,6 +61,7 @@ class _GiftCardSheetState extends State<GiftCardSheet> {
       _error = r.error;
       if (r.card != null) {
         _card = r.card;
+        _code.text = '${r.card!['code'] ?? _code.text}'; // keep the code in the field: the cashier reads it out / writes it on the card
         _result = '${_mode == _Mode.topUp ? 'Topped up' : 'Card ready'}: ${r.card!['code']} · balance ${Money.format((r.card!['balance'] as num?)?.toDouble() ?? 0)}';
         _requestId = IdempotencyIntentStore.newKey();
         _amount.clear();

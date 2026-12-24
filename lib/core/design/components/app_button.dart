@@ -90,7 +90,7 @@ class AppButton extends StatelessWidget {
         if (icon != null && !iconOnly) const SizedBox(width: Space.s2),
         if (!iconOnly)
           bounded
-              ? Flexible(child: Text(label, style: textStyle, maxLines: 1, overflow: TextOverflow.ellipsis))
+              ? Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: textStyle, maxLines: 1))) // a long label shrinks a little instead of ending in "…"
               : Text(label, style: textStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
       ],
     );

@@ -42,6 +42,7 @@ import 'package:solvexo_pos/firebase_options.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/app/data/terminal/built_in_terminal.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/app/l10n/app_translations.dart';
@@ -187,6 +188,7 @@ Future<void> _bootstrap() async {
   );
   Get.put(IdleLockService(), permanent: true);
   Get.put(FleetService(), permanent: true).start(); // L12: heartbeat, remote sign-out, What's new
+  await BuiltInTerminal.detect(); // a Sunmi / iMin terminal gets its built-in printer as a connection type; a phone stays as it was
   await Get.put(ThermalPrinterService(), permanent: true).init();
   runApp(const MyApp());
 }
@@ -228,7 +230,9 @@ class MyApp extends StatelessWidget {
               // lightStatusBar) sets its own, closer region and wins.
               child: AnnotatedRegion<SystemUiOverlayStyle>(
                 value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-                child: DebugLaunchParams.wrapLandscape(context, PosLockOverlay(child: NetworkStatusBanner(child: child!))),
+                // Material(transparency): the status pill and the lock overlay live ABOVE the Navigator, where no Material / DefaultTextStyle exists —
+                // without it their Text draws the debug yellow double underline.
+                child: Material(type: MaterialType.transparency, child: DebugLaunchParams.wrapLandscape(context, PosLockOverlay(child: NetworkStatusBanner(child: child!)))),
               ),
             );
           },

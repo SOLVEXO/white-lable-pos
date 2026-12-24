@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:solvexo_pos/app/data/terminal/built_in_terminal.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 
 enum PrintPlatform { android, ios, other }
@@ -45,8 +46,11 @@ class RouteAvailability {
       case PrinterRoute.systemPrint:
         return RouteInfo(PrinterRoute.systemPrint, true, ios ? 'AirPrint / system print' : 'System print service');
       case PrinterRoute.vendorSdk:
+        if (p == PrintPlatform.android && BuiltInTerminal.hasPrinter) {
+          return RouteInfo(PrinterRoute.vendorSdk, true, 'Built-in printer (${BuiltInTerminal.vendorName})');
+        }
         return const RouteInfo(PrinterRoute.vendorSdk, false, 'Built-in printer (Sunmi / iMin …)',
-            reason: 'Built-in printers need the vendor SDK, which has not been approved yet; use Wi-Fi/LAN, Bluetooth or system print.', needsApproval: true);
+            reason: 'This device has no built-in Sunmi or iMin printer; use Wi-Fi/LAN, Bluetooth or system print.');
     }
   }
 

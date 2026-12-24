@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:get/get.dart' show Trans;
 import 'package:solvexo_pos/app/data/services/network_printer_transport.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/transport/printer_transport.dart';
 import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
+import 'package:solvexo_pos/app/printing/transport/vendor_sdk_transport.dart';
 
 /// What the user can do when a direct print is impossible or fails (the chain: system print of the PDF, then share).
 enum PrintFallback { systemPrint, share }
@@ -34,7 +36,7 @@ class PrintDispatcher {
         _network = network ?? NetworkPrinterTransport(),
         _ble = ble,
         _usb = usb,
-        _vendor = vendor;
+        _vendor = vendor ?? VendorSdkTransport();
 
   final PrintPlatform _platform;
   final Duration reconnectDelay;
@@ -86,6 +88,7 @@ class PrintDispatcher {
         connected = await t.connect(p.address);
       }
       if (!connected) {
+        if (t is VendorSdkTransport && t.lastProblem != null) return PrintResult.failed(t.lastProblem!.tr);
         return PrintResult.failed(net
             ? "Couldn't reach the printer at ${p.address}. Check that it is on, connected to the same Wi-Fi/network as this device, and that the IP address is right. On iPhone/iPad also allow Local Network access for this app in Settings."
             : "Couldn't reach the printer (${p.name}). Check that it is on, has paper and is in range.");

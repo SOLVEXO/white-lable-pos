@@ -7,7 +7,7 @@ import 'package:solvexo_pos/app/data/services/reachability_service.dart';
 class OnlineRequiredException implements Exception {
   OnlineRequiredException(this.what);
   final String what;
-  String get message => '$what needs an internet connection and the server is not answering. Choose another way to pay, or try again in a moment.';
+  String get message => '@a0: this needs an internet connection and the server is not answering. Choose another way to pay, or try again in a moment.'.trParams({'a0': what.tr});
   @override
   String toString() => 'OnlineRequiredException($what)';
 }

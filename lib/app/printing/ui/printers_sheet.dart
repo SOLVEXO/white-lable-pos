@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/app/data/terminal/built_in_terminal.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/services/network_printer_transport.dart';
 import 'package:solvexo_pos/app/data/terminal/vendor_sdk.dart';
@@ -90,13 +91,14 @@ class PrintersSheet extends StatelessWidget {
               builder: (ctx, snap) {
                 final v = snap.data == null ? TerminalVendor.none : TerminalDetector.detect(snap.data!);
                 if (v == TerminalVendor.none) return const SizedBox.shrink();
+                final builtIn = BuiltInTerminal.hasPrinter;
                 return Padding(
                   padding: const EdgeInsets.only(top: Space.s2),
                   child: Container(
                     key: const Key('terminalDetected'),
                     padding: const EdgeInsets.all(Space.s3),
                     decoration: BoxDecoration(color: p.accentSoft, borderRadius: Radii.rMd),
-                    child: Text('Terminal detected: @a0. Its built-in printer needs the maker\'s SDK, which is not installed yet — print over Bluetooth, USB or Wi-Fi for now.'.trParams({'a0': v.name.toUpperCase()}), style: context.type.caption.copyWith(color: p.textPrimary)),
+                    child: Text((builtIn ? 'Terminal detected: @a0. Add its built-in printer with Add printer → Built-in printer.' : 'Terminal detected: @a0. Its built-in printer needs the maker\'s SDK, which is not installed yet — print over Bluetooth, USB or Wi-Fi for now.').trParams({'a0': v.name.toUpperCase()}), style: context.type.caption.copyWith(color: p.textPrimary)),
                   ),
                 );
               },

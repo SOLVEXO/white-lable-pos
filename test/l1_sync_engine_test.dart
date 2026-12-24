@@ -416,7 +416,7 @@ void main() {
       await r.check();
       OnlineGate.reachabilityOverride = r;
       final watch = Stopwatch()..start();
-      await expectLater(OnlineGate.run('Store credit', () async => 'never'), throwsA(isA<OnlineRequiredException>().having((e) => e.message, 'message', contains('Store credit needs an internet connection'))));
+      await expectLater(OnlineGate.run('Store credit', () async => 'never'), throwsA(isA<OnlineRequiredException>().having((e) => e.message, 'message', contains('Store credit: this needs an internet connection'))));
       expect(watch.elapsedMilliseconds, lessThan(500));
       OnlineGate.reachabilityOverride = null;
     });
