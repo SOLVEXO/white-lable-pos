@@ -4,7 +4,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 
 **Tiers:** `owner` = the owner's own session only · `manager-with-limit` = a manager or the owner (some actions have per-store approval limits) · `cashier` = any PIN-signed employee (approval limits may ask for a manager) · `public` = no PIN session (device, PIN login, public receipt).
 
-**Declared:** 242 routes — owner 42, manager-with-limit 130, cashier 60, public 10. Other GET routes (no cost / settings data): 96.
+**Declared:** 243 routes — owner 42, manager-with-limit 130, cashier 61, public 10. Other GET routes (no cost / settings data): 97.
 
 | Method | Route | Tier | Handler | Guards |
 |---|---|---|---|---|
@@ -104,6 +104,7 @@ Written by `solvexo-api/src/pos/pos-route-tiers.spec.ts` from Nest's route metad
 | POST | `/api/pos/devices/:storeId/:deviceId/revoke` | owner | PosController.revokeDevice | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | POST | `/api/pos/devices/me/push-token` | public | PosController.devicePushToken | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/devices/me/sign-out` | public | PosController.deviceSignOut | FeatureFlagGuard + PosAuthGuard + RolesGuard |
+| PUT | `/api/pos/display/:storeId/:pairId` | cashier | PosDisplayController.publish | FeatureFlagGuard + PosAuthGuard + RolesGuard |
 | POST | `/api/pos/employees` | owner | PosController.addEmployee | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | DELETE | `/api/pos/employees/:employeeId` | owner | PosController.removeEmployee | FeatureFlagGuard + JwtAuthGuard + RolesGuard |
 | PATCH | `/api/pos/employees/:employeeId` | owner | PosController.updateEmployee | FeatureFlagGuard + JwtAuthGuard + RolesGuard |

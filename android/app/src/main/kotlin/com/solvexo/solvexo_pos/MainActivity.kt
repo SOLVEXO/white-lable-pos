@@ -21,5 +21,17 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
             }
         }
+
+        // L4: the customer-facing screen of an Android POS with a second display (Presentation + its own Flutter engine; see SecondDisplay.kt).
+        val second = SecondDisplay(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "solvexo/second_display").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "available" -> result.success(second.available())
+                "show" -> { runOnUiThread { second.show() }; result.success(null) }
+                "hide" -> { runOnUiThread { second.hide() }; result.success(null) }
+                "push" -> { second.push(call.arguments as? String ?: ""); result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
     }
 }

@@ -3611,6 +3611,32 @@ class PosRepository {
     }
   }
 
+  // ── L4 customer display relay (the LAN path needs no server) ──
+  String _displayUrl(String storeId, String pair) => '${ApiConstants.apiPrefix}/pos/display/$storeId/$pair';
+
+  Future<bool> publishDisplay(String storeId, String pair, String state) async {
+    if (!ServerCapabilities.has('customerDisplay')) return false;
+    try {
+      final res = await _client.put(_displayUrl(storeId, pair), data: {'state': state}, requiresAuth: true, headers: await _employeeAuthHeaders());
+      return _ok(res);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Long-poll: the newest state above [since], or `state: null` when nothing new came in (`ok` false = the call itself failed).
+  Future<({bool ok, String? state})> pollDisplay(String storeId, String pair, int since) async {
+    if (!ServerCapabilities.has('customerDisplay')) return (ok: false, state: null);
+    try {
+      final res = await _client.get(_displayUrl(storeId, pair), queryParameters: {'since': since, 'wait': 15000}, requiresAuth: true, headers: await _employeeAuthHeaders());
+      if (!_ok(res)) return (ok: false, state: null);
+      final d = res.data['data'];
+      return (ok: true, state: d is Map ? d['state'] as String? : null);
+    } catch (_) {
+      return (ok: false, state: null);
+    }
+  }
+
   // ── L6 home grid (the store's custom sell-screen tiles; any till reads, managers / the owner write) ──
   String _homeGridUrl(String storeId, [String more = '']) => '${ApiConstants.apiPrefix}/pos/store/home-grid/$storeId$more';
 
