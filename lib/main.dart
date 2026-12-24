@@ -1,5 +1,7 @@
 import 'package:solvexo_pos/app/modules/pos_reports/controllers/pulse_controller.dart';
 import 'dart:async';
+import 'package:solvexo_pos/app/data/customer_display/customer_display_service.dart';
+import 'package:solvexo_pos/app/data/customer_display/second_display.dart' show secondDisplayMain;
 import 'package:solvexo_pos/app/data/home_grid/home_grid_cache.dart';
 import 'package:solvexo_pos/app/data/scale/scale_rules_cache.dart';
 import 'package:solvexo_pos/app/data/promotions/promotion_cache.dart';
@@ -159,6 +161,7 @@ Future<void> _bootstrap() async {
   PromotionCache.shared.start();
   unawaited(ScaleRulesCache.shared.loadLocal().then((_) => ScaleRulesCache.shared.refresh()));
   unawaited(HomeGridCache.shared.loadLocal().then((_) => HomeGridCache.shared.refresh()));
+  unawaited(CustomerDisplayService.shared.load()); // L4: only starts anything when the owner switched the display on
   // L3: the till's copy of the store's online orders (offline list, queued stage changes, the new-order badge).
   final onlineOrders = Get.put(OnlineOrderSyncService(repository: PosRepository(), store: OnlineOrderLocalStore()), permanent: true);
   onlineOrders.start();
@@ -244,3 +247,7 @@ class _ConfigErrorApp extends StatelessWidget {
         home: Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Build configuration error\n\n$message', textAlign: TextAlign.center)))),
       );
 }
+
+// Kept so the Android secondary-display engine can find its entrypoint in the main library.
+@pragma('vm:entry-point')
+void secondDisplayEntry() => secondDisplayMain();

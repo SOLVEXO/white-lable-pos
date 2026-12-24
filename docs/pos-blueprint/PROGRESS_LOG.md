@@ -130,3 +130,10 @@ Screenshot passes (`*_screens_shots_test.dart`) are not flows; the G5.1 one pass
 - Home summary card (end-of-day line from the server) for managers when the server advertises `insights`.
 - End-of-day e-mail: owner opt-in on the Insights screen (`insightsEmail` capability; hourly server job sends once per store-local day at the chosen hour; claim-then-send).
 - TO ADD LATER: WhatsApp summary (needs a Meta-approved template); choosing the send hour in the UI (server supports it; default 21:00).
+
+## UI wiring round — L4 (customer display)
+- Server relay (`customerDisplay` capability, api `dce4e105`): store-scoped Redis slot per pair code, long-poll.
+- Till: Settings → Customer display: switch on → LAN WebSocket host (dart:io), pairing code + QR (`solvexo-display://host:port/code`), also publishes via the relay; pushes a state on every cart change (names/qty/totals only, no costs/employee), thank-you 6 s after a sale, then idle.
+- Display device: same screen → "Use this device as the customer screen" (scan QR or type code) → full-screen canvas; LAN client auto-reconnects, relay long-poll as fallback; long-press leaves.
+- Android secondary display: own Kotlin (`SecondDisplay.kt`, Presentation + second Flutter engine, entrypoint `secondDisplayEntry`); used automatically when the device has a presentation display.
+- TO ADD LATER: the Kotlin was NOT compiled here (local Gradle needs another JDK) nor run on hardware — verify with a debug build on a dual-screen device; payment QR on the display (lives inside the payment sheet); loyalty prompt; auto-start of a dedicated display tablet after reboot; iOS local-network permission text is already present.
