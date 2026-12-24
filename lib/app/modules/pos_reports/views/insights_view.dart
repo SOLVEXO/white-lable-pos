@@ -57,9 +57,9 @@ class _InsightsViewState extends State<InsightsView> {
       _email = e;
       _to.text = e?.to ?? '';
       _loading = false;
-      if (d == null)
-        _error =
-            'Insights need an internet connection and a manager sign-in.'.tr;
+      if (d == null) {
+        _error = 'Insights need an internet connection and a manager sign-in.'.tr;
+      }
     });
   }
 
