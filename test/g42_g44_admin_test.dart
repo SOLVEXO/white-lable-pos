@@ -440,6 +440,7 @@ void main() {
         expect(find.textContaining('80 mm'), findsOneWidget);
         expect(find.textContaining('Auto-lock after 5 min'), findsOneWidget);
         for (final k in ['hubReceipt', 'hubSecurity', 'hubAlerts', 'hubSync']) {
+          if (find.byKey(Key(k), skipOffstage: false).evaluate().isEmpty) await t.scrollUntilVisible(find.byKey(Key(k), skipOffstage: false), 300, scrollable: find.byType(Scrollable).first); // lazy list: the later rows are built on scroll
           expect(find.byKey(Key(k), skipOffstage: false), findsOneWidget, reason: k);
         }
         expect(find.byKey(const Key('settingsReadOnly')), findsNothing);

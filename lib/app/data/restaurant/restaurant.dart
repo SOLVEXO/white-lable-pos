@@ -32,6 +32,22 @@ class RestaurantSetup {
 
   static const off = RestaurantSetup();
 
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        'floors': [for (final f in floors) {'id': f.id, 'name': f.name, 'tables': [for (final t in f.tables) {'id': t.id, 'name': t.name, 'seats': t.seats, 'x': t.x, 'y': t.y}]}],
+        'stations': [for (final s in stations) {'id': s.id, 'name': s.name, 'categoryIds': s.categoryIds, 'printerId': s.printerId}],
+        'courses': courses,
+      };
+
+  RestTable? table(String id) {
+    for (final f in floors) {
+      for (final t in f.tables) {
+        if (t.id == id) return t;
+      }
+    }
+    return null;
+  }
+
   factory RestaurantSetup.fromJson(Map<String, dynamic> j) => RestaurantSetup(
         enabled: j['enabled'] == true,
         floors: [
@@ -58,13 +74,19 @@ class RestaurantSetup {
 enum OrderKind { dineIn, takeaway, delivery }
 
 class TicketLine {
-  const TicketLine({required this.id, required this.name, required this.unitMinor, required this.qty, this.categoryId, this.course = 0, this.note, this.sentQty = 0});
+  const TicketLine({required this.id, required this.name, required this.unitMinor, required this.qty, this.categoryId, this.course = 0, this.note, this.sentQty = 0, this.productId, this.variantId});
   final String id, name;
   final int unitMinor, qty, course, sentQty;
-  final String? categoryId, note;
+  final String? categoryId, note, productId, variantId;
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'unitMinor': unitMinor, 'qty': qty, 'course': course, 'sentQty': sentQty, 'categoryId': categoryId, 'note': note, 'productId': productId, 'variantId': variantId};
+  factory TicketLine.fromJson(Map<String, dynamic> j) => TicketLine(
+        id: '${j['id']}', name: '${j['name']}', unitMinor: (j['unitMinor'] as num).toInt(), qty: (j['qty'] as num).toInt(), course: (j['course'] as num?)?.toInt() ?? 0,
+        sentQty: (j['sentQty'] as num?)?.toInt() ?? 0, categoryId: j['categoryId'] as String?, note: j['note'] as String?, productId: j['productId'] as String?, variantId: j['variantId'] as String?,
+      );
   int get totalMinor => unitMinor * qty;
   int get unsentQty => qty - sentQty;
-  TicketLine copyWith({int? qty, int? sentQty, int? course, String? note, String? id}) => TicketLine(id: id ?? this.id, name: name, unitMinor: unitMinor, qty: qty ?? this.qty, categoryId: categoryId, course: course ?? this.course, note: note ?? this.note, sentQty: sentQty ?? this.sentQty);
+  TicketLine copyWith({int? qty, int? sentQty, int? course, String? note, String? id}) => TicketLine(id: id ?? this.id, name: name, unitMinor: unitMinor, qty: qty ?? this.qty, categoryId: categoryId, course: course ?? this.course, note: note ?? this.note, sentQty: sentQty ?? this.sentQty, productId: productId, variantId: variantId);
 }
 
 /// An open bill. Dine-in tickets sit on a table; takeaway and delivery do not.
@@ -75,10 +97,16 @@ class Ticket {
   final String? tableId, customerNote;
   final int guests;
   final List<TicketLine> lines;
+
+  Map<String, dynamic> toJson() => {'id': id, 'kind': kind.name, 'tableId': tableId, 'guests': guests, 'customerNote': customerNote, 'lines': [for (final l in lines) l.toJson()]};
+  factory Ticket.fromJson(Map<String, dynamic> j) => Ticket(
+        id: '${j['id']}', kind: OrderKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => OrderKind.dineIn), tableId: j['tableId'] as String?, guests: (j['guests'] as num?)?.toInt() ?? 1,
+        customerNote: j['customerNote'] as String?, lines: [for (final l in (j['lines'] as List? ?? const [])) if (l is Map) TicketLine.fromJson(l.cast<String, dynamic>())],
+      );
   int get totalMinor => lines.fold(0, (s, l) => s + l.totalMinor);
   bool get isEmpty => lines.isEmpty;
 
-  Ticket copyWith({List<TicketLine>? lines, String? tableId, int? guests}) => Ticket(id: id, kind: kind, tableId: tableId ?? this.tableId, guests: guests ?? this.guests, lines: lines ?? this.lines, customerNote: customerNote);
+  Ticket copyWith({List<TicketLine>? lines, String? tableId, int? guests, String? customerNote}) => Ticket(id: id, kind: kind, tableId: tableId ?? this.tableId, guests: guests ?? this.guests, lines: lines ?? this.lines, customerNote: customerNote ?? this.customerNote);
 }
 
 /// Split and merge. Quantities and money are conserved exactly: whatever leaves one ticket arrives on the other.
@@ -130,6 +158,11 @@ class KitchenJob {
   final String? tableId;
   final OrderKind kind;
   final List<({String name, int qty, int course, String? note})> lines;
+
+  Map<String, dynamic> toJson() => {
+        'ticketId': ticketId, 'stationId': station?.id, 'stationName': station?.name, 'tableId': tableId, 'kind': kind.name,
+        'lines': [for (final l in lines) {'name': l.name, 'qty': l.qty, 'course': l.course, 'note': l.note}],
+      };
 }
 
 class KitchenRouter {

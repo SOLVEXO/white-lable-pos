@@ -98,6 +98,7 @@ abstract class Routes {
   // G4.0 / G4.1 business pulse, reports, store time zone
   static const posPulse = '/pos/pulse';
   static const posInsights = '/pos/insights';
+  static const posTables = '/pos/tables';
   static const posReports = '/pos/reports';
   static const posReport = '/pos/reports/view';
   static const posStoreTimeZone = '/pos/store/time-zone';

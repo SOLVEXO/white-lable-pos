@@ -32,6 +32,8 @@ class DisplayPairing {
 class LanDisplayHost implements DisplayTransport {
   LanDisplayHost({this.code = ''});
   final String code;
+  /// Messages a connected screen sends back (the kitchen screen's "bump"); the customer display sends none.
+  void Function(String message)? onMessage;
   HttpServer? _server;
   final _sockets = <WebSocket>{};
   String? _last;
@@ -64,7 +66,9 @@ class LanDisplayHost implements DisplayTransport {
       final ws = await WebSocketTransformer.upgrade(req);
       _sockets.add(ws);
       if (_last != null) ws.add(_last!);
-      ws.listen((_) {}, onDone: () => _sockets.remove(ws), onError: (_) => _sockets.remove(ws), cancelOnError: true);
+      ws.listen((m) {
+        if (m is String) onMessage?.call(m);
+      }, onDone: () => _sockets.remove(ws), onError: (_) => _sockets.remove(ws), cancelOnError: true);
     }, onError: (_) {});
   }
 
@@ -98,6 +102,17 @@ class LanDisplayClient implements DisplayTransport {
   LanDisplayClient({required this.host, required this.port});
   final String host;
   final int port;
+  WebSocket? _ws;
+
+  /// Sends to the till over the open socket (false = not connected right now).
+  bool send(String message) {
+    try {
+      _ws?.add(message);
+      return _ws != null;
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   Future<void> publish(String pairCode, String message) async {}
@@ -111,11 +126,13 @@ class LanDisplayClient implements DisplayTransport {
       while (!closed) {
         try {
           ws = await WebSocket.connect('ws://$host:$port/?code=$pairCode').timeout(const Duration(seconds: 4));
+          _ws = ws;
           final done = Completer<void>();
           ws!.listen((m) {
             if (m is String) out.add(m);
           }, onDone: done.complete, onError: (_) => done.complete(), cancelOnError: true);
           await done.future;
+          _ws = null;
         } catch (e) {
           debugPrint('display lan: $e');
         }

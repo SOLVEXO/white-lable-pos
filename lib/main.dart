@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:solvexo_pos/app/data/customer_display/customer_display_service.dart';
 import 'package:solvexo_pos/app/data/customer_display/second_display.dart' show secondDisplayMain;
 import 'package:solvexo_pos/app/data/home_grid/home_grid_cache.dart';
+import 'package:solvexo_pos/app/data/restaurant/restaurant_service.dart';
 import 'package:solvexo_pos/app/data/scale/scale_rules_cache.dart';
 import 'package:solvexo_pos/app/data/promotions/promotion_cache.dart';
 import 'package:solvexo_pos/app/data/services/fleet_service.dart';
@@ -161,6 +162,7 @@ Future<void> _bootstrap() async {
   PromotionCache.shared.start();
   unawaited(ScaleRulesCache.shared.loadLocal().then((_) => ScaleRulesCache.shared.refresh()));
   unawaited(HomeGridCache.shared.loadLocal().then((_) => HomeGridCache.shared.refresh()));
+  unawaited(RestaurantService.shared.resume()); // L8: tickets + kitchen pairing come back; the setup refreshes in the background
   unawaited(CustomerDisplayService.shared.load()); // L4: only starts anything when the owner switched the display on
   // L3: the till's copy of the store's online orders (offline list, queued stage changes, the new-order badge).
   final onlineOrders = Get.put(OnlineOrderSyncService(repository: PosRepository(), store: OnlineOrderLocalStore()), permanent: true);
