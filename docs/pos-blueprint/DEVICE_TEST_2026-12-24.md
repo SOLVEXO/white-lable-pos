@@ -60,3 +60,66 @@ Severity is my own judgement.
 - B13 pairing (a second device).
 - Weighed-product flows (B9 rest) and the PO / e-mail (B11 rest), which need catalog and supplier data.
 - Print image-mode preview (no printer).
+
+---
+
+# Re-check after FIX-8 / FIX-9 (login pass)
+
+Build: FIX-9 debug APK, Android device (720x1600), Jami store, manager signed in, register open since 15:12. Screenshots: `device_test_recheck_2026-12-24/` (`en_*` English, `ur_*` Urdu). The screenshots with the login screen, keyboard suggestions and phone home screen were deleted. No PIN or password was typed. The shift was never closed (close dialog cancelled). The full flutter suite was re-run: **2653 tests, all passed**.
+
+## Test data created (Jami store, through the app)
+| Item | Result |
+|---|---|
+| Weighed product (sold per kg) + scale-label rule | **Not possible in the app.** New product has no "sold by weight" toggle (see N1). No scale rule was created (defaults 21 price / 22 weight exist). No owner sign-in was needed for anything. |
+| Supplier | Created as **"Test Supplierv3"** (typo, `adb input` put the lead-time "3" into the name; lead time not saved). Not linked to a weighed product (none exists). |
+| Draft PO | **PO-000001**, Draft, Rs300.00, 1 line (POS Product x1 @ 300), made from Stock → Suppliers & receiving → Purchase orders. |
+| Gift card | **GC58EE-63D28B**, Rs300.00, sold for cash. |
+| Cash sale | POS-00045, Rs500, tendered Rs600, change Rs100 (receipt ATWY-000039). |
+
+## Results a–g
+| # | Check | Result |
+|---|---|---|
+| a | Sales list paging + `[sales-list]` diagnostics | **Pass (store-wide).** This shift had only 1 sale, so the in-shift list can't reach 21+. Using the Register filter (store-wide, no session id) the list paged 20 + 20 + 5 = **45**, down to POS-00001. Log below. The old "stops at 1 of 37" behaviour was not reproduced, but it was not re-testable in a shift with that many sales. |
+| b | Gift card cash in "Gift cards sold (cash)" and Expected | **Pass.** Session Report and Home: Opening 500, Cash sales 0, **Gift cards sold (cash) Rs300**, Expected **Rs800**. After the Rs500 cash sale Expected on Home was Rs1,300 (800 + 500; change given not counted). |
+| c | Close-dialog breakdown (cancelled) | **Pass.** Opening 500 / Cash Sales 0 / Gift cards sold (cash) 300 / Cash In 0 / Cash Out 0 / Expected 800. Cancelled, shift still open. |
+| d | Weighed sale 0.750 kg + part return by weight | **Blocked.** No weighed product can be created in the app (N1). Not tested. |
+| e | Draft PO for the new supplier from Insights | **Partly.** Insights (More → Insights) only shows "Best sellers: POS Product x42"; there are no reorder suggestions, so no PO can start from Insights on this data. The draft PO was made from Purchase orders instead (PO-000001). |
+| f1 | Offline pill overlapping "Quick Sale" | **Reproduced.** With Wi-Fi and data off the amber "Offline – selling locally" pill sits on top of the "Quick Sale" title (`en_offline_pill.png`). Network re-enabled afterwards. |
+| f2 | Clipped "Gift card" chip in the cart | **Reproduced**, in English and Urdu: the chip's bottom edge is cut off (`en_cart.png`, `ur_cart.png`). |
+| g | Receipt tender lines on sale-complete | **Pass with notes.** After scrolling the receipt preview the lines "Cash PKR 500.00" and "Change PKR 100.00" appear (`en_complete_tender.png`). See N5, N6. |
+
+### `[sales-list]` log lines (from `adb logcat -s flutter`)
+```
+→ page=1 session=6b2cf010… store=6a9ff222… employee=null register=null … storeWide=false
+← page=1 count=1 total=1 totalPages=1 hasMore=false first=6b2d0169… last=6b2d0169…
+→ page=1 session=null store=6a9ff222… employee=null register=6aa0f820… storeWide=true
+← page=1 count=20 total=45 totalPages=3 hasMore=true first=6b2d0169b25b7fe401399754 last=6b2b6b78344d821248fd99cb
+→ page=2 session=null … storeWide=true
+← page=2 count=20 total=45 totalPages=3 hasMore=true first=6b2b6b6d344d821248fd99b9 last=6b2a4a143b2d995f2b67b884
+→ page=3 session=null … storeWide=true
+← page=3 count=5 total=45 totalPages=3 hasMore=false first=6b2a4a0a3b2d995f2b67b875 last=6b1900344b462cf5ca4b6b6b
+```
+The summary tile reads "Sales (loaded) Rs9,000.00 · 18 txns · 20 of 45 loaded" after page 1, so it labels itself correctly.
+
+## Screenshots compared with the earlier ones
+- **More:** now an equal 2-column tile grid, labels fit (earlier: uneven). Good.
+- **Orders:** the header is compact (search + Return / Exchange button + one chip row); the first sale card is visible without scrolling (earlier a4: about 650 px header, one card). Good. Nit: the search hint is truncated to "Receip…".
+- **Urdu large amounts:** amounts now read `Rs500.00` / `Rs3,000.00` correctly (earlier b8: `00.005sR`). The checkout keypad stays 1 2 3 / 4 5 6 / 7 8 9 (earlier mirrored). Good.
+- **Urdu strings:** much improved, but still English in places (N3).
+- **Home:** "Expected cash (so far)" wraps onto two lines in English; fine.
+
+## New bugs / findings (nothing fixed yet)
+- **N1 (Medium): no way to create a weighed product in the app.** The New product form has no "sold by weight" toggle, so weighed sales and by-weight returns can't be set up or tested from the app (flag is API/web only). Needs a decision: add the toggle, or document web-only.
+- **N2 (Medium): offline pill still overlaps the "Quick Sale" title** (B8 not fixed). Cart "Gift card" chip still clipped (B10 not fixed).
+- **N3 (Medium): untranslated strings in Urdu** that the l10n guard did not catch: Home "No shift today or tomorrow"; Orders status badge "Completed"; Sell "Prices updated N min ago", the "All" category chip; Cart "Subtotal"; Checkout "Cash", "Card", "Raast QR", "Raast QR: Business verification required" (only "QR:" shown in Urdu mode), "Enter full amount"; dialog "Cancel" (clear-cart dialog); Settings "System", "Prices", "REGISTER", the "Register" value. Also: "1 day" renders as "day 1" and time reads "PM 4:26" (word order).
+- **N4 (Low): New PO "Add a product" sheet overflows** ("BOTTOM OVERFLOWED BY 45 PIXELS") when the keyboard opens. The PO cost label reads "Unit cost (PKR)" while the UI uses Rs.
+- **N5 (Low): the receipt still shows "PKR 500.00"** on the sale-complete screen while the rest of the app shows "Rs500.00" (the `formatAscii` change applies to printed receipts, not to this on-screen preview).
+- **N6 (Low): the sale-complete receipt preview is a fixed-height box** that clips its lines ("1 x PKR 500.00", Total) until you scroll inside it; the tender lines are below the fold. Also the tender line "Cash PKR 500.00" is the amount applied; the Rs600 tendered is not shown (only Change).
+- **N7 (Low): receipt number mismatch.** The sale-complete screen says "Receipt ATWY-000039" but Orders lists the same sale as POS-00045.
+- **N8 (Low): gift-card sheet has no cash/card choice** (always cash), and "Gift card" in the sale-complete flow gives no tender line for it.
+- **N9 (Observation): cold start auto sign-in.** After relaunch the app showed the employee login with PIN dots filling and a spinner, then signed in by itself after about 10 s without any input. Please confirm this PIN-session restore is intended.
+- **N10 (Cosmetic): supplier name typo "Test Supplierv3"** and no lead time (caused by the `adb input` quirk, not an app bug).
+- **N11 (Nit): the language sheet's "Urdu digits" checkbox** was toggled by an accidental tap and is off again (default). No bug.
+
+## Left as found
+App signed in, register open, English language, on More. Cart cleared. Wi-Fi and mobile data re-enabled. Test data above remains on the Jami store (PO-000001 draft, gift card Rs300, one extra Rs500 sale).
