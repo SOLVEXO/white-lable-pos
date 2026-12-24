@@ -226,7 +226,7 @@ class _ReceiveViewState extends State<ReceiveView> {
   @override
   Widget build(BuildContext context) {
     return InvScaffold(
-      title: c.direct ? 'Receive stock' : 'Receive against order',
+      title: c.direct ? 'Receive stock'.tr : 'Receive against order'.tr,
       maxWidth: 760,
       body: Obx(() {
         if (!supplyOnlineRx().value && c.result.value == null) return const SupplyNeedsInternet(subject: 'Receiving stock');
@@ -260,7 +260,7 @@ class _ReceiveViewState extends State<ReceiveView> {
                 Icon(Icons.storefront_outlined, color: p.textMuted),
                 const SizedBox(width: Space.s3),
                 Expanded(
-                  child: Text(c.supplier.value?.name ?? 'Choose the supplier', style: t.subtitle.copyWith(color: c.supplier.value == null ? p.textMuted : p.textPrimary)),
+                  child: Text(c.supplier.value?.name ?? 'Choose the supplier'.tr, style: t.subtitle.copyWith(color: c.supplier.value == null ? p.textMuted : p.textPrimary)),
                 ),
                 Icon(Icons.chevron_right_rounded, color: p.textMuted),
               ],

@@ -31,6 +31,7 @@ export 'components/skeleton.dart';
 export 'components/status_badge.dart';
 export 'components/app_search_bar.dart';
 export 'components/section_header.dart';
+export 'components/app_hub_tile.dart';
 export 'components/receipt_panel.dart';
 export 'components/brand_logo.dart';
 export 'components/ink_scope.dart';

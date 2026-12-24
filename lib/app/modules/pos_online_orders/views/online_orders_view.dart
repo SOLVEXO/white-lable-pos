@@ -200,9 +200,9 @@ class _Card extends StatelessWidget {
               Text('#${o.orderNumber}', style: t.subtitle.copyWith(color: p.textPrimary)),
               const SizedBox(height: 2),
               Text('${o.customerName ?? 'Customer'} · ${o.typeLabel} · $units item${units == 1 ? '' : 's'}', style: t.caption.copyWith(color: p.textSecondary)),
-              Text(o.isPaid ? 'Paid' : (o.isPickup ? 'Pay at pickup' : 'Cash on delivery'), style: t.caption.copyWith(color: o.isPaid ? p.textMuted : p.warning)),
+              Text(o.isPaid ? 'Paid'.tr : (o.isPickup ? 'Pay at pickup'.tr : 'Cash on delivery'.tr), style: t.caption.copyWith(color: o.isPaid ? p.textMuted : p.warning)),
               if ((o.shipping?.trackingNumber ?? '').isNotEmpty)
-                Text('${(o.shipping!.carrier ?? '').isEmpty ? 'Tracking' : o.shipping!.carrier!} · ${o.shipping!.trackingNumber}', key: Key('tracking_${o.orderNumber}'), style: t.caption.copyWith(color: p.textSecondary)),
+                Text('${(o.shipping!.carrier ?? '').isEmpty ? 'Tracking'.tr : o.shipping!.carrier!} · ${o.shipping!.trackingNumber}', key: Key('tracking_${o.orderNumber}'), style: t.caption.copyWith(color: p.textSecondary)),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [

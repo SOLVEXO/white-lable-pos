@@ -15,7 +15,7 @@ class LocationFormSheet extends StatefulWidget {
       {StoreLocationModel? existing}) {
     AppBottomSheet.showGet(
       LocationFormSheet(controller: controller, existing: existing),
-      title: existing != null ? 'Edit Location' : 'Add Location',
+      title: existing != null ? 'Edit Location'.tr : 'Add Location'.tr,
     );
   }
 
@@ -125,7 +125,7 @@ class _LocationFormSheetState extends State<LocationFormSheet> {
         const SizedBox(height: Space.s5),
         Obx(
           () => AppButton(
-            label: _isEdit ? 'Save Changes' : 'Add Location',
+            label: _isEdit ? 'Save Changes'.tr : 'Add Location'.tr,
             loading: widget.controller.isSaving.value,
             onPressed: widget.controller.isSaving.value ? null : _submit,
           ),

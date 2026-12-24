@@ -163,7 +163,7 @@ class _KitchenMenuSheetState extends State<KitchenMenuSheet> {
             SwitchListTile.adaptive(key: const Key('kitchenPairSwitch'), contentPadding: EdgeInsets.zero, title: Text('Send orders to a kitchen tablet'.tr), value: svc.kitchenOn.value, onChanged: (v) => svc.setKitchenPairing(v)),
             if (svc.kitchenOn.value) ...[
               Text(svc.kitchenCode, key: const Key('kitchenCode'), style: t.display.copyWith(letterSpacing: 4)),
-              Center(child: QrImageView(key: const Key('kitchenQr'), data: svc.kitchenPairingUri, size: 160, backgroundColor: Colors.white)),
+              Center(child: QrImageView(key: const Key('kitchenQr'), data: svc.kitchenPairingUri, size: 160, backgroundColor: context.palette.qrLight)),
             ],
           ])),
       const Divider(),

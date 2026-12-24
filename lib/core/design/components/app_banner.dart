@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 
 import '../theme/app_theme.dart';
 import '../tokens/palette.dart';
@@ -116,7 +117,7 @@ class AppHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(caption, style: context.type.caption.copyWith(color: p.onHeroMuted))),
+              Expanded(child: Text(caption.tr, style: context.type.caption.copyWith(color: p.onHeroMuted))),
               ?trailing,
             ],
           ),
@@ -124,7 +125,7 @@ class AppHero extends StatelessWidget {
           figure,
           if (footnote != null) ...[
             const SizedBox(height: Space.s2),
-            Text(footnote!, style: context.type.bodySmall.copyWith(color: p.onHeroMuted)),
+            Text(footnote!.tr, style: context.type.bodySmall.copyWith(color: p.onHeroMuted)),
           ],
           if (child != null) ...[const SizedBox(height: Space.s4), child!],
         ],

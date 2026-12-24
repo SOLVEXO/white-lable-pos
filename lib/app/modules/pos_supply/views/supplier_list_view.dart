@@ -92,7 +92,7 @@ class SupplierListView extends StatelessWidget {
         Obx(
           () => IconButton(
             key: const Key('suppliersAdd'),
-            tooltip: supplyOnlineRx().value ? 'Add supplier' : 'Add supplier (needs internet)',
+            tooltip: supplyOnlineRx().value ? 'Add supplier'.tr : 'Add supplier (needs internet)'.tr,
             icon: const Icon(Icons.add_business_outlined),
             onPressed: supplyOnlineRx().value ? _add : null,
           ),

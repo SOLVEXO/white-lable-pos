@@ -29,7 +29,7 @@ class PosReturnView extends StatelessWidget {
             child: Obx(() {
               if (c.loading.value) return const Center(child: CircularProgressIndicator(key: Key('returnLoading')));
               final s = c.sale.value;
-              if (s == null) return Center(child: Text(c.error.value ?? 'Not found', key: const Key('returnError')));
+              if (s == null) return Center(child: Text(c.error.value ?? 'Not found'.tr, key: const Key('returnError')));
               if (!s.canRefund) return Center(child: Padding(padding: const EdgeInsets.all(Space.s5), child: Text('This sale cannot be returned (@a0).'.trParams({'a0': s.status}), key: const Key('returnNotAllowed'), textAlign: TextAlign.center, style: t.body.copyWith(color: p.textSecondary))));
               final est = c.estimateMinor;
               final plan = c.plan();
@@ -165,7 +165,7 @@ class _Line extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(item.name, style: t.subtitle.copyWith(color: left == 0 ? p.textMuted : p.textPrimary)),
-                      Text(item.isWeighed ? weighedSoldText(item) : 'Sold ${item.qty}${item.refundedQty > 0 ? ' · returned ${item.refundedQty}' : ''}${item.isCustom ? ' · custom item' : ''}', style: t.caption.copyWith(color: p.textMuted)),
+                      Text(item.isWeighed ? weighedSoldText(item) : 'Sold ${item.qty}${item.refundedQty > 0 ? ' · returned ${item.refundedQty}' : ''}${item.isCustom ? ' · custom item'.tr : ''}', style: t.caption.copyWith(color: p.textMuted)),
                     ]),
                   ),
                   if (left == 0) const StatusBadge('Returned', tone: StatusTone.neutral) else if (!item.isWeighed) QuantityStepper(key: Key('returnStepper_$id'), value: q, min: 0, compact: true, onChanged: (v) => c.setQty(id, v)),
@@ -176,7 +176,7 @@ class _Line extends StatelessWidget {
                 const SizedBox(height: Space.s2),
                 Row(
                   children: [
-                    Expanded(child: Text(restock ? 'Back on the shelf' : 'Not going back on the shelf', style: t.caption.copyWith(color: restock ? p.textSecondary : p.warningFg))),
+                    Expanded(child: Text(restock ? 'Back on the shelf'.tr : 'Not going back on the shelf'.tr, style: t.caption.copyWith(color: restock ? p.textSecondary : p.warningFg))),
                     Switch(key: Key('restock_$id'), value: restock, onChanged: (v) => c.setRestock(id, v)),
                   ],
                 ),

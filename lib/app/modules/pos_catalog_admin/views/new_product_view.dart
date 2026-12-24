@@ -159,7 +159,7 @@ class _VariantFormState extends State<VariantForm> {
             ),
             const SizedBox(width: Space.s2),
             Expanded(
-              child: TextField(key: Key('varBarcode_$i'), controller: d.barcode, decoration: catField('Barcode (optional)', hint: ServerCapabilities.has('barcodeGenerate') ? 'Empty = generated automatically' : null)),
+              child: TextField(key: Key('varBarcode_$i'), controller: d.barcode, decoration: catField('Barcode (optional)', hint: ServerCapabilities.has('barcodeGenerate') ? 'Empty = generated automatically'.tr : null)),
             ),
           ],
         ),
@@ -246,7 +246,7 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
   }
 
   Future<void> _archive(CatalogVariant v) async {
-    final ok = await AppDialog.confirm(context, title: 'Archive @a0?'.trParams({'a0': v.label}), message: 'It stops selling. Past sales and stock history keep it.'.tr, confirmLabel: 'Archive', destructive: true);
+    final ok = await AppDialog.confirm(context, title: 'Archive @a0?'.trParams({'a0': v.label}), message: 'It stops selling. Past sales and stock history keep it.'.tr, confirmLabel: 'Archive'.tr, destructive: true);
     if (ok) await c.archiveVariant(v);
   }
 
@@ -333,7 +333,7 @@ class _NewProductViewState extends State<NewProductView> with CatOwnedController
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(made.name, style: t.title.copyWith(color: p.textPrimary)),
-            Text([cat ?? 'No category', if (made.status != null) made.status!].join(' · '), style: t.caption.copyWith(color: p.textSecondary)),
+            Text([cat ?? 'No category'.tr, if (made.status != null) made.status!].join(' · '), style: t.caption.copyWith(color: p.textSecondary)),
           ],
         ),
       ),

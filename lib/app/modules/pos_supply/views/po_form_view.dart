@@ -138,7 +138,7 @@ class _PoFormViewState extends State<PoFormView> {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: c.isEdit ? 'Edit purchase order' : 'New purchase order',
+      title: c.isEdit ? 'Edit purchase order'.tr : 'New purchase order'.tr,
       maxWidth: 760,
       body: Obx(() {
         if (!supplyOnlineRx().value) return const SupplyNeedsInternet(subject: 'Purchase orders');
@@ -168,7 +168,7 @@ class _PoFormViewState extends State<PoFormView> {
                   Icon(Icons.storefront_outlined, color: p.textMuted),
                   const SizedBox(width: Space.s3),
                   Expanded(
-                    child: Text(c.supplier.value?.name ?? 'Choose a supplier', style: t.subtitle.copyWith(color: c.supplier.value == null ? p.textMuted : p.textPrimary)),
+                    child: Text(c.supplier.value?.name ?? 'Choose a supplier'.tr, style: t.subtitle.copyWith(color: c.supplier.value == null ? p.textMuted : p.textPrimary)),
                   ),
                   Icon(Icons.chevron_right_rounded, color: p.textMuted),
                 ],
@@ -212,7 +212,7 @@ class _PoFormViewState extends State<PoFormView> {
             AppTextField(key: const Key('poFormNotes'), label: 'Notes (optional)'.tr, controller: _notes, maxLines: 3, onChanged: (s) => c.notes.value = s),
             SupplyErrorText(c.error.value, errorKey: const Key('poFormError')),
             const SizedBox(height: Space.s4),
-            AppButton(key: const Key('poFormSave'), label: c.isEdit ? 'Save changes' : 'Save as draft', loading: c.busy.value, onPressed: c.canSubmit ? _save : null),
+            AppButton(key: const Key('poFormSave'), label: c.isEdit ? 'Save changes'.tr : 'Save as draft'.tr, loading: c.busy.value, onPressed: c.canSubmit ? _save : null),
           ],
         );
       }),

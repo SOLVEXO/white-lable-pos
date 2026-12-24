@@ -332,7 +332,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
           Divider(height: Space.s5, color: p.border),
           AppButton(
             key: const Key('netScan'),
-            label: _busy ? 'Stop searching' : 'Find printers on this network',
+            label: _busy ? 'Stop searching'.tr : 'Find printers on this network'.tr,
             variant: AppButtonVariant.secondary,
             icon: _busy ? Icons.stop_rounded : Icons.wifi_find_rounded,
             expand: true,
@@ -413,7 +413,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
             key: Key('preset-${pr.id}'),
             icon: Icons.print_outlined,
             title: pr.name,
-            subtitle: pr.untested ? 'Not verified on real hardware yet' : pr.note,
+            subtitle: pr.untested ? 'Not verified on real hardware yet'.tr : pr.note,
             onTap: () => _pickPreset(pr),
           ),
         ),
@@ -486,7 +486,7 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
         LabelPositionControls(language: _language, offsetX: _ox, offsetY: _oy, direction: _direction, onX: (v) => setState(() => _ox = v), onY: (v) => setState(() => _oy = v), onDirection: (v) => setState(() => _direction = v)),
         const SizedBox(height: Space.s2),
       ],
-      AppButton(key: const Key('wizardTest'), label: label ? 'Print test label' : 'Print test page', icon: Icons.print_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _test),
+      AppButton(key: const Key('wizardTest'), label: label ? 'Print test label'.tr : 'Print test page'.tr, icon: Icons.print_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _test),
       if (label) ...[
         AppButton(key: const Key('wizardRuler'), label: 'Print ruler (measure where the sticker sits)'.tr, icon: Icons.straighten_rounded, variant: AppButtonVariant.secondary, expand: true, onPressed: _busy ? null : _ruler),
         const SizedBox(height: Space.s2),

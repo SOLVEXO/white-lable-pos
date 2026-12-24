@@ -26,7 +26,7 @@ class ProductDetailSheet extends StatelessWidget {
             if (product.hasUnlimitedStock)
               const StatusBadge('Unlimited stock', tone: StatusTone.neutral)
             else
-              StatusBadge(product.isOutOfStock ? 'Sold out' : '${product.totalStock} in stock', key: const Key('detailStock'), tone: product.isOutOfStock ? StatusTone.danger : (product.isLowStock ? StatusTone.warning : StatusTone.success)),
+              StatusBadge(product.isOutOfStock ? 'Sold out'.tr : '${product.totalStock} in stock', key: const Key('detailStock'), tone: product.isOutOfStock ? StatusTone.danger : (product.isLowStock ? StatusTone.warning : StatusTone.success)),
           ],
         ),
         const SizedBox(height: Space.s2),
@@ -52,7 +52,7 @@ class ProductDetailSheet extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(v.label, style: t.subtitle.copyWith(color: v.isAvailable ? p.textPrimary : p.textMuted)),
-                            Text(v.unlimitedStock ? 'Unlimited stock' : (v.isAvailable ? '${v.stock} in stock' : 'Sold out'), style: t.caption.copyWith(color: p.textMuted)),
+                            Text(v.unlimitedStock ? 'Unlimited stock'.tr : (v.isAvailable ? '${v.stock} in stock' : 'Sold out'.tr), style: t.caption.copyWith(color: p.textMuted)),
                           ],
                         ),
                       ),
@@ -67,7 +67,7 @@ class ProductDetailSheet extends StatelessWidget {
         if (!product.hasMultipleVariants)
           AppButton(
             key: const Key('detailAdd'),
-            label: product.inStock ? 'Add to sale' : 'Sold out — add anyway',
+            label: product.inStock ? 'Add to sale'.tr : 'Sold out — add anyway'.tr,
             icon: Icons.add_rounded,
             onPressed: () {
               Get.back(); // sheet first

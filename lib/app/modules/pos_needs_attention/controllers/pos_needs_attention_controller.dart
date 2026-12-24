@@ -102,7 +102,7 @@ class PosNeedsAttentionController extends GetxController {
 
   Future<void> refund(PosAttentionItem i) async {
     if (!_managerOnly()) return;
-    final ok = await _confirm(title: 'Refund @a0 to the customer?'.trParams({'a0': amountOf(i)}), message: 'The money goes back through Raast to the payer. This is written to the audit log.'.tr, action: 'Refund');
+    final ok = await _confirm(title: 'Refund @a0 to the customer?'.trParams({'a0': amountOf(i)}), message: 'The money goes back through Raast to the payer. This is written to the audit log.'.tr, action: 'Refund'.tr);
     if (!ok) return;
     final r = await _payments.reconcile(i.intentId, resolution: 'refund', note: 'refund from Needs attention', idempotencyKey: 'rf-${i.intentId}');
     _done(r, 'Refund sent.');
@@ -245,7 +245,7 @@ class PosNeedsAttentionController extends GetxController {
       CustomAppSnackbar.warning('Only a manager can dismiss a clock event.'.tr);
       return;
     }
-    final ok = await _confirm(title: 'Dismiss this clock event?'.tr, message: 'It was never recorded on the server. Dismissing removes it from this device for good; a manager can add the missing time from the attendance record.'.tr, action: 'Dismiss');
+    final ok = await _confirm(title: 'Dismiss this clock event?'.tr, message: 'It was never recorded on the server. Dismissing removes it from this device for good; a manager can add the missing time from the attendance record.'.tr, action: 'Dismiss'.tr);
     if (!ok) return;
     await _team?.dismiss(r.id);
     CustomAppSnackbar.success('Clock event dismissed.'.tr);
@@ -309,7 +309,7 @@ class PosNeedsAttentionController extends GetxController {
       CustomAppSnackbar.warning('Only a manager can mark a sale as reviewed.'.tr);
       return;
     }
-    final note = await _askReason(title: 'Mark as reviewed'.tr, message: 'What did you check or correct?'.tr, action: 'Mark reviewed');
+    final note = await _askReason(title: 'Mark as reviewed'.tr, message: 'What did you check or correct?'.tr, action: 'Mark reviewed'.tr);
     if (note == null) return;
     final res = await _repo.resolveSaleReview(sale.id, note);
     if (res.success) {

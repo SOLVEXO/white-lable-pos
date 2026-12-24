@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
 
@@ -32,13 +33,13 @@ class SectionHeader extends StatelessWidget {
                 Semantics(
                   header: true,
                   child: Text(
-                    title,
+                    title.tr,
                     style: context.type.title.copyWith(color: p.textPrimary),
                   ),
                 ),
                 if (subtitle != null)
                   Text(
-                    subtitle!,
+                    subtitle!.tr,
                     style: context.type.bodySmall.copyWith(color: p.textMuted),
                   ),
               ],
@@ -52,7 +53,7 @@ class SectionHeader extends StatelessWidget {
                 foregroundColor: p.accentFg,
               ),
               child: Text(
-                actionLabel!,
+                actionLabel!.tr,
                 style: context.type.label.copyWith(color: p.accentFg),
               ),
             ),

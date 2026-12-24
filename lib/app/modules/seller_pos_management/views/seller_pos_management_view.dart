@@ -47,7 +47,7 @@ class SellerPosManagementView extends StatelessWidget {
     // to). The menu below covers both: it is the only way out to the store list or to sign out in the second case.
     return Obx(
       () => AppPage(
-        title: c.storeName.value.isEmpty ? 'POS Management' : c.storeName.value,
+        title: c.storeName.value.isEmpty ? 'POS Management'.tr : c.storeName.value,
         actions: AppPreferences.cachedDeviceMode
             ? null
             : const [_AccountMenu()],

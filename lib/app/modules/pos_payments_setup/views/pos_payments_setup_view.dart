@@ -31,7 +31,7 @@ class PosPaymentsSetupView extends StatelessWidget {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.error_outline_rounded, size: 40, color: p.textMuted),
                       const SizedBox(height: Space.s3),
-                      Text(c.error.value ?? 'Could not load payment settings.', key: const Key('paySetupError'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
+                      Text(c.error.value ?? 'Could not load payment settings.'.tr, key: const Key('paySetupError'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.textSecondary)),
                       const SizedBox(height: Space.s4),
                       AppButton(key: const Key('paySetupReload'), label: 'Reload'.tr, expand: false, onPressed: c.load),
                     ]),
@@ -182,10 +182,10 @@ class _ProviderCard extends StatelessWidget {
           Icon(icon, color: p.textPrimary),
           const SizedBox(width: Space.s2),
           Expanded(child: Text(title, style: context.type.subtitle)),
-          if (provider.testMode) const StatusBadge('Test mode', tone: StatusTone.warning) else StatusBadge(ready ? 'Ready' : 'Not available', tone: ready ? StatusTone.success : StatusTone.neutral),
+          if (provider.testMode) const StatusBadge('Test mode', tone: StatusTone.warning) else StatusBadge(ready ? 'Ready'.tr : 'Not available'.tr, tone: ready ? StatusTone.success : StatusTone.neutral),
         ]),
         const SizedBox(height: Space.s2),
-        Text(ready && !provider.testMode ? 'Connected.' : offText, style: context.type.body.copyWith(color: p.textSecondary)),
+        Text(ready && !provider.testMode ? 'Connected.'.tr : offText, style: context.type.body.copyWith(color: p.textSecondary)),
       ]),
     );
   }

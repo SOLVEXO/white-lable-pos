@@ -98,7 +98,7 @@ class _GiftCardSheetState extends State<GiftCardSheet> {
           ],
         ),
         const SizedBox(height: Space.s3),
-        AppTextField(key: const Key('giftCode'), label: _mode == _Mode.sell ? 'Card code (leave empty for a new card)' : 'Card code', controller: _code, enabled: !_busy, textInputAction: TextInputAction.next),
+        AppTextField(key: const Key('giftCode'), label: _mode == _Mode.sell ? 'Card code (leave empty for a new card)'.tr : 'Card code'.tr, controller: _code, enabled: !_busy, textInputAction: TextInputAction.next),
         if (_mode != _Mode.balance) ...[
           const SizedBox(height: Space.s2),
           AppTextField(key: const Key('giftAmount'), label: 'Amount'.tr, controller: _amount, enabled: !_busy, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
@@ -120,7 +120,7 @@ class _GiftCardSheetState extends State<GiftCardSheet> {
             AppButton(key: const Key('giftPay'), label: 'Pay with this card'.tr, icon: Icons.card_giftcard_rounded, loading: _busy, onPressed: (_busy || (_card != null && !active)) ? null : _pay),
           ],
         ] else
-          AppButton(key: const Key('giftSave'), label: _mode == _Mode.sell ? 'Sell / activate card' : 'Top up card', icon: Icons.check_rounded, loading: _busy, onPressed: _busy ? null : _write),
+          AppButton(key: const Key('giftSave'), label: _mode == _Mode.sell ? 'Sell / activate card'.tr : 'Top up card'.tr, icon: Icons.check_rounded, loading: _busy, onPressed: _busy ? null : _write),
       ],
     );
   }

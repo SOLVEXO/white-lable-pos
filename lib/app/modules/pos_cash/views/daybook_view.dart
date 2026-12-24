@@ -18,6 +18,7 @@ IconData _lineIcon(String type) => switch (type) {
   'opening' => Icons.lock_open_rounded,
   'cash_sale' => Icons.point_of_sale_rounded,
   'cash_refund' => Icons.assignment_return_outlined,
+  'gift_card_cash' => Icons.card_giftcard_rounded,
   'cash_in' => Icons.south_west_rounded,
   'cash_out' => Icons.north_east_rounded,
   'expense' => Icons.receipt_long_outlined,
@@ -166,8 +167,8 @@ class DaybookShiftSection extends StatelessWidget {
               runSpacing: Space.s1,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(shift.registerName ?? 'Register', style: t.subtitle.copyWith(color: p.textPrimary)),
-                StatusBadge(shift.closed ? 'Closed' : 'Open', tone: shift.closed ? StatusTone.neutral : StatusTone.success),
+                Text(shift.registerName ?? 'Register'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
+                StatusBadge(shift.closed ? 'Closed'.tr : 'Open'.tr, tone: shift.closed ? StatusTone.neutral : StatusTone.success),
               ],
             ),
             Text([if (shift.employeeName != null) shift.employeeName!, when].join(' · '), style: t.caption.copyWith(color: p.textMuted)),
@@ -196,6 +197,7 @@ class DaybookShiftSection extends StatelessWidget {
             Divider(color: p.border),
             row('Cash sales', shift.cashSalesMinor),
             row('Refunds / voids', -shift.cashRefundsMinor),
+            if (shift.giftCardCashMinor != 0) row('Gift cards sold (cash)', shift.giftCardCashMinor),
             row('Cash in', shift.cashInMinor),
             row('Cash out', -shift.cashOutMinor),
             row('Expenses', -shift.expensesMinor),
@@ -253,7 +255,7 @@ class DaybookView extends StatelessWidget {
         } else if (c.loading.value && d == null) {
           body = const Center(child: CircularProgressIndicator(key: Key('cashLoading')));
         } else if (d == null) {
-          body = InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+          body = InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         } else {
           body = RefreshIndicator(
             onRefresh: c.load,
@@ -367,6 +369,7 @@ class DaybookView extends StatelessWidget {
           Text('Totals'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
           row('Cash sales', tot.cashSalesMinor),
           row('Refunds / voids', -tot.cashRefundsMinor),
+          if (tot.giftCardCashMinor != 0) row('Gift cards sold (cash)', tot.giftCardCashMinor),
           row('Cash in', tot.cashInMinor),
           row('Cash out', -tot.cashOutMinor),
           row('Expenses', -tot.expensesMinor),

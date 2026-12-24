@@ -68,7 +68,7 @@ class PrintersSheet extends StatelessWidget {
                   key: Key('printer-${pr.id}'),
                   icon: pr.isLabel ? Icons.label_outline_rounded : Icons.print_rounded,
                   title: pr.name,
-                  subtitle: '${roleLabel(pr.role)} · ${routeLabel(pr.route)} · ${languageLabel(pr.language)}${pr.mode == PrintMode.raster ? ' (image)' : ''}'
+                  subtitle: '${roleLabel(pr.role)} · ${routeLabel(pr.route)} · ${languageLabel(pr.language)}${pr.mode == PrintMode.raster ? ' (image)'.tr : ''}'
                       '${PrinterPresets.byId(pr.presetId)?.untested == true ? ' · not verified on real hardware' : ''}',
                   chevron: false,
                   trailing: canEdit

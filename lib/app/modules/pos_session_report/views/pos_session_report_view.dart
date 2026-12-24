@@ -207,11 +207,13 @@ class _CashFlowCard extends StatelessWidget {
       title: 'Cash Drawer'.tr,
       child: Column(
         children: [
-          _row(context, 'Opening Cash', cf.openingCash),
-          _row(context, 'Cash Sales', cf.cashSales),
-          _row(context, 'Cash In', cf.cashIn),
-          _row(context, 'Cash Out', -cf.cashOut),
-          _row(context, cf.expectedIsLive ? 'Expected Cash (so far)' : 'Expected Cash', cf.expectedCash, bold: true),
+          _row(context, 'Opening Cash'.tr, cf.openingCash),
+          _row(context, 'Cash Sales'.tr, cf.cashSalesGross),
+          if (cf.cashRefunds > 0) _row(context, 'Cash refunds'.tr, -cf.cashRefunds),
+          if (cf.giftCardCash > 0) _row(context, 'Gift cards sold (cash)'.tr, cf.giftCardCash),
+          _row(context, 'Cash In'.tr, cf.cashIn),
+          _row(context, 'Cash Out'.tr, -cf.cashOut),
+          _row(context, cf.expectedIsLive ? 'Expected Cash (so far)'.tr : 'Expected Cash'.tr, cf.expectedCash, bold: true),
           if (cf.closingCash != null) _row(context, 'Closing Cash (counted)', cf.closingCash!),
           if (cf.cashDifference != null) _row(context, 'Difference', cf.cashDifference!, color: cf.isShortfall ? p.dangerFg : p.successFg, bold: true),
         ],

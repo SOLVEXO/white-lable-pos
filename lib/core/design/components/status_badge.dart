@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
 
@@ -58,7 +59,7 @@ class StatusBadge extends StatelessWidget {
                 const SizedBox(width: 4),
               ],
               Text(
-                label,
+                label.tr,
                 style: context.type.caption.copyWith(
                   color: fg,
                   fontWeight: FontWeight.w700,

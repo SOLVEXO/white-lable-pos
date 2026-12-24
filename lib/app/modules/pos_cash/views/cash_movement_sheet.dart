@@ -111,7 +111,7 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
         Obx(
           () => AppTextField(
             key: const Key('cmAmount'),
-            label: c.cur == null ? 'Amount' : 'Amount (${c.cur!.code})',
+            label: c.cur == null ? 'Amount'.tr : 'Amount (${c.cur!.code})',
             controller: _amount,
             mono: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -120,7 +120,7 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
           ),
         ),
         const SizedBox(height: Space.s3),
-        Obx(() => AppTextField(key: const Key('cmNote'), label: c.noteRequired ? 'Note (required)' : 'Note (optional)', controller: _note, onChanged: (s) => c.note.value = s)),
+        Obx(() => AppTextField(key: const Key('cmNote'), label: c.noteRequired ? 'Note (required)'.tr : 'Note (optional)'.tr, controller: _note, onChanged: (s) => c.note.value = s)),
         Obx(
           () => c.hasOpenShift || c.loadingConfig.value
               ? const SizedBox.shrink()
@@ -163,14 +163,14 @@ class _CashMovementSheetState extends State<CashMovementSheet> {
         Obx(
           () => AppButton(
             key: const Key('cmPhoto'),
-            label: c.photo.value == null ? 'Add a photo of the slip' : 'Photo added — change',
+            label: c.photo.value == null ? 'Add a photo of the slip'.tr : 'Photo added — change'.tr,
             icon: c.photo.value == null ? Icons.add_a_photo_outlined : Icons.check_circle_outline_rounded,
             variant: AppButtonVariant.ghost,
             onPressed: () => AppImagePicker.show(onPicked: c.setPhoto, title: 'Slip photo'.tr, canRemove: c.photo.value != null, onRemove: () => c.setPhoto(null)),
           ),
         ),
         const SizedBox(height: Space.s2),
-        Obx(() => AppButton(key: const Key('cmConfirm'), label: cashOnlineRx().value ? 'Record' : 'Save on this device', loading: c.busy.value, onPressed: c.canSubmit ? _save : null)),
+        Obx(() => AppButton(key: const Key('cmConfirm'), label: cashOnlineRx().value ? 'Record'.tr : 'Save on this device'.tr, loading: c.busy.value, onPressed: c.canSubmit ? _save : null)),
         const SizedBox(height: Space.s2),
       ],
     );

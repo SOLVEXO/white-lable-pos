@@ -160,7 +160,7 @@ class _BackLine extends StatelessWidget {
               ),
             if (q > 0 && !item.isCustom) ...[
               Row(children: [
-                Expanded(child: Text(restock ? 'Back on the shelf' : 'Not going back on the shelf', style: t.caption.copyWith(color: restock ? p.textSecondary : p.warningFg))),
+                Expanded(child: Text(restock ? 'Back on the shelf'.tr : 'Not going back on the shelf'.tr, style: t.caption.copyWith(color: restock ? p.textSecondary : p.warningFg))),
                 Switch(key: Key('exchangeRestock_$id'), value: restock, onChanged: (v) => c.setRestock(id, v)),
               ]),
               if (!restock) AppTextField(key: Key('exchangeRestockReason_$id'), label: 'Why? (damaged, opened…)'.tr, onChanged: (v) => c.restockReason[id] = v),
@@ -185,7 +185,7 @@ class _Summary extends StatelessWidget {
       final nw = c.newTotalMinor;
       final net = c.netMinor;
       if (back == null || nw == null || net == null) {
-        return AppCard(radius: Radii.rMd, color: p.fill, child: Text(c.quoting.value ? 'Pricing the new items…' : 'Pick the items coming back and add the new items.', key: const Key('exchangeSummaryHint'), style: t.body.copyWith(color: p.textSecondary)));
+        return AppCard(radius: Radii.rMd, color: p.fill, child: Text(c.quoting.value ? 'Pricing the new items…'.tr : 'Pick the items coming back and add the new items.'.tr, key: const Key('exchangeSummaryHint'), style: t.body.copyWith(color: p.textSecondary)));
       }
       final headline = net > 0 ? 'Customer pays ${c.fmtAbs(net)}' : (net < 0 ? 'Store gives back ${c.fmtAbs(net)}' : 'Even exchange');
       return AppCard(
@@ -297,7 +297,7 @@ class _FindSale extends StatelessWidget {
               ListTile(
                 key: Key('exchangeFound_sale_${s.id}'),
                 title: Text('${s.invoice?.number ?? s.saleNumber}  ·  ${Money.format(s.total, currency: s.currency, exponent: s.currencyExponent)}', style: t.body.copyWith(color: p.textPrimary)),
-                subtitle: Text(s.customerName.isEmpty ? 'Walk-in' : s.customerName),
+                subtitle: Text(s.customerName.isEmpty ? 'Walk-in'.tr : s.customerName),
                 onTap: () => c.pickSale(s),
               ),
           ]);
@@ -332,7 +332,7 @@ class _PayDifference extends StatelessWidget {
             ChoiceChip(key: const Key('exchangeSplitCard'), label: Text('Cash + card'.tr), selected: c.splitMethod.value == 'card', onSelected: (_) => c.splitMethod.value = 'card'),
             ChoiceChip(key: const Key('exchangeSplitOther'), label: Text('Cash + bank / other'.tr), selected: c.splitMethod.value == 'other', onSelected: (_) => c.splitMethod.value = 'other'),
           ]),
-          AppTextField(key: const Key('exchangeSplitAmount'), label: '${c.splitMethod.value == 'card' ? 'Card' : 'Bank / other'} part', keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (v) => c.splitAmount.value = double.tryParse(v)),
+          AppTextField(key: const Key('exchangeSplitAmount'), label: '${c.splitMethod.value == 'card' ? 'Card'.tr : 'Bank / other'} part', keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (v) => c.splitAmount.value = double.tryParse(v)),
         ],
         if (method == 'card') ...[
           AppTextField(key: const Key('exchangeApproval'), label: 'Approval code (from the card slip)'.tr, onChanged: (v) => c.approvalCode.value = v),

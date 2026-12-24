@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
@@ -109,7 +110,7 @@ class _AppTextFieldState extends State<AppTextField>
     Widget? suffix = widget.suffix;
     if (widget.showObscureToggle) {
       suffix = IconButton(
-        tooltip: _obscured ? 'Show' : 'Hide',
+        tooltip: _obscured ? 'Show'.tr : 'Hide'.tr,
         constraints: const BoxConstraints(
           minWidth: Space.minTouch,
           minHeight: Space.minTouch,

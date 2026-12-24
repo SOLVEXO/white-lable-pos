@@ -80,7 +80,7 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
                   const SizedBox(height: Space.s2),
                   TeamPickField(
                     key: const Key('corrOut'),
-                    label: r.clockOutAt == null ? 'Add clock-out' : 'Clock-out',
+                    label: r.clockOutAt == null ? 'Add clock-out'.tr : 'Clock-out'.tr,
                     value: c.clockOutAt.value == null ? null : teamDayTime(c.clockOutAt.value),
                     onPick: () async {
                       final d = await _pickDateTime(c.clockOutAt.value ?? c.clockInAt.value);
@@ -120,7 +120,7 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
         Obx(
           () => AppButton(
             key: const Key('corrSave'),
-            label: c.voided.value ? 'Void record' : 'Save correction',
+            label: c.voided.value ? 'Void record'.tr : 'Save correction'.tr,
             variant: c.voided.value ? AppButtonVariant.danger : AppButtonVariant.primary,
             loading: c.busy.value,
             onPressed: c.canSubmit && teamOnlineRx().value ? _save : null,

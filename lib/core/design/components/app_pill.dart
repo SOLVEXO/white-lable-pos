@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
@@ -40,7 +41,7 @@ class AppPill extends StatelessWidget {
                 children: [
                   if (selected && icon == null) ...[Icon(Icons.check_rounded, size: IconSizes.xs, color: fg), const SizedBox(width: Space.s1)],
                   if (icon != null) ...[Icon(icon, size: IconSizes.xs, color: fg), const SizedBox(width: Space.s1)],
-                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.label.copyWith(color: fg))),
+                  Flexible(child: Text(label.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.label.copyWith(color: fg))),
                   if (trailingIcon != null) ...[const SizedBox(width: Space.s1), Icon(trailingIcon, size: IconSizes.xs, color: fg)],
                 ],
               ),

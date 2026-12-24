@@ -21,7 +21,7 @@ class InvOverviewView extends StatelessWidget {
       body: Obx(() {
         final o = c.overview.value;
         if (c.loading.value && o == null) return const Center(child: CircularProgressIndicator(key: Key('invLoading')));
-        if (o == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (o == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         return RefreshIndicator(onRefresh: c.load, child: _content(context, o));
       }),
     );
@@ -129,8 +129,8 @@ class InvOverviewView extends StatelessWidget {
           HubRow(
             key: const Key('invRowCount'),
             icon: Icons.fact_check_outlined,
-            title: o.canManage ? 'Stock count' : 'Continue stock count',
-            subtitle: o.hasOpenCount ? 'A count is open: scan and count items' : 'Start a count by scanning',
+            title: o.canManage ? 'Stock count'.tr : 'Continue stock count'.tr,
+            subtitle: o.hasOpenCount ? 'A count is open: scan and count items'.tr : 'Start a count by scanning'.tr,
             onTap: () => Get.toNamed(Routes.posStockCount),
           ),
         ],

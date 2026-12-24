@@ -261,6 +261,7 @@ class DaybookShift {
     this.openingMinor = 0,
     this.cashSalesMinor = 0,
     this.cashRefundsMinor = 0,
+    this.giftCardCashMinor = 0,
     this.cashInMinor = 0,
     this.cashOutMinor = 0,
     this.expensesMinor = 0,
@@ -275,7 +276,7 @@ class DaybookShift {
   final String sessionId, status;
   final String? registerName, employeeName;
   final DateTime? openedAt, closedAt;
-  final int openingMinor, cashSalesMinor, cashRefundsMinor, cashInMinor, cashOutMinor, expensesMinor, supplierPaymentsMinor, expectedCashMinor, unreconciledMinor;
+  final int openingMinor, cashSalesMinor, cashRefundsMinor, giftCardCashMinor, cashInMinor, cashOutMinor, expensesMinor, supplierPaymentsMinor, expectedCashMinor, unreconciledMinor;
   final int? countedMinor, varianceMinor;
   final bool reconciled;
   final List<DaybookLine> lines;
@@ -291,6 +292,7 @@ class DaybookShift {
     openingMinor: _int(j['openingMinor']) ?? 0,
     cashSalesMinor: _int(j['cashSalesMinor']) ?? 0,
     cashRefundsMinor: _int(j['cashRefundsMinor']) ?? 0,
+    giftCardCashMinor: _int(j['giftCardCashMinor']) ?? 0,
     cashInMinor: _int(j['cashInMinor']) ?? 0,
     cashOutMinor: _int(j['cashOutMinor']) ?? 0,
     expensesMinor: _int(j['expensesMinor']) ?? 0,
@@ -305,11 +307,12 @@ class DaybookShift {
 }
 
 class DaybookTotals {
-  const DaybookTotals({this.cashSalesMinor = 0, this.cashRefundsMinor = 0, this.cashInMinor = 0, this.cashOutMinor = 0, this.expensesMinor = 0, this.supplierPaymentsMinor = 0, this.varianceMinor = 0});
-  final int cashSalesMinor, cashRefundsMinor, cashInMinor, cashOutMinor, expensesMinor, supplierPaymentsMinor, varianceMinor;
+  const DaybookTotals({this.cashSalesMinor = 0, this.cashRefundsMinor = 0, this.giftCardCashMinor = 0, this.cashInMinor = 0, this.cashOutMinor = 0, this.expensesMinor = 0, this.supplierPaymentsMinor = 0, this.varianceMinor = 0});
+  final int cashSalesMinor, cashRefundsMinor, giftCardCashMinor, cashInMinor, cashOutMinor, expensesMinor, supplierPaymentsMinor, varianceMinor;
   factory DaybookTotals.fromJson(Map<String, dynamic> j) => DaybookTotals(
     cashSalesMinor: _int(j['cashSalesMinor']) ?? 0,
     cashRefundsMinor: _int(j['cashRefundsMinor']) ?? 0,
+    giftCardCashMinor: _int(j['giftCardCashMinor']) ?? 0,
     cashInMinor: _int(j['cashInMinor']) ?? 0,
     cashOutMinor: _int(j['cashOutMinor']) ?? 0,
     expensesMinor: _int(j['expensesMinor']) ?? 0,

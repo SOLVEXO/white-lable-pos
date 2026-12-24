@@ -32,7 +32,7 @@ class DashboardPulse extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (summary) ...[
-        SectionHeader(d.isShiftScope ? 'Your shift so far' : 'Today'),
+        SectionHeader(d.isShiftScope ? 'Your shift so far'.tr : 'Today'.tr),
         Row(
           children: [
             Expanded(child: _Stat(label: 'Sales'.tr, value: _m(d.netRevenue), keyName: 'pulseSales')),
@@ -124,7 +124,7 @@ class DashboardPulse extends StatelessWidget {
           ),
         ],
         const SizedBox(height: Space.s4),
-        SectionHeader(d.shifts.length > 1 ? 'Open shifts' : 'Shift'),
+        SectionHeader(d.shifts.length > 1 ? 'Open shifts'.tr : 'Shift'.tr),
         if (d.shifts.isEmpty)
           AppCard(key: const Key('pulseNoShift'), radius: Radii.rMd, child: Text('No shift is open.'.tr, style: t.body.copyWith(color: p.textSecondary)))
         else
@@ -138,7 +138,7 @@ class DashboardPulse extends StatelessWidget {
                   children: [
                     Icon(Icons.schedule_rounded, color: p.textSecondary),
                     const SizedBox(width: Space.s3),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.employeeName ?? 'Till', style: t.subtitle.copyWith(color: p.textPrimary)), Text(s.openedAt == null ? 'Open' : 'Open since ${localDigits(DateFormat('HH:mm').format(s.openedAt!.toLocal()))} · ${s.transactions} sales', style: t.caption.copyWith(color: p.textMuted))])),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.employeeName ?? 'Till'.tr, style: t.subtitle.copyWith(color: p.textPrimary)), Text(s.openedAt == null ? 'Open'.tr : 'Open since ${localDigits(DateFormat('HH:mm').format(s.openedAt!.toLocal()))} · ${s.transactions} sales', style: t.caption.copyWith(color: p.textMuted))])),
                     AmountText(_m(s.totalSales), style: t.amountMd, color: p.textPrimary, animate: false),
                   ],
                 ),

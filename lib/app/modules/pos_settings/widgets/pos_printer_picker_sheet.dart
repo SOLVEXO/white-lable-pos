@@ -110,7 +110,7 @@ class _PosPrinterPickerSheetState extends State<PosPrinterPickerSheet> {
       Divider(height: Space.s5, color: p.border),
       AppButton(
         key: const Key('netScan'),
-        label: _scanning ? 'Stop searching' : 'Find printers on this network',
+        label: _scanning ? 'Stop searching'.tr : 'Find printers on this network'.tr,
         variant: AppButtonVariant.secondary,
         icon: _scanning ? Icons.stop_rounded : Icons.wifi_find_rounded,
         expand: true,

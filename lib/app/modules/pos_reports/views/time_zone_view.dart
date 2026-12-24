@@ -38,7 +38,7 @@ class _TimeZoneViewState extends State<TimeZoneView> {
         final z = c.zone.value;
         if (!reportsOnlineRx().value && z == null) return const ReportsNeedsInternet(subject: 'The store time zone');
         if (z == null && c.loading.value) return const Center(child: CircularProgressIndicator(key: Key('tzLoading')));
-        if (z == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (z == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         final zones = c.zones;
         return ListView(
           key: const Key('tzList'),

@@ -35,7 +35,7 @@ class CustomerListView extends StatelessWidget {
         Obx(
           () => IconButton(
             key: const Key('customersAdd'),
-            tooltip: customersOnlineRx().value ? 'Add customer' : 'Add customer (needs internet)',
+            tooltip: customersOnlineRx().value ? 'Add customer'.tr : 'Add customer (needs internet)'.tr,
             icon: const Icon(Icons.person_add_alt_1_rounded),
             onPressed: customersOnlineRx().value ? _add : null,
           ),
@@ -62,8 +62,8 @@ class CustomerListView extends StatelessWidget {
               if (c.items.isEmpty) {
                 return EmptyState(
                   icon: Icons.groups_2_outlined,
-                  title: c.query.isEmpty ? 'No customers yet' : 'No customers found',
-                  message: c.query.isEmpty ? 'Add a customer to track their credit and points.' : 'Try another name, phone number or e-mail.',
+                  title: c.query.isEmpty ? 'No customers yet'.tr : 'No customers found'.tr,
+                  message: c.query.isEmpty ? 'Add a customer to track their credit and points.'.tr : 'Try another name, phone number or e-mail.'.tr,
                   actionLabel: customersOnlineRx().value ? 'Add customer' : null,
                   onAction: customersOnlineRx().value ? _add : null,
                 );

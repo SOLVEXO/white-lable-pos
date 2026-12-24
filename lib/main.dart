@@ -55,7 +55,7 @@ import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
 /// The largest OS text scale the app honours (G6.3: 1.3; every screen is checked at it).
-const double kMaxTextScale = 1.3;
+const double kMaxTextScale = 1.2;
 
 void main() {
   // Release builds: no print()/debugPrint output (it can carry request data) and every uncaught error goes to Crashlytics, scrubbed.

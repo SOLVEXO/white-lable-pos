@@ -29,7 +29,7 @@ class InvDetailView extends StatelessWidget {
       body: Obx(() {
         final d = c.detail.value;
         if (c.loading.value && d == null) return const Center(child: CircularProgressIndicator(key: Key('invLoading')));
-        if (d == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (d == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         return RefreshIndicator(onRefresh: c.load, child: _content(context, d));
       }),
     );
@@ -182,7 +182,7 @@ class _LotTile extends StatelessWidget {
         : days < 0
         ? const StatusBadge('Expired', tone: StatusTone.danger)
         : days <= 7
-        ? StatusBadge(days == 0 ? 'Expires today' : 'Expires in $days d', tone: StatusTone.warning)
+        ? StatusBadge(days == 0 ? 'Expires today'.tr : 'Expires in $days d', tone: StatusTone.warning)
         : days <= 30
         ? StatusBadge('Expires in $days d', tone: StatusTone.info)
         : null;

@@ -23,7 +23,7 @@ class InvStockListView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return InvScaffold(
-      title: c.lowOnly ? 'Low stock' : 'Stock',
+      title: c.lowOnly ? 'Low stock'.tr : 'Stock'.tr,
       // G4.6: the low items of one supplier → a draft purchase order (managers; the server decides)
       actions: [
         if (c.lowOnly) TextButton.icon(key: const Key('draftPoButton'), onPressed: () => DraftPoSheet.open(), icon: const Icon(Icons.post_add_rounded), label: Text('Draft PO'.tr)),
@@ -91,7 +91,7 @@ class InvStockListView extends StatelessWidget {
               if (c.items.isEmpty) {
                 return EmptyState(
                   icon: Icons.inventory_2_outlined,
-                  title: c.lowOnly ? 'Nothing is low' : (c.filter.value == 'expiring' ? 'Nothing is expiring' : 'No items found'),
+                  title: c.lowOnly ? 'Nothing is low'.tr : (c.filter.value == 'expiring' ? 'Nothing is expiring'.tr : 'No items found'.tr),
                   message: c.lowOnly
                       ? 'Every item is above its reorder point.'
                       : (c.filter.value == 'expiring' ? 'No lot has expired or expires in the next 30 days.' : 'Try another name, SKU or filter.'),

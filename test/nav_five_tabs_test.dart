@@ -251,18 +251,18 @@ void main() {
   group('More tab', () {
     testWidgets('cashier: shift, held sales, sync, customers, settings — nothing managerial, no placeholders', (t) async {
       await mountHub(t, const PosMoreHubView(access: PosAccess.cashier, unresolvedOverride: 0));
-      for (final s in ['Shift summary', 'Held sales', 'Sync & needs attention', 'Customers', 'Clock in', 'My attendance', 'Roster', 'My hours report', 'My sales', 'Cash & expenses', 'Settings']) {
+      for (final s in ['Shift summary', 'Held sales', 'Sync & attention', 'Customers', 'Clock in', 'My attendance', 'Roster', 'My hours report', 'My sales', 'Cash & expenses', 'Settings']) {
         await t.scrollUntilVisible(find.text(s), 200, scrollable: find.byType(Scrollable).first); // the list is lazy
         expect(find.text(s), findsOneWidget, reason: s);
       }
-      for (final s in ['Past buyers', 'Daily report', 'Date-range report', 'Shift history', 'Team & registers', 'Devices', 'Audit log', 'Plan status', 'Suppliers & purchase orders', 'Attendance', 'Coming soon']) {
+      for (final s in ['Past buyers', 'Daily report', 'Date-range report', 'Shift history', 'Team & registers', 'Devices', 'Audit log', 'Plan status', 'Suppliers & POs', 'Attendance', 'Coming soon']) {
         expect(find.text(s), findsNothing, reason: '$s must not be shown to a cashier');
       }
     });
     for (final a in [PosAccess.manager, PosAccess.owner]) {
       testWidgets('${a.name}: business, team & security rows (locked where a gate applies) + coming-soon placeholders', (t) async {
         await mountHub(t, PosMoreHubView(access: a, unresolvedOverride: 0));
-        for (final s in ['Customers', 'Clock in', 'Attendance', 'Roster', 'Attendance report', 'Business pulse', 'Reports', 'Cash & expenses', 'Past buyers', 'Daily report', 'Team & registers', 'Devices', 'Audit log', 'Plan status', 'Suppliers & purchase orders']) {
+        for (final s in ['Customers', 'Clock in', 'Attendance', 'Roster', 'Attendance report', 'Business pulse', 'Reports', 'Cash & expenses', 'Past buyers', 'Daily report', 'Team & registers', 'Devices', 'Audit log', 'Plan status', 'Suppliers & POs']) {
           await t.scrollUntilVisible(find.text(s), 200, scrollable: find.byType(Scrollable).first); // the list is lazy
           expect(find.text(s), findsOneWidget, reason: '${a.name} $s');
         }
@@ -272,7 +272,7 @@ void main() {
     }
     testWidgets('the unresolved offline-sales count is a badge on its row', (t) async {
       await mountHub(t, const PosMoreHubView(access: PosAccess.cashier, unresolvedOverride: 4));
-      expect(find.descendant(of: find.byType(HubRow).at(2), matching: find.text('4')), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppHubTile).at(2), matching: find.text('4')), findsOneWidget);
     });
     testWidgets('rows open the existing screens (held sales, settings)', (t) async {
       await mountHub(t, const PosMoreHubView(access: PosAccess.cashier, unresolvedOverride: 0));

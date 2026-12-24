@@ -30,7 +30,7 @@ class ReprintGate {
       if (token == null) return (ok: false, number: null, message: 'Reprint cancelled: a manager did not approve it.'.tr, original: false);
       r = await _repo.recordReprint(storeId, documentType: documentType, documentId: documentId, approverToken: token, kind: kind);
       if (r.success) return (ok: true, number: r.reprintNumber, message: null, original: r.kind == 'original');
-      return (ok: false, number: null, message: r.code == 'POS_APPROVAL_REQUIRED' ? 'That PIN is not a manager\'s. Reprint not approved.' : (r.message ?? 'Could not record the reprint.'), original: false);
+      return (ok: false, number: null, message: r.code == 'POS_APPROVAL_REQUIRED' ? 'That PIN is not a manager\'s. Reprint not approved.'.tr : (r.message ?? 'Could not record the reprint.'.tr), original: false);
     }
     if (r.code == null && r.message == null) {
       // no connection: nothing can be recorded
@@ -46,6 +46,6 @@ class ReprintGate {
       }
       return (ok: true, number: null, message: null, original: false);
     }
-    return (ok: false, number: null, message: r.message ?? 'Could not record the reprint.', original: false);
+    return (ok: false, number: null, message: r.message ?? 'Could not record the reprint.'.tr, original: false);
   }
 }

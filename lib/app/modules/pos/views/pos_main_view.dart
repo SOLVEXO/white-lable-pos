@@ -55,7 +55,7 @@ class _BrandName extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = StoreBrandingService.maybe;
-    Widget text(String n) => Text(n.isEmpty ? 'Solvexo POS' : n, maxLines: 1, overflow: TextOverflow.clip, style: style);
+    Widget text(String n) => Text(n.isEmpty ? 'Solvexo POS'.tr : n, maxLines: 1, overflow: TextOverflow.clip, style: style);
     return b == null ? text('') : Obx(() => text(b.storeId.value.isEmpty ? '' : b.storeName.value));
   }
 }

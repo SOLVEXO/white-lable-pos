@@ -93,7 +93,7 @@ class _PriceBooksViewState extends State<PriceBooksView> with CatOwnedController
                             StatusBadge(s.label, key: Key('bookState_${b.id}'), tone: _tone(s)),
                           ],
                         ),
-                        Text('${b.entries.length} price${b.entries.length == 1 ? '' : 's'}${window.isEmpty ? ' · No dates' : ' · $window'}', style: t.caption.copyWith(color: p.textSecondary)),
+                        Text('${b.entries.length} price${b.entries.length == 1 ? '' : 's'}${window.isEmpty ? ' · No dates'.tr : ' · $window'}', style: t.caption.copyWith(color: p.textSecondary)),
                         if (b.note != null) Text(b.note!, style: t.caption.copyWith(color: p.textMuted)),
                       ],
                     ),
@@ -217,7 +217,7 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.event_outlined),
       title: Text(label),
-      subtitle: Text(value == null ? (start ? 'From now' : 'No end') : shown, style: context.type.caption.copyWith(color: p.textSecondary)),
+      subtitle: Text(value == null ? (start ? 'From now'.tr : 'No end'.tr) : shown, style: context.type.caption.copyWith(color: p.textSecondary)),
       trailing: value == null
           ? TextButton(onPressed: () => _pickDate(start), child: Text('Set'.tr))
           : IconButton(
@@ -235,7 +235,7 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
     final p = context.palette;
     final t = context.type;
     return InvScaffold(
-      title: b == null ? 'New price book' : 'Edit price book',
+      title: b == null ? 'New price book'.tr : 'Edit price book'.tr,
       actions: [Obx(() => TextButton(key: const Key('bookSave'), onPressed: c.busy.value ? null : _save, child: Text('Save'.tr)))],
       body: ListView(
         key: const Key('bookEditor'),
@@ -363,7 +363,7 @@ class _AssignPriceBookViewState extends State<AssignPriceBookView> {
             key: const Key('assignCustomer'),
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.person_outline_rounded),
-            title: Text(_customer?.name ?? 'Choose a customer'),
+            title: Text(_customer?.name ?? 'Choose a customer'.tr),
             subtitle: _customer?.phone == null ? null : Text(_customer!.phone!),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: _pickCustomer,
@@ -384,7 +384,7 @@ class _AssignPriceBookViewState extends State<AssignPriceBookView> {
           Obx(
             () => AppButton(
               key: const Key('assignSave'),
-              label: _bookId == null ? 'Clear the customer\'s book' : 'Assign',
+              label: _bookId == null ? 'Clear the customer\'s book'.tr : 'Assign'.tr,
               loading: c.busy.value,
               onPressed: _customer == null || c.busy.value ? null : _save,
             ),

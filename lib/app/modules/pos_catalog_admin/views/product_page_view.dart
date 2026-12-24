@@ -27,7 +27,7 @@ class ProductPageView extends StatelessWidget {
     return Obx(() {
       final p = c.page.value;
       return HubScaffold(
-        title: p?.name ?? 'Product',
+        title: p?.name ?? 'Product'.tr,
         listKey: const Key('productPage'),
         children: [
           if (c.loading.value && p == null) const Padding(padding: EdgeInsets.all(Space.s6), child: Center(child: CircularProgressIndicator())),
@@ -39,7 +39,7 @@ class ProductPageView extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text(p.name, style: t.title.copyWith(color: pal.textPrimary))),
-                StatusBadge(p.status == 'draft' ? 'Draft' : 'Active', tone: p.status == 'draft' ? StatusTone.neutral : StatusTone.success),
+                StatusBadge(p.status == 'draft' ? 'Draft'.tr : 'Active'.tr, tone: p.status == 'draft' ? StatusTone.neutral : StatusTone.success),
               ],
             ),
             if (p.categoryName != null) Text(p.categoryName!, style: t.caption.copyWith(color: pal.textSecondary)),

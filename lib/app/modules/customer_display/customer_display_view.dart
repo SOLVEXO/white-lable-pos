@@ -28,7 +28,7 @@ class CustomerDisplayCanvas extends StatelessWidget {
         body = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.favorite_rounded, size: 72, color: p.accent),
           const SizedBox(height: Space.s4),
-          Text((s.message ?? 'Thank you!').tr, key: const Key('displayThanks'), textAlign: TextAlign.center, style: t.display.copyWith(color: p.textPrimary)),
+          Text((s.message ?? 'Thank you!'.tr).tr, key: const Key('displayThanks'), textAlign: TextAlign.center, style: t.display.copyWith(color: p.textPrimary)),
         ]));
       case DisplayMode.cart:
       case DisplayMode.payment:
@@ -56,7 +56,7 @@ class CustomerDisplayCanvas extends StatelessWidget {
               _kv(context, 'Total'.tr, s.total ?? '', big: true, key: const Key('displayTotal')),
               if (s.mode == DisplayMode.payment && s.paymentQr != null) ...[
                 const SizedBox(height: Space.s3),
-                QrImageView(key: const Key('displayQr'), data: s.paymentQr!, size: 200, backgroundColor: Colors.white),
+                QrImageView(key: const Key('displayQr'), data: s.paymentQr!, size: 200, backgroundColor: context.palette.qrLight),
                 if (s.paymentLabel != null) Text(s.paymentLabel!, style: t.body),
               ],
               if (s.change != null) _kv(context, 'Change'.tr, s.change!),

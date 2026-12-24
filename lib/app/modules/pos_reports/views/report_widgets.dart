@@ -264,7 +264,7 @@ class ReportControls extends StatelessWidget {
                   _FilterButton(
                     key: const Key('filterRegister'),
                     icon: Icons.point_of_sale_rounded,
-                    label: c.registers.firstWhereOrNull((r) => r.id == c.registerId.value)?.name ?? 'All registers',
+                    label: c.registers.firstWhereOrNull((r) => r.id == c.registerId.value)?.name ?? 'All registers'.tr,
                     items: {null: 'All registers', for (final r in c.registers) r.id: r.name},
                     onSelected: c.setRegister,
                   ),
@@ -272,7 +272,7 @@ class ReportControls extends StatelessWidget {
                   _FilterButton(
                     key: const Key('filterCashier'),
                     icon: Icons.person_outline_rounded,
-                    label: c.people.firstWhereOrNull((e) => e.id == c.employeeId.value)?.name ?? 'All cashiers',
+                    label: c.people.firstWhereOrNull((e) => e.id == c.employeeId.value)?.name ?? 'All cashiers'.tr,
                     items: {null: 'All cashiers', for (final e in c.people) e.id: e.name},
                     onSelected: c.setEmployee,
                   ),

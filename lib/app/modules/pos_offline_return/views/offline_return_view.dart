@@ -111,7 +111,7 @@ class OfflineReturnView extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: Space.s2),
                         child: Wrap(spacing: Space.s2, children: [
-                          for (final mth in const ['cash', 'card', 'other']) ChoiceChip(key: Key('orPay_$mth'), label: Text(mth == 'cash' ? 'Cash' : mth == 'card' ? 'Card' : 'Bank / other'), selected: c.payMethod.value == mth, onSelected: (_) => c.setPayMethod(mth)),
+                          for (final mth in const ['cash', 'card', 'other']) ChoiceChip(key: Key('orPay_$mth'), label: Text(mth == 'cash' ? 'Cash'.tr : mth == 'card' ? 'Card'.tr : 'Bank / other'.tr), selected: c.payMethod.value == mth, onSelected: (_) => c.setPayMethod(mth)),
                         ]),
                       ),
                     if (c.problem.value != null) Padding(padding: const EdgeInsets.only(top: Space.s3), child: Text(c.problem.value!, key: const Key('orProblem'), style: t.body.copyWith(color: p.danger))),
@@ -124,7 +124,7 @@ class OfflineReturnView extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s4),
-                  child: AppButton(key: const Key('orConfirm'), label: c.exchange ? 'Confirm exchange' : 'Confirm return', icon: Icons.swap_horiz_rounded, loading: c.processing.value, onPressed: c.canConfirm ? () => c.confirm() : null),
+                  child: AppButton(key: const Key('orConfirm'), label: c.exchange ? 'Confirm exchange'.tr : 'Confirm return'.tr, icon: Icons.swap_horiz_rounded, loading: c.processing.value, onPressed: c.canConfirm ? () => c.confirm() : null),
                 ),
               ]);
             }),
@@ -173,7 +173,7 @@ class _Done extends StatelessWidget {
     return ListView(padding: const EdgeInsets.all(Space.s4), children: [
       Icon(Icons.check_circle_rounded, color: p.success, size: 56),
       const SizedBox(height: Space.s2),
-      Text(c.exchange ? 'Exchange saved' : 'Return saved', key: const Key('orDone'), textAlign: TextAlign.center, style: t.title.copyWith(color: p.textPrimary)),
+      Text(c.exchange ? 'Exchange saved'.tr : 'Return saved'.tr, key: const Key('orDone'), textAlign: TextAlign.center, style: t.title.copyWith(color: p.textPrimary)),
       Text('Number @a0. It will be sent to the server when the internet is back.'.trParams({'a0': '${c.doneNumber.value}'}), textAlign: TextAlign.center, style: t.body.copyWith(color: p.textSecondary)),
       const SizedBox(height: Space.s4),
       AppButton(key: const Key('orPrint'), label: 'Print receipt'.tr, icon: Icons.print_rounded, onPressed: c.printReceipt),

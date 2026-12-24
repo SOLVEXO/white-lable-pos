@@ -36,7 +36,7 @@ class _PersonCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(p.employeeName ?? 'Team member', style: t.subtitle.copyWith(color: pal.textPrimary)),
+            Text(p.employeeName ?? 'Team member'.tr, style: t.subtitle.copyWith(color: pal.textPrimary)),
             const SizedBox(height: Space.s2),
             Row(
               children: [
@@ -105,7 +105,7 @@ class TeamReportView extends StatelessWidget {
         if (!teamOnlineRx().value && c.report.value == null) return const TeamNeedsInternet(subject: 'The report');
         final r = c.report.value;
         if (c.loading.value && r == null) return const Center(child: CircularProgressIndicator(key: Key('teamLoading')));
-        if (r == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (r == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         return Column(
           children: [
             Padding(

@@ -36,7 +36,7 @@ class CustomerProfileView extends StatelessWidget {
       body: Obx(() {
         final p = c.profile.value;
         if (c.loading.value && p == null) return const Center(child: CircularProgressIndicator(key: Key('customersLoading')));
-        if (p == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (p == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         return RefreshIndicator(onRefresh: c.load, child: _content(context, p));
       }),
     );

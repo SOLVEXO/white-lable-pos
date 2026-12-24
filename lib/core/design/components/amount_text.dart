@@ -33,12 +33,16 @@ class AmountText extends StatelessWidget {
     );
     // A long total at a large text scale shrinks to fit instead of overflowing.
     final fitAlign = switch (alignment) {
-      MainAxisAlignment.end => Alignment.centerRight,
+      MainAxisAlignment.end => AlignmentDirectional.centerEnd,
       MainAxisAlignment.center => Alignment.center,
-      _ => Alignment.centerLeft,
+      _ => AlignmentDirectional.centerStart,
     };
-    Widget fit(Widget w) =>
-        FittedBox(fit: BoxFit.scaleDown, alignment: fitAlign, child: w);
+    // Numbers, amounts and codes always read left-to-right, also inside an RTL (Urdu) screen: "Rs500.00" never reverses.
+    Widget fit(Widget w) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: fitAlign,
+      child: Directionality(textDirection: TextDirection.ltr, child: w),
+    );
     if (!animate || Motion.reduced(context)) {
       return Semantics(
         label: text,

@@ -63,7 +63,7 @@ class _PosPlanStatusViewState extends State<PosPlanStatusView> {
               AppCard(
                 padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s2),
                 child: Column(children: [
-                  _row(context, 'Status', label, color: entitled ? p.successFg : p.dangerFg),
+                  _row(context, 'Status'.tr, label, color: entitled ? p.successFg : p.dangerFg),
                   _row(context, 'Plan', s?.planName ?? '—'),
                   _row(context, 'Started', _date(s?.purchasedAt)),
                   _row(context, 'Expires', _date(s?.expiresAt)),

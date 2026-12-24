@@ -60,7 +60,7 @@ class _ReportViewState extends State<ReportView> {
                 child: c.loading.value && r == null
                     ? const Center(child: CircularProgressIndicator(key: Key('reportLoading')))
                     : r == null
-                    ? InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load)
+                    ? InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load)
                     : RefreshIndicator(
                         onRefresh: c.load,
                         child: ListView(

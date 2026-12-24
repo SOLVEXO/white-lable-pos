@@ -66,7 +66,7 @@ class CreditNoteView extends StatelessWidget {
                                 Expanded(
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                     Text('${l.name}  ×${l.qty}', style: t.subtitle.copyWith(color: p.textPrimary)),
-                                    Text(l.restock ? 'Back on the shelf' : 'Not restocked${(l.restockReason ?? '').isNotEmpty ? ' — ${l.restockReason}' : ''}', style: t.caption.copyWith(color: l.restock ? p.textMuted : p.warningFg)),
+                                    Text(l.restock ? 'Back on the shelf'.tr : 'Not restocked${(l.restockReason ?? '').isNotEmpty ? ' — ${l.restockReason}' : ''}', style: t.caption.copyWith(color: l.restock ? p.textMuted : p.warningFg)),
                                   ]),
                                 ),
                                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(m(l.netMinor), style: t.amountMd.copyWith(color: p.textPrimary)), Text('+ @a0 tax'.trParams({'a0': m(l.taxMinor)}), style: t.caption.copyWith(color: p.textMuted))]),
@@ -90,7 +90,7 @@ class CreditNoteView extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: Space.s3),
                     child: Row(
                       children: [
-                        Expanded(child: AppButton(key: const Key('notePrint'), label: controller.isPrinted('credit_note', n.id) ? 'Reprint' : 'Print original', icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.printCreditNote(n))),
+                        Expanded(child: AppButton(key: const Key('notePrint'), label: controller.isPrinted('credit_note', n.id) ? 'Reprint'.tr : 'Print original'.tr, icon: Icons.print_outlined, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.printCreditNote(n))),
                         const SizedBox(width: Space.s3),
                         Expanded(child: AppButton(key: const Key('noteReturnSlip'), label: 'Return receipt'.tr, icon: Icons.receipt_long_outlined, variant: AppButtonVariant.secondary, onPressed: controller.busy.value ? null : () => controller.printReturnReceipt(n))),
                       ],

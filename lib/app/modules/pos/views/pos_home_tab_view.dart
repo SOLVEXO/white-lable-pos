@@ -44,7 +44,7 @@ class PosHomeTabView extends StatelessWidget {
 
   String _greeting() {
     final h = DateTime.now().hour;
-    return h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+    return (h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening')).tr;
   }
 
   static void goTab(int tab) {
@@ -105,7 +105,7 @@ class PosHomeTabView extends StatelessWidget {
               final header = _Header(greeting: _greeting(), name: c.employeeName.value, access: access);
               final register = <Widget>[_RegisterCard(c: c, onSell: () => goTab(PosBottomNavController.saleTab)), const ClockHomeCard()];
               final today = <Widget>[
-                SectionHeader(manager ? 'Today' : 'This shift'),
+                SectionHeader(manager ? 'Today'.tr : 'This shift'.tr),
                 _Hero(c: c, access: access),
                 const SizedBox(height: Space.s2),
                 _Tiles(c: c, access: access),
@@ -176,7 +176,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final role = switch (access) { PosAccess.owner => 'Owner', PosAccess.manager => 'Manager', PosAccess.cashier => 'Cashier' };
+    final role = switch (access) { PosAccess.owner => 'Owner'.tr, PosAccess.manager => 'Manager'.tr, PosAccess.cashier => 'Cashier'.tr };
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -189,7 +189,7 @@ class _Header extends StatelessWidget {
                 child: Text(name.isEmpty ? greeting : '$greeting, ${name.split(' ').first}', style: context.type.headline.copyWith(color: p.textPrimary)),
               ),
               const SizedBox(height: Space.s1),
-              Text(access.canManage ? 'Business pulse' : 'Your shift', style: context.type.bodySmall.copyWith(color: p.textSecondary)),
+              Text(access.canManage ? 'Business pulse'.tr : 'Your shift'.tr, style: context.type.bodySmall.copyWith(color: p.textSecondary)),
             ],
           ),
         ),
@@ -221,13 +221,13 @@ class _RegisterCard extends StatelessWidget {
       by ??= c.employeeName.value.isEmpty ? null : c.employeeName.value;
     }
     final facts = [
-      if (by != null) 'Opened by $by',
-      if (s != null) 'since ${localDigits(DateFormat('HH:mm').format(s.openedAt.toLocal()))}',
+      if (by != null) 'Opened by @a0'.trParams({'a0': by}),
+      if (s != null) 'since @a0'.trParams({'a0': localDigits(DateFormat('HH:mm').format(s.openedAt.toLocal()))}),
     ].join(' · ');
     final close = Get.isRegistered<PosSettingsController>();
     return AppCard(
       key: const Key('homeRegister'),
-      semanticLabel: open ? 'Register open. $facts' : 'Register closed',
+      semanticLabel: open ? '${'Register open'.tr}. $facts' : 'Register closed'.tr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -244,16 +244,16 @@ class _RegisterCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(open ? 'Register open' : 'Register closed', style: t.title.copyWith(color: p.textPrimary)),
+                    Text(open ? 'Register open'.tr : 'Register closed'.tr, style: t.title.copyWith(color: p.textPrimary)),
                     Text(
-                      open ? (facts.isEmpty ? 'This till has an open shift' : facts) : 'Sign in with your PIN and count the opening cash to start selling.',
+                      open ? (facts.isEmpty ? 'This till has an open shift'.tr : facts) : 'Sign in with your PIN and count the opening cash to start selling.'.tr,
                       key: const Key('homeRegisterFacts'),
                       style: t.bodySmall.copyWith(color: p.textSecondary),
                     ),
                   ],
                 ),
               ),
-              StatusBadge(open ? 'Open' : 'Closed', tone: open ? StatusTone.success : StatusTone.neutral, dot: true),
+              StatusBadge(open ? 'Open'.tr : 'Closed'.tr, tone: open ? StatusTone.success : StatusTone.neutral, dot: true),
             ],
           ),
           if (s != null) ...[
@@ -262,7 +262,7 @@ class _RegisterCard extends StatelessWidget {
               children: [
                 Expanded(child: _Fact(label: 'Float'.tr, value: Money.format(s.openingCash))),
                 const SizedBox(width: Space.s2),
-                Expanded(child: _Fact(label: report!.cashFlow.expectedIsLive ? 'Expected cash (so far)' : 'Expected cash', value: Money.format(report.cashFlow.expectedCash))),
+                Expanded(child: _Fact(label: (report!.cashFlow.expectedIsLive ? 'Expected cash (so far)'.tr : 'Expected cash'.tr).tr, value: Money.format(report.cashFlow.expectedCash))),
               ],
             ),
           ],
@@ -332,7 +332,7 @@ class _Hero extends StatelessWidget {
     final today = c.today.value;
     final shift = c.shift.value;
     final manager = access.canManage;
-    final label = manager ? 'Net sales · Today' : 'This shift · Sales';
+    final label = (manager ? 'Net sales · Today' : 'This shift · Sales').tr;
     final value = manager ? today?.netRevenue : shift?.totalSales;
     final online = !Get.isRegistered<NetworkStatusService>() || Get.find<NetworkStatusService>().isOnline.value;
     // offline, the reports simply could not be fetched: that is not a missing manager PIN
@@ -344,12 +344,12 @@ class _Hero extends StatelessWidget {
         semanticLabel: '$label ${value == null ? 'not available' : Money.format(value)}',
         figure: value != null
             ? AmountText(Money.format(value), style: context.type.amountXl, color: p.onHero)
-            : Text(locked ? 'Manager PIN needed' : '—', style: context.type.headline.copyWith(color: p.onHero)),
+            : Text(locked ? 'Manager PIN needed'.tr : '—', style: context.type.headline.copyWith(color: p.onHero)),
         footnote: !online && value == null
-            ? 'Today\'s figures need a connection.'
+            ? 'Today\'s figures need a connection.'.tr
             : locked
-            ? 'Sign in with a manager PIN to see business numbers.'
-            : (manager ? '${today?.totalTransactions ?? 0} sales today' : '${shift?.completedSales ?? 0} sales · ${shift?.heldSales ?? 0} on hold'),
+            ? 'Sign in with a manager PIN to see business numbers.'.tr
+            : (manager ? '@a0 sales today'.trParams({'a0': '${today?.totalTransactions ?? 0}'}) : '@a0 sales · @a1 on hold'.trParams({'a0': '${shift?.completedSales ?? 0}', 'a1': '${shift?.heldSales ?? 0}'})),
       ),
     );
   }

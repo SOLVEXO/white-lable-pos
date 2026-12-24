@@ -35,7 +35,7 @@ class CatStateBody extends StatelessWidget {
   Widget build(BuildContext context) => Obx(() {
     if (!reportsOnlineRx().value && !c.hasData) return ReportsNeedsInternet(subject: subject);
     if (!c.hasData && c.loading.value) return const Center(child: CircularProgressIndicator(key: Key('catLoading')));
-    if (!c.hasData) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+    if (!c.hasData) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
     return ListView(
       key: const Key('catList'),
       padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s8),

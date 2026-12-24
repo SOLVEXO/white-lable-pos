@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
 import 'app_card.dart';
@@ -56,7 +57,7 @@ class StatTile extends StatelessWidget {
               ],
               Expanded(
                 child: Text(
-                  label,
+                  label.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.type.label.copyWith(color: p.textSecondary),
@@ -82,7 +83,7 @@ class StatTile extends StatelessWidget {
           if (delta != null) ...[
             const SizedBox(height: Space.s1),
             Text(
-              delta!,
+              delta!.tr,
               style: context.type.caption.copyWith(
                 color: deltaColor,
                 fontWeight: FontWeight.w700,

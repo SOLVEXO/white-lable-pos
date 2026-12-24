@@ -74,7 +74,7 @@ class _PosScanCameraViewState extends State<PosScanCameraView> {
             appBar: AppBar(
               backgroundColor: p.media,
               foregroundColor: p.onMedia,
-              title: Text(widget.title ?? (widget.onCode != null ? 'Keep scanning' : 'Scan barcode'), style: context.type.title.copyWith(color: p.onMedia)),
+              title: Text(widget.title ?? (widget.onCode != null ? 'Keep scanning'.tr : 'Scan barcode'.tr), style: context.type.title.copyWith(color: p.onMedia)),
               actions: [
                 IconButton(
                   tooltip: 'Torch'.tr,
@@ -105,7 +105,7 @@ class _PosScanCameraViewState extends State<PosScanCameraView> {
                       : Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(_lastLine ?? 'Scan one item after another', key: const Key('scanLastLine'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.onMedia)),
+                            Text(_lastLine ?? 'Scan one item after another'.tr, key: const Key('scanLastLine'), textAlign: TextAlign.center, style: context.type.body.copyWith(color: p.onMedia)),
                             if (_count > 0) Text('@a0 scanned'.trParams({'a0': '$_count'}), key: const Key('scanCount'), style: context.type.caption.copyWith(color: p.onMediaMuted)),
                             const SizedBox(height: Space.s3),
                             AppButton(key: const Key('scanDone'), label: 'Done'.tr, onPressed: () => Get.back<String>()),

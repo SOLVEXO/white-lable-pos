@@ -128,7 +128,7 @@ class _LabelTemplatesViewState extends State<LabelTemplatesView> {
             if (c.notice.value != null) Text(c.notice.value!, key: const Key('tplNotice'), style: t.body.copyWith(color: p.successFg)),
             const SizedBox(height: Space.s2),
             Row(children: [
-              Expanded(child: AppButton(key: const Key('tplDefault'), label: cur.isDefault ? 'Default template' : 'Make default', variant: AppButtonVariant.secondary, onPressed: cur.isDefault ? null : c.makeDefault)),
+              Expanded(child: AppButton(key: const Key('tplDefault'), label: cur.isDefault ? 'Default template'.tr : 'Make default'.tr, variant: AppButtonVariant.secondary, onPressed: cur.isDefault ? null : c.makeDefault)),
               const SizedBox(width: Space.s2),
               Expanded(child: AppButton(key: const Key('tplDuplicate'), label: 'Duplicate'.tr, variant: AppButtonVariant.secondary, onPressed: c.duplicate)),
               const SizedBox(width: Space.s2),

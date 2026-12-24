@@ -64,7 +64,7 @@ class PayablesView extends StatelessWidget {
         if (!supplyOnlineRx().value && c.payables.value == null) return const SupplyNeedsInternet(subject: 'Payables');
         final data = c.payables.value;
         if (c.loading.value && data == null) return const Center(child: CircularProgressIndicator(key: Key('supplyLoading')));
-        if (data == null) return InvErrorState(message: c.error.value ?? 'Try again.', onRetry: c.load);
+        if (data == null) return InvErrorState(message: c.error.value ?? 'Try again.'.tr, onRetry: c.load);
         final total = supplyMoney(data.totals.balanceMinor, data.cur);
         final t = context.type;
         return RefreshIndicator(

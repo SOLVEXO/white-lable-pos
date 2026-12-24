@@ -163,7 +163,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
         if (m.hasPassword) const SizedBox(height: Space.s3),
         AppButton(
           key: const Key('deleteWithProvider'),
-          label: '${m.hasPassword ? 'Or re-authenticate' : 'Re-authenticate'} with ${m.canUseApple ? 'Apple' : 'Google'} and delete',
+          label: '${m.hasPassword ? 'Or re-authenticate'.tr : 'Re-authenticate'} with ${m.canUseApple ? 'Apple'.tr : 'Google'} and delete',
           variant: m.hasPassword ? AppButtonVariant.secondary : AppButtonVariant.danger,
           expand: true,
           loading: _busy && !m.hasPassword,

@@ -25,40 +25,35 @@ class PosOrdersView extends StatelessWidget {
         child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: Column(
         children: [
           PosAppBar(title: 'Transactions'.tr),
+          // ONE compact row: the receipt search and a single "Return / Exchange" action (a small sheet holds the three ways in).
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.s4, Space.s2, Space.s4, Space.s1),
-            child: TextField(
-              key: const Key('ordersSearch'),
-              textInputAction: TextInputAction.search,
-              textCapitalization: TextCapitalization.characters,
-              style: context.type.body.copyWith(color: p.textPrimary),
-              decoration: InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded, color: p.textMuted),
-                hintText: 'Find by receipt no. (R1-000123, INV-…, CN-…)'.tr,
-                isDense: true,
-              ),
-              onSubmitted: controller.searchByReceipt,
+            padding: const EdgeInsets.fromLTRB(Space.s4, Space.s1, Space.s4, Space.s1),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('ordersSearch'),
+                    textInputAction: TextInputAction.search,
+                    textCapitalization: TextCapitalization.characters,
+                    style: context.type.body.copyWith(color: p.textPrimary),
+                    decoration: InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded, color: p.textMuted),
+                      hintText: 'Receipt no. (R1-…, INV-…, CN-…)'.tr,
+                      isDense: true,
+                    ),
+                    onSubmitted: controller.searchByReceipt,
+                  ),
+                ),
+                // Exchanges (and the offline return / exchange built on the same routes) exist only on a server that advertises `exchanges`.
+                Obx(() => !ServerCapabilities.advertises('exchanges')
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(start: Space.s2),
+                        child: AppButton(key: const Key('returnExchangeButton'), label: 'Return / Exchange'.tr, icon: Icons.swap_horiz_rounded, expand: false, variant: AppButtonVariant.secondary, onPressed: () => _showReturnExchangeSheet(context)),
+                      )),
+              ],
             ),
           ),
-          // Exchanges (and the offline return / exchange built on the same routes) exist only on a server that advertises `exchanges`.
-          Obx(() => !ServerCapabilities.advertises('exchanges') ? const SizedBox.shrink() : Column(children: [
-          // L2.1: start an exchange straight from a receipt number (the screen has its own "Find sale")
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s1),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(key: const Key('startExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: Text('Start an exchange'.tr), onPressed: () => Get.toNamed(Routes.posExchange)),
-            ),
-          ),
-          // L2.2: a return / exchange from the till's own sale ledger — works without the internet
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s1),
-            child: Wrap(spacing: Space.s2, children: [
-              TextButton.icon(key: const Key('startOfflineReturn'), icon: const Icon(Icons.assignment_return_rounded, size: 18), label: Text('Return without internet'.tr), onPressed: () => Get.toNamed(Routes.posOfflineReturn, arguments: 'return')),
-              TextButton.icon(key: const Key('startOfflineExchange'), icon: const Icon(Icons.swap_horiz_rounded, size: 18), label: Text('Exchange without internet'.tr), onPressed: () => Get.toNamed(Routes.posOfflineReturn, arguments: 'exchange')),
-            ]),
-          ),
-          ])),
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
@@ -139,6 +134,24 @@ class PosOrdersView extends StatelessWidget {
   }
 }
 
+void _showReturnExchangeSheet(BuildContext context) {
+  AppBottomSheet.show<void>(
+    context,
+    title: 'Return / Exchange'.tr,
+    useRootNavigator: false,
+    builder: (_) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppListRow(key: const Key('startExchange'), icon: Icons.swap_horiz_rounded, title: 'Find sale & exchange'.tr, subtitle: 'Look the sale up, then return or exchange items'.tr, onTap: () { Navigator.pop(context); Get.toNamed(Routes.posExchange); }),
+        const SizedBox(height: Space.s2),
+        AppListRow(key: const Key('startOfflineReturn'), icon: Icons.assignment_return_rounded, title: 'Return without internet'.tr, subtitle: 'From this till\'s own sale list'.tr, onTap: () { Navigator.pop(context); Get.toNamed(Routes.posOfflineReturn, arguments: 'return'); }),
+        const SizedBox(height: Space.s2),
+        AppListRow(key: const Key('startOfflineExchange'), icon: Icons.swap_horiz_rounded, title: 'Exchange without internet'.tr, subtitle: 'From this till\'s own sale list'.tr, onTap: () { Navigator.pop(context); Get.toNamed(Routes.posOfflineReturn, arguments: 'exchange'); }),
+      ],
+    ),
+  );
+}
+
 class _FilterHeader extends StatelessWidget {
   final PosOrdersController controller;
   const _FilterHeader({required this.controller});
@@ -147,27 +160,17 @@ class _FilterHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3, Space.s4, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s1),
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: Space.s2,
-            children: [
-              Text(
-                'Transactions'.tr,
-                style: context.type.title.copyWith(color: p.textPrimary),
-              ),
-              _buildFilterRow(context),
-            ],
-          ),
+          _buildFilterRow(context),
+          const SizedBox(width: Space.s2),
           _DateFilterChip(controller: controller),
           // G5.1: managers filter by cashier / register (store-wide)
-          Obx(() => controller.isManager.value ? Padding(padding: const EdgeInsets.only(top: Space.s1), child: OrdersPeopleFilters(controller: controller)) : const SizedBox.shrink()),
+          Obx(() => controller.isManager.value ? Padding(padding: const EdgeInsetsDirectional.only(start: Space.s2), child: OrdersPeopleFilters(controller: controller)) : const SizedBox.shrink()),
         ],
       ),
     );
@@ -193,7 +196,7 @@ class _FilterHeader extends StatelessWidget {
             () => AppPill(
               onTap: () => _showStatusFilterSheet(context),
               label: controller.statusFilter.value == 'All'
-                  ? 'Status'
+                  ? 'Status'.tr
                   : controller.statusFilter.value.capitalizeFirst ?? '',
               trailingIcon: Icons.keyboard_arrow_down_rounded,
             ),
@@ -257,7 +260,7 @@ class _FilterHeader extends StatelessWidget {
                   controller.setPaymentFilter(f);
                   Navigator.pop(context);
                 },
-                label: f == 'All' ? 'All Methods' : (f.capitalizeFirst ?? f),
+                label: f == 'All' ? 'All Methods'.tr : (f.capitalizeFirst ?? f),
                 selected: controller.paymentFilter.value == f,
               ),
             ),
@@ -349,7 +352,7 @@ class OrdersPeopleFilters extends StatelessWidget {
           InputChip(
             key: const Key('ordersCashierFilter'),
             avatar: Icon(Icons.person_outline_rounded, size: 16, color: p.textSecondary),
-            label: Text(c == null ? 'Cashier: all' : 'Cashier: ${c.name}'),
+            label: Text(c == null ? 'Cashier: all'.tr : 'Cashier: ${c.name}'),
             selected: c != null,
             onPressed: () => _pick(context, 'Cashier', controller.cashierOptions, c, controller.setCashierFilter),
             onDeleted: c == null ? null : () => controller.setCashierFilter(null),
@@ -357,7 +360,7 @@ class OrdersPeopleFilters extends StatelessWidget {
           InputChip(
             key: const Key('ordersRegisterFilter'),
             avatar: Icon(Icons.point_of_sale_rounded, size: 16, color: p.textSecondary),
-            label: Text(r == null ? 'Register: all' : 'Register: ${r.name}'),
+            label: Text(r == null ? 'Register: all'.tr : 'Register: ${r.name}'),
             selected: r != null,
             onPressed: () => _pick(context, 'Register', controller.registerOptions, r, controller.setRegisterFilter),
             onDeleted: r == null ? null : () => controller.setRegisterFilter(null),
