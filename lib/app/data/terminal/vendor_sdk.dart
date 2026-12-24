@@ -3,6 +3,8 @@
 /// [VendorSdkRegistry]; until then the till uses its normal paths (system printing, camera / HID scanner, on-screen everything).
 library;
 
+import 'package:flutter/services.dart';
+
 enum TerminalVendor { sunmi, imin, pax, newland, other, none }
 
 /// What the terminal can do beyond a plain phone/tablet.
@@ -27,6 +29,17 @@ abstract class VendorSdk {
 class DeviceIdentity {
   const DeviceIdentity({this.manufacturer = '', this.brand = '', this.model = ''});
   final String manufacturer, brand, model;
+
+  /// Asks the platform (our own small Android channel). Anything but Android, or any failure, is an anonymous device.
+  static Future<DeviceIdentity> read({MethodChannel channel = const MethodChannel('solvexo/device_identity')}) async {
+    try {
+      final m = await channel.invokeMapMethod<String, dynamic>('identity');
+      if (m == null) return const DeviceIdentity();
+      return DeviceIdentity(manufacturer: '${m['manufacturer'] ?? ''}', brand: '${m['brand'] ?? ''}', model: '${m['model'] ?? ''}');
+    } catch (_) {
+      return const DeviceIdentity();
+    }
+  }
 }
 
 class TerminalDetector {

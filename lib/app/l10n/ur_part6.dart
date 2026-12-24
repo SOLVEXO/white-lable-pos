@@ -124,4 +124,5 @@ const Map<String, String> urduPart6 = {
   'min': 'منٹ',
   'Tables & kitchen': 'میزیں اور کچن',
   'Open bills, split, send to the kitchen': 'کھلے بل، تقسیم، کچن کو بھیجیں',
+  'Terminal detected: @a0. Its built-in printer needs the maker\'s SDK, which is not installed yet — print over Bluetooth, USB or Wi-Fi for now.': 'ٹرمینل ملا: @a0۔ اس کے بلٹ اِن پرنٹر کے لیے بنانے والے کی SDK چاہیے جو ابھی انسٹال نہیں — فی الحال بلوٹوتھ، USB یا وائی فائی سے پرنٹ کریں۔',
 };

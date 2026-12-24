@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
+import 'package:solvexo_pos/app/data/terminal/vendor_sdk.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
 import 'package:solvexo_pos/app/printing/ui/add_printer_wizard.dart';
@@ -167,6 +168,16 @@ void main() {
     expect(svc.paperMm.value, 58);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('pos_printer_address'), 'AA'); // legacy mirror
+  });
+
+  testWidgets('Printers list: a Sunmi / iMin terminal gets a "Terminal detected" note, a phone gets none', (t) async {
+    await pump(t, home: (s) => PrintersSheet(service: s, identity: () async => const DeviceIdentity(manufacturer: 'Sunmi', brand: 'SUNMI', model: 'V2s')));
+    await t.pump();
+    expect(find.byKey(const Key('terminalDetected')), findsOneWidget);
+    expect(find.textContaining('Terminal detected: SUNMI'), findsOneWidget);
+    await pump(t, home: (s) => PrintersSheet(service: s, identity: () async => const DeviceIdentity(manufacturer: 'samsung', brand: 'samsung', model: 'SM-A135F')));
+    await t.pump();
+    expect(find.byKey(const Key('terminalDetected')), findsNothing);
   });
 
   testWidgets('Printers list: shows profiles, flags unverified presets, removes', (t) async {
