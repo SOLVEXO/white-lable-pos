@@ -158,3 +158,6 @@ App: returns/exchanges/offline returns work in GRAMS for weighed lines (credit =
 
 ## FIX round — item 3: payment QR on the customer display
 `PaymentQrBroadcast` is set by `RaastQrController` while a QR is open and cleared on paid / cancelled / expired / detach / close; the display service publishes it (payment mode, QR + amount + "Scan to pay"). Test: `test/w_fix_display_qr_test.dart`.
+
+## FIX round — item 4: void a line the kitchen already has
+Ticket line → Void chip → how many → reason → manager approval → bill reduced, VOID entry on the station's kitchen screen (red, struck through) and a VOID slip on its printer, audit queued (`POST api/pos/store/restaurant/:storeId/kitchen-void`, capability `restaurantVoid`, manager approver token required; kept and retried while offline). Tests: `test/w_fix_kitchen_void_test.dart`, api `pos.fix4-kitchen-void.spec.ts`.

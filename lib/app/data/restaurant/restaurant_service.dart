@@ -30,7 +30,7 @@ class KitchenEntry {
     final kind = OrderKind.values.firstWhere((k) => k.name == j['kind'], orElse: () => OrderKind.dineIn);
     final st = j['stationId'] == null ? null : KitchenStation(id: '${j['stationId']}', name: '${j['stationName'] ?? ''}');
     return KitchenEntry(
-      job: KitchenJob(station: st, ticketId: '${j['ticketId']}', tableId: j['tableId'] as String?, kind: kind, lines: [for (final l in (j['lines'] as List? ?? const [])) if (l is Map) (name: '${l['name']}', qty: (l['qty'] as num).toInt(), course: (l['course'] as num?)?.toInt() ?? 0, note: l['note'] as String?)]),
+      job: KitchenJob(station: st, isVoid: j['void'] == true, ticketId: '${j['ticketId']}', tableId: j['tableId'] as String?, kind: kind, lines: [for (final l in (j['lines'] as List? ?? const [])) if (l is Map) (name: '${l['name']}', qty: (l['qty'] as num).toInt(), course: (l['course'] as num?)?.toInt() ?? 0, note: l['note'] as String?)]),
       state: KitchenState.values.firstWhere((s) => s.name == j['state'], orElse: () => KitchenState.newJob),
       at: DateTime.tryParse('${j['at']}')?.toLocal() ?? DateTime.now(),
       tableName: '${j['tableName'] ?? ''}',
@@ -172,6 +172,69 @@ class RestaurantService {
     final ls = qty <= 0 ? [for (final x in t.lines) if (x.id != lineId) x] : [for (final x in t.lines) x.id == lineId ? x.copyWith(qty: qty) : x];
     await _put(t.copyWith(lines: ls));
     return null;
+  }
+
+  /// FIX-4: voids [qty] units the kitchen ALREADY has. The caller has a manager's approval ([approverToken]) and a reason; this takes the units
+  /// off the bill, sends a VOID slip to the line's station (printer + kitchen screen) and queues the audit entry for the server.
+  /// Returns what could not be printed (the kitchen screen has it either way) — or null for a refusal (nothing sent / nothing to void).
+  Future<List<String>?> voidSent(String ticketId, String lineId, int qty, {required String reasonCode, String reason = '', required String approverToken}) async {
+    final t = byId(ticketId);
+    final l = t?.lines.where((x) => x.id == lineId).firstOrNull;
+    if (t == null || l == null || qty < 1 || l.sentQty < 1 || approverToken.isEmpty || reasonCode.isEmpty) return null;
+    final n = qty > l.sentQty ? l.sentQty : qty;
+    final left = l.qty - n;
+    final lines = left <= 0 ? [for (final x in t.lines) if (x.id != lineId) x] : [for (final x in t.lines) x.id == lineId ? x.copyWith(qty: left, sentQty: l.sentQty - n) : x];
+    await _put(t.copyWith(lines: lines));
+    final station = setup.value.stationFor(l.categoryId);
+    final tableName = t.tableId == null ? '' : (setup.value.table(t.tableId!)?.name ?? t.tableId!);
+    final round = kitchen.where((k) => k.job.ticketId.startsWith('${t.id}#V')).length + 1;
+    final job = KitchenJob(station: station, isVoid: true, ticketId: '${t.id}#V$round', tableId: t.tableId, kind: t.kind, lines: [(name: l.name, qty: n, course: l.course, note: l.note)]);
+    kitchen.add(KitchenEntry(job: job, state: KitchenState.newJob, at: now(), tableName: tableName));
+    final problems = <String>[];
+    final err = await _print(job, tableName, await _profiles());
+    if (err != null) problems.add(err);
+    await _saveKitchen();
+    unawaited(_publishKitchen());
+    await _queueVoidAudit({'ticketId': t.id, 'item': l.name, 'qty': n, 'reasonCode': reasonCode, 'reason': reason.trim(), 'table': tableName, 'station': station?.name ?? '', 'at': now().toUtc().toIso8601String(), 'approver': approverToken});
+    unawaited(flushVoidAudit());
+    return problems;
+  }
+
+  static const _kVoidAudit = 'restaurant_void_audit';
+
+  Future<void> _queueVoidAudit(Map<String, dynamic> e) async {
+    final p = await SharedPreferences.getInstance();
+    final list = [...(jsonDecode(p.getString(_kVoidAudit) ?? '[]') as List), e];
+    await p.setString(_kVoidAudit, jsonEncode(list));
+  }
+
+  /// Audit entries still waiting for the server (a till that was offline when the void happened).
+  Future<int> pendingVoidAudits() async => (jsonDecode((await SharedPreferences.getInstance()).getString(_kVoidAudit) ?? '[]') as List).length;
+
+  /// Sends the queued void audits. An entry the server answers (done, or refused for good) is dropped; a connection problem keeps it for next time.
+  bool _flushing = false;
+  Future<void> flushVoidAudit() async {
+    if (_flushing) return;
+    _flushing = true;
+    try {
+      await _flushVoidAudit();
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  Future<void> _flushVoidAudit() async {
+    final sid = await _storeId();
+    if (sid == null || sid.isEmpty) return;
+    final p = await SharedPreferences.getInstance();
+    final list = [for (final e in (jsonDecode(p.getString(_kVoidAudit) ?? '[]') as List)) (e as Map).cast<String, dynamic>()];
+    final keep = <Map<String, dynamic>>[];
+    for (final e in list) {
+      final body = {...e}..remove('approver');
+      final r = await _repo.reportKitchenVoid(sid, body, approverToken: '${e['approver']}');
+      if (!r.answered) keep.add(e);
+    }
+    await p.setString(_kVoidAudit, jsonEncode(keep));
   }
 
   Future<void> setCourse(String ticketId, String lineId, int course) async {

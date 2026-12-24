@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
+import 'package:solvexo_pos/app/components/reason_picker_sheet.dart';
+import 'package:solvexo_pos/app/modules/pos_home/widgets/manager_approval_sheet.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_product_model.dart';
 import 'package:solvexo_pos/app/data/restaurant/restaurant.dart';
 import 'package:solvexo_pos/app/data/restaurant/restaurant_service.dart';
@@ -57,6 +59,11 @@ class TicketView extends StatefulWidget {
   final String ticketId;
   final RestaurantService? service;
   final PosHomeController? controller;
+
+  /// Tests answer the manager's approval here (the real one is the PIN sheet).
+  @visibleForTesting
+  static Future<String?> Function(String reason)? approvalOverride;
+
   @override
   State<TicketView> createState() => _TicketViewState();
 }
@@ -122,6 +129,35 @@ class _TicketViewState extends State<TicketView> {
             if (err != null) CustomAppSnackbar.warning(err);
           }),
     ]), title: 'Move to table…'.tr);
+  }
+
+  /// FIX-4: void units the kitchen already has — how many, a manager's approval, a reason; then a VOID slip goes to the station.
+  Future<void> _voidFlow(Ticket t, TicketLine l) async {
+    var n = 1;
+    if (l.sentQty > 1) {
+      final picked = await AppBottomSheet.showGet<int>(StatefulBuilder(builder: (ctx, set) {
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          Wrap(spacing: Space.s2, children: [for (var i = 1; i <= l.sentQty; i++) ChoiceChip(key: Key('voidQty_$i'), label: Text('$i'), selected: n == i, onSelected: (_) => set(() => n = i))]),
+          const SizedBox(height: Space.s2),
+          AppButton(key: const Key('voidQtyOk'), label: 'Continue'.tr, onPressed: () => Get.back(result: n)),
+        ]);
+      }), title: 'How many to void?'.tr);
+      if (picked == null) return;
+      n = picked;
+    }
+    final why = await ReasonPicker.ask(PosReasonKind.voidSale);
+    if (why == null) return;
+    final reason = 'Void @a0 × @a1 already sent to the kitchen'.trParams({'a0': '$n', 'a1': l.name});
+    final token = TicketView.approvalOverride != null ? await TicketView.approvalOverride!(reason) : await ManagerApproval.request(reason: reason);
+    if (token == null || token.isEmpty) return;
+    final problems = await svc.voidSent(t.id, l.id, n, reasonCode: why.code, reason: why.note, approverToken: token);
+    if (problems == null) {
+      CustomAppSnackbar.warning('Nothing to void.'.tr);
+    } else if (problems.isNotEmpty) {
+      CustomAppSnackbar.warning('The void is on the kitchen screen, but the slip did not print: @a0'.trParams({'a0': problems.join(', ')}));
+    } else {
+      CustomAppSnackbar.success('Voided — the kitchen has been told.'.tr);
+    }
   }
 
   Future<void> _noteSheet(Ticket t, TicketLine l) async {
@@ -227,6 +263,7 @@ class _TicketViewState extends State<TicketView> {
                 Wrap(spacing: Space.s2, children: [
                   if (courses.length > 1)
                     for (var i = 0; i < courses.length; i++) ChoiceChip(key: Key('course_${l.id}_$i'), label: Text(courses[i]), selected: l.course == i, onSelected: l.sentQty > 0 ? null : (_) => svc.setCourse(t.id, l.id, i)),
+                  if (l.sentQty > 0) ActionChip(key: Key('void_${l.id}'), avatar: const Icon(Icons.block, size: 18), label: Text('Void'.tr), onPressed: () => _voidFlow(t, l)),
                   ActionChip(key: Key('note_${l.id}'), avatar: const Icon(Icons.edit_note, size: 18), label: Text((l.note ?? '').isEmpty ? 'Note'.tr : l.note!), onPressed: () => _noteSheet(t, l)),
                   if (l.qty > 0 && t.lines.isNotEmpty) ActionChip(key: Key('split_${l.id}'), avatar: const Icon(Icons.call_split, size: 18), label: Text('Split'.tr), onPressed: () => _splitSheet(t, l)),
                 ]),
