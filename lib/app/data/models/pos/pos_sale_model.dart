@@ -15,6 +15,11 @@ class PosSaleItemModel {
 
   /// L7: the exact quantity — 0.350 for 350 g of a weighed item ([qty] is then 1: the whole line)
   final double? _exact;
+
+  /// FIX-2b: the explicit unit marker the server stamps on a line — 'weight' | 'unit' — with the exact grams and the price per kg. null on lines sold
+  /// before the marker existed: those keep the old reading (a fractional quantity means weight).
+  final String? soldBy;
+  final int? weightGrams, pricePerKgMinor;
   double get qtyExact => _exact ?? qty.toDouble();
   final double price;
   final double lineTotal;
@@ -47,6 +52,9 @@ class PosSaleItemModel {
     this.image,
     required this.qty,
     double? qtyExact,
+    this.soldBy,
+    this.weightGrams,
+    this.pricePerKgMinor,
     required this.price,
     required this.lineTotal,
     this.refundedQty = 0,
@@ -62,8 +70,9 @@ class PosSaleItemModel {
   }) : _exact = qtyExact,
        _refundedExact = refundedExact;
 
-  static int _wholeRefunded(dynamic r, dynamic q) {
+  static int _wholeRefunded(dynamic r, dynamic q, {bool weight = false}) {
     final n = (r as num?) ?? 0;
+    if (weight) return n >= ((q as num?) ?? 0) && n > 0 ? 1 : 0; // a weighed line is one line: fully returned or not
     if (n == n.roundToDouble()) return n.toInt();
     return 0; // a part of a weighed line: not fully returned
   }
@@ -73,12 +82,12 @@ class PosSaleItemModel {
     return n == n.roundToDouble() ? n.toInt() : 1;
   }
 
-  bool get isWeighed => qtyExact != qty.toDouble();
+  bool get isWeighed => soldBy == 'weight' || (soldBy == null && qtyExact != qty.toDouble());
   int get refundableQty => qty - refundedQty;
   bool get isFullyRefunded => refundedQty >= qty;
 
   /// FIX-2: returns work in "units" — whole pieces, or GRAMS for a weighed line — so the integer proration is exact (same as the server's).
-  int get soldUnits => isWeighed ? (qtyExact * 1000).round() : qty;
+  int get soldUnits => isWeighed ? (weightGrams ?? (qtyExact * 1000).round()) : qty;
   int get refundedUnits => isWeighed ? (refundedExact * 1000).round() : refundedQty;
   int get refundableUnits => soldUnits - refundedUnits;
 
@@ -95,11 +104,14 @@ class PosSaleItemModel {
         name: json['name'] as String? ?? json['productName'] as String? ?? '',
         sku: json['sku'] as String?,
         image: json['image'] as String?,
-        qty: _wholeQty(json['qty']),
+        qty: json['soldBy'] == 'weight' ? 1 : _wholeQty(json['qty']),
         qtyExact: (json['qty'] as num?)?.toDouble(),
+        soldBy: json['soldBy'] as String?,
+        weightGrams: (json['weightGrams'] as num?)?.toInt(),
+        pricePerKgMinor: (json['pricePerKgMinor'] as num?)?.toInt(),
         price: MoneyJson.read(json, 'price', exp: exp),
         lineTotal: MoneyJson.read(json, 'lineTotal', exp: exp),
-        refundedQty: _wholeRefunded(json['refundedQty'], json['qty']),
+        refundedQty: _wholeRefunded(json['refundedQty'], json['qty'], weight: json['soldBy'] == 'weight'),
         refundedExact: (json['refundedQty'] as num?)?.toDouble(),
         netMinor: (json['netMinor'] as num?)?.toInt(),
         taxMinor: (json['taxMinor'] as num?)?.toInt(),

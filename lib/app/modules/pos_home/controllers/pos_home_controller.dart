@@ -2531,6 +2531,9 @@ class PosHomeController extends GetxController {
             'productId': c.product.productId,
             if (c.variant != null) 'variantId': c.variant!.variantId,
             'qty': c.byWeight ? c.quantity.value / 1000 : c.quantity.value,
+            // FIX-2b: the unit marker — the server decides it from the variant and stamps it on the stored line; this says what the till meant
+            'soldBy': c.byWeight ? 'weight' : 'unit',
+            if (c.byWeight) ...{'weightGrams': c.quantity.value, 'pricePerKgMinor': Money.toMinor(c.unitPrice)},
             if (c.sellExpired.value) 'sellExpired': true,
             if (c.modifiers.isNotEmpty) 'modifiers': ChosenModifier.toRequest(c.modifiers),
             // the price this till shows/charges — the server uses it only when the sale is replayed offline

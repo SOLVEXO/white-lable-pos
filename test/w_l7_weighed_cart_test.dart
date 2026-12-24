@@ -93,6 +93,16 @@ void main() {
     final items = c.buildItemsForTest();
     expect(items.single['qty'], 0.35);
     expect(items.single['unitPrice'], 4.0);
+    // FIX-2b: the explicit marker (an exactly whole 2.000 kg is still a weight)
+    expect(items.single, containsPair('soldBy', 'weight'));
+    expect(items.single, containsPair('weightGrams', 350));
+    expect(items.single, containsPair('pricePerKgMinor', 400));
+  });
+
+  test('FIX-2b: exactly 2.000 kg carries weightGrams 2000 and qty 2.0', () {
+    c.addWeighed(ap, ap.variants.first, 2000);
+    final it = c.buildItemsForTest().single;
+    expect((it['qty'], it['soldBy'], it['weightGrams']), (2.0, 'weight', 2000));
   });
 
   testWidgets('rules screen: lists the rules, saves them, shows barcodes that collide with a scale prefix', (t) async {

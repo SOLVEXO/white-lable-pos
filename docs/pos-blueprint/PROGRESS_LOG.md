@@ -167,3 +167,8 @@ Insights → End-of-day e-mail: "Send at" hour (00:00–23:00) next to the opt-i
 
 ## FIX round — item 6: promotions below cost
 Server flags (never refuses) a promotion line that takes an item below its known cost: flag `promotion_below_cost` (needs-review list), `sale.promotionBelowCost` (also in the price-differences list), owner alert in the activity log. App: the review list explains the flag. Tests: api `pos-promotion-engine.spec.ts`, app `w_fix_promo_flag_test.dart`. Notes in `solvexo-api/docs/parity/PROMOTIONS_ADMIN_API.md`.
+
+## FIX round 2 — unit marker, integration specs, Podfile.lock
+- Sale lines carry an explicit `soldBy: 'weight'|'unit'` (+ `weightGrams`, `pricePerKgMinor`): the server stamps it from the variant; the till sends it (informational) and reads it back, so an exactly-whole 2.000 kg line is a weight, never 2 pieces. Lines without the marker keep the old reading (fractional qty = weight). Ledger/queue/offline-return paths follow the marker. Tests: `w_fix_weighed_returns_test.dart`, `w_l7_weighed_cart_test.dart`; api integration `pos.fix-weighed-void-promo.integration.spec.ts` (in-memory Mongo).
+- Ran the in-memory-Mongo integration suites for everything touched (l7-weight, l2-exchange(+reports), l5-promotions, l1-backcompat, g25, pos, money, l1-local-first, l11-local-first-fixes + the new spec): all pass.
+- `ios/Podfile.lock`: +35 lines, purely additive — `firebase_messaging 15.2.10` and its pods (Firebase/Messaging, FirebaseMessaging 11.15.0, GoogleUtilities AppDelegateSwizzler/Network/Reachability 8.1.0). iOS debug build passes with it. (`package_info_plus`, `flutter_localizations` add no pod changes.)
