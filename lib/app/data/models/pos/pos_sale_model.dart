@@ -148,6 +148,10 @@ class PosSaleFlag {
         return 'The price changed while the till was offline: charged ${detail['deviceTotal']}, current price total is ${detail['serverTotal']}.';
       case 'payment_shortfall':
         return 'The customer paid ${detail['shortBy']} less than the current price total (${detail['serverTotal']}).';
+      case 'promotion_below_cost':
+        return 'A promotion took an item below its cost (${detail['totalBelowByMinor']} under, in minor units). Check the promotion.';
+      case 'promotion_difference':
+        return 'The promotions the till applied differ from what the server worked out. Check the sale.';
       case 'expired_lot_sold_offline':
         return 'Sold from an expired lot while offline. Check the stock and the expiry dates.';
       case 'lots_short':

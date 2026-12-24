@@ -164,3 +164,6 @@ Ticket line → Void chip → how many → reason → manager approval → bill 
 
 ## FIX round — item 5: end-of-day e-mail hour
 Insights → End-of-day e-mail: "Send at" hour (00:00–23:00) next to the opt-in switch; owner only (a manager sees it read-only); saved with the current on/off state. Test: `w_l11_insights_test.dart`.
+
+## FIX round — item 6: promotions below cost
+Server flags (never refuses) a promotion line that takes an item below its known cost: flag `promotion_below_cost` (needs-review list), `sale.promotionBelowCost` (also in the price-differences list), owner alert in the activity log. App: the review list explains the flag. Tests: api `pos-promotion-engine.spec.ts`, app `w_fix_promo_flag_test.dart`. Notes in `solvexo-api/docs/parity/PROMOTIONS_ADMIN_API.md`.
