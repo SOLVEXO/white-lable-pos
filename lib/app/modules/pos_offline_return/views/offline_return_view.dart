@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/utils/sale_ledger.dart';
+import 'package:solvexo_pos/app/modules/pos_returns/views/weight_return_field.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/modules/pos_offline_return/controllers/offline_return_controller.dart';
 import 'package:solvexo_pos/core/design/design.dart';
@@ -46,8 +48,11 @@ class OfflineReturnView extends StatelessWidget {
                           key: Key('orLine_${l.index}'),
                           radius: Radii.rMd,
                           child: Row(children: [
-                            Expanded(child: Text('${l.name}\n${l.qty} × ${m(l.unitMinor)}${l.returnedQty > 0 ? '  ·  ${l.returnedQty} already returned' : ''}', style: t.body.copyWith(color: p.textPrimary))),
-                            QuantityStepper(key: Key('orStepper_${l.index}'), value: c.qty[l.index] ?? 0, min: 0, max: l.returnable, compact: true, onChanged: (v) => c.setQty(l.index, v)),
+                            Expanded(child: Text(_lineText(l, m), style: t.body.copyWith(color: p.textPrimary))),
+                            if (l.weighed)
+                              WeightReturnField(id: '${l.index}', idPrefix: 'orWeight', maxGrams: l.returnable, grams: c.qty[l.index] ?? 0, onGrams: (g) => c.setQty(l.index, g))
+                            else
+                              QuantityStepper(key: Key('orStepper_${l.index}'), value: c.qty[l.index] ?? 0, min: 0, max: l.returnable, compact: true, onChanged: (v) => c.setQty(l.index, v)),
                           ]),
                         ),
                       ),
@@ -177,4 +182,11 @@ class _Done extends StatelessWidget {
       AppButton(key: const Key('orClose'), label: 'Done'.tr, variant: AppButtonVariant.secondary, onPressed: () => Get.back<void>()),
     ]);
   }
+}
+
+/// "Apples\n1.234 kg × 750.00/kg · 0.400 kg already returned" — a plain count for a piece line.
+String _lineText(LedgerLine l, String Function(int) m) {
+  final per = l.weighed ? '/kg' : '';
+  final done = l.returnedQty > 0 ? '  ·  ${l.unitsText(l.returnedQty)} already returned' : '';
+  return '${l.name}\n${l.unitsText(l.qty)} × ${m(l.unitMinor)}$per$done';
 }

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/components/reason_picker_sheet.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_customer_models.dart';
+import 'package:solvexo_pos/app/data/scale/scale_barcode.dart';
+import 'package:solvexo_pos/app/data/scale/scale_rules_cache.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
@@ -110,10 +112,13 @@ class PosReturnController extends GetxController {
 
   PosSaleItemModel? _item(String id) => sale.value?.items.firstWhereOrNull((i) => i.saleItemId == id);
 
+  /// The sale line with this id (shared with the exchange flow).
+  PosSaleItemModel? itemById(String id) => _item(id);
+
   void setQty(String itemId, int q) {
     final it = _item(itemId);
     if (it == null) return;
-    final v = q.clamp(0, it.refundableQty);
+    final v = q.clamp(0, it.refundableUnits);
     if (v == 0) {
       qty.remove(itemId);
     } else {
@@ -125,7 +130,7 @@ class PosReturnController extends GetxController {
     final s = sale.value;
     if (s == null) return;
     for (final i in s.items) {
-      if (i.saleItemId != null && i.refundableQty > 0) qty[i.saleItemId!] = i.refundableQty;
+      if (i.saleItemId != null && i.refundableUnits > 0) qty[i.saleItemId!] = i.refundableUnits;
     }
   }
 
@@ -150,9 +155,27 @@ class PosReturnController extends GetxController {
       final it = _item(e.key);
       if (it == null) continue;
       if (it.netMinor == null || it.taxMinor == null) return null;
-      sum += returnCredit(LineAmounts(it.netMinor!, it.taxMinor!), it.qty, it.refundedQty, e.value).totalMinor;
+      sum += returnCredit(LineAmounts(it.netMinor!, it.taxMinor!), it.soldUnits, it.refundedUnits, e.value).totalMinor;
     }
     return sum;
+  }
+
+  /// FIX-2: a scale label scanned on the returns screen: finds the weighed line it belongs to and sets the returned weight (a price label
+  /// converts at the line's price per kg). Returns false when it is not a scale label / not on this sale.
+  bool scanLine(String code) {
+    final scan = ScaleRulesCache.shared.parser.parse(code.trim());
+    final s = sale.value;
+    if (scan == null || s == null) return false;
+    final scaleCode = ScaleBarcodeParser.scaleCode(scan.rule, scan.itemCode);
+    final it = s.items.firstWhereOrNull((i) => i.isWeighed && i.saleItemId != null && (i.sku == scan.itemCode || i.sku == scaleCode) && i.refundableUnits > 0);
+    if (it == null) return false;
+    var grams = scan.grams;
+    if (grams == null && scan.priceMinor != null && it.price > 0) {
+      grams = (scan.priceMinor! * 1000 / Money.toMinor(it.price, s.currencyExponent)).round();
+    }
+    if (grams == null || grams <= 0) return false;
+    setQty(it.saleItemId!, grams);
+    return true;
   }
 
   /// How it will be paid back: the sale's own tenders in the documented order (card / other first, cash last).
@@ -176,7 +199,7 @@ class PosReturnController extends GetxController {
         for (final e in qty.entries)
           {
             'saleItemId': e.key,
-            'qty': e.value,
+            'qty': _item(e.key)?.serverQty(e.value) ?? e.value,
             if (!restocks(e.key)) ...{'restock': false, 'restockReason': (restockReason[e.key] ?? '').trim()},
           },
       ];

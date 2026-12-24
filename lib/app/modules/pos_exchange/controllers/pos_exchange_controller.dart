@@ -292,7 +292,7 @@ class PosExchangeController extends PosReturnController {
       final body = _saleBody(q, employeeId, sessionId, registerId);
       final toWhere = (netMinor ?? 0) < 0 && refundChoice.value != 'original' ? refundChoice.value : null;
       final items = [
-        for (final e in qty.entries) {'saleItemId': e.key, 'qty': e.value, if (!restocks(e.key)) ...{'restock': false, 'restockReason': (restockReason[e.key] ?? '').trim()}},
+        for (final e in qty.entries) {'saleItemId': e.key, 'qty': itemById(e.key)?.serverQty(e.value) ?? e.value, if (!restocks(e.key)) ...{'restock': false, 'restockReason': (restockReason[e.key] ?? '').trim()}},
       ];
       Future<({Map<String, dynamic>? data, String? message})> send([String? approver]) => _x.exchangeSale(
             s.id,
@@ -343,8 +343,8 @@ class PosExchangeController extends PosReturnController {
     for (final e in qty.entries) {
       final it = s.items.firstWhereOrNull((i) => i.saleItemId == e.key);
       if (it == null) continue;
-      final m = (it.netMinor != null && it.taxMinor != null) ? returnCredit(LineAmounts(it.netMinor!, it.taxMinor!), it.qty, it.refundedQty, e.value).totalMinor : 0;
-      back.add(ExchangeReceiptLine(it.name, e.value, m));
+      final m = (it.netMinor != null && it.taxMinor != null) ? returnCredit(LineAmounts(it.netMinor!, it.taxMinor!), it.soldUnits, it.refundedUnits, e.value).totalMinor : 0;
+      back.add(it.isWeighed ? ExchangeReceiptLine('${it.name} (${(e.value / 1000).toStringAsFixed(3)} kg)', 1, m) : ExchangeReceiptLine(it.name, e.value, m));
     }
     final returnedMinor = minor(d['returnedMinor']);
     if (back.isNotEmpty) {

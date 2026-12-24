@@ -62,25 +62,35 @@ LineMoney returnLineAmounts(LineMoney line, int soldQty, int returnedQty, int qt
 }
 
 class LedgerLine {
-  LedgerLine({required this.index, required this.name, required this.qty, required this.unitMinor, required this.money, this.variantId, this.productId, this.isCustom = false, this.returnedQty = 0});
+  LedgerLine({required this.index, required this.name, required this.qty, required this.unitMinor, required this.money, this.variantId, this.productId, this.isCustom = false, this.returnedQty = 0, this.weighed = false});
   final int index;
   final String name;
   final String? variantId, productId;
   final int qty, unitMinor;
   final bool isCustom;
+
+  /// FIX-2: a weighed line — [qty] and [returnedQty] are GRAMS and [unitMinor] is the price per kg, so a part-weight return prorates on integers
+  /// exactly as the server does (credit = price × returned weight, same rounding).
+  final bool weighed;
   final LineMoney money;
   int returnedQty;
 
   int get returnable => qty - returnedQty;
 
+  /// What the server takes for [units] of this line: kg for a weighed line.
+  num serverQty(int units) => weighed ? units / 1000 : units;
+
+  /// "350 g" style text for weighed lines, the plain count otherwise.
+  String unitsText(int units) => weighed ? '${(units / 1000).toStringAsFixed(3)} kg' : '$units';
+
   Map<String, dynamic> toJson() => {
     'i': index, 'n': name, 'q': qty, 'u': unitMinor, 'g': money.gross, 'd': money.discount, 't': money.tax, 'rq': returnedQty,
-    if (variantId != null) 'v': variantId, if (productId != null) 'p': productId, if (isCustom) 'c': true,
+    if (variantId != null) 'v': variantId, if (productId != null) 'p': productId, if (isCustom) 'c': true, if (weighed) 'w': true,
   };
   factory LedgerLine.fromJson(Map<String, dynamic> j) => LedgerLine(
     index: j['i'] as int, name: j['n'] as String, qty: j['q'] as int, unitMinor: j['u'] as int,
     money: LineMoney(gross: j['g'] as int, discount: j['d'] as int, tax: j['t'] as int),
-    variantId: j['v'] as String?, productId: j['p'] as String?, isCustom: j['c'] == true, returnedQty: (j['rq'] as int?) ?? 0,
+    variantId: j['v'] as String?, productId: j['p'] as String?, isCustom: j['c'] == true, returnedQty: (j['rq'] as int?) ?? 0, weighed: j['w'] == true,
   );
 }
 
@@ -149,7 +159,7 @@ class LedgerSale {
       if (e.value <= 0) continue;
       if (e.key < 0 || e.key >= lines.length) throw LedgerRefusal('RETURN_BAD_LINE', 'That line is not on the sale.');
       final l = lines[e.key];
-      if (e.value > l.returnable) throw LedgerRefusal('RETURN_TOO_MANY', 'Only ${l.returnable} of "${l.name}" can still be returned.');
+      if (e.value > l.returnable) throw LedgerRefusal('RETURN_TOO_MANY', 'Only ${l.unitsText(l.returnable)} of "${l.name}" can still be returned.');
       final m = returnLineAmounts(l.money, l.qty, l.returnedQty, e.value);
       parts.add((index: e.key, qty: e.value, money: m));
       sum += m.total;
@@ -195,12 +205,19 @@ class LedgerSale {
     required List<({String name, String? variantId, String? productId, int qty, int unitMinor, int grossMinor, bool taxable, bool isCustom})> items,
     required int discountMinor, required int taxMinor, required int totalMinor, required List<LedgerTender> tenders,
     String? localNumber, String? customerId, String customerName = 'Walk-in', String? registerId, String? sessionId,
+    Map<int, int> gramsByLine = const {}, // line index → grams, for weighed lines (their unitMinor is then per kg)
   }) {
     final bd = lineBreakdown([for (final i in items) (gross: i.grossMinor, taxable: i.taxable)], discountMinor, taxMinor);
     return LedgerSale(
       key: key, storeId: storeId, createdAt: createdAt, exponent: exponent, currency: currency, totalMinor: totalMinor, tenders: tenders, localNumber: localNumber,
       customerId: customerId, customerName: customerName, registerId: registerId, sessionId: sessionId,
-      lines: [for (var i = 0; i < items.length; i++) LedgerLine(index: i, name: items[i].name, qty: items[i].qty, unitMinor: items[i].unitMinor, money: bd[i], variantId: items[i].variantId, productId: items[i].productId, isCustom: items[i].isCustom)],
+      lines: [
+        for (var i = 0; i < items.length; i++)
+          LedgerLine(
+            index: i, name: items[i].name, qty: gramsByLine[i] ?? items[i].qty, unitMinor: items[i].unitMinor, money: bd[i], variantId: items[i].variantId, productId: items[i].productId,
+            isCustom: items[i].isCustom, weighed: gramsByLine.containsKey(i),
+          ),
+      ],
     );
   }
 
@@ -211,12 +228,15 @@ class LedgerSale {
     final lines = <LedgerLine>[];
     for (var i = 0; i < items.length; i++) {
       final it = items[i].cast<String, dynamic>();
-      final qty = m(it['qty']);
+      final rawQty = (it['qty'] as num?) ?? 0;
+      final weighed = rawQty != rawQty.roundToDouble();
+      final qty = weighed ? (rawQty * 1000).round() : rawQty.toInt();
       final gross = m(it['lineTotalMinor']);
       final disc = m(it['discountShareMinor']);
       lines.add(LedgerLine(
         index: i, name: '${it['name'] ?? ''}', qty: qty, unitMinor: m(it['priceMinor']), money: LineMoney(gross: gross, discount: disc, tax: m(it['taxMinor'])),
-        variantId: it['variantId']?.toString(), productId: it['productId']?.toString(), isCustom: it['isCustom'] == true, returnedQty: m(it['refundedQty']),
+        variantId: it['variantId']?.toString(), productId: it['productId']?.toString(), isCustom: it['isCustom'] == true, weighed: weighed,
+        returnedQty: weighed ? (((it['refundedQty'] as num?) ?? 0) * 1000).round() : m(it['refundedQty']),
       ));
     }
     final pays = (s['payments'] as List? ?? const []).cast<Map>();

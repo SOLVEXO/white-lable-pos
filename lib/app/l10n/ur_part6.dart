@@ -145,4 +145,10 @@ const Map<String, String> urduPart6 = {
   'Courses': 'کورسز',
   'Course names, separated by commas': 'کورس کے نام، کاما سے الگ',
   'Tables, kitchen stations and courses': 'میزیں، کچن اسٹیشن اور کورسز',
+  'Return weight': 'واپسی کا وزن',
+  'Scan the scale label': 'ترازو کا لیبل اسکین کریں',
+  'That label is not a weighed item on this sale.': 'یہ لیبل اس سیل کی کسی وزنی چیز کا نہیں۔',
+  'Sold @a0': 'فروخت @a0',
+  'returned @a0': 'واپس @a0',
+  'kg': 'کلو',
 };
