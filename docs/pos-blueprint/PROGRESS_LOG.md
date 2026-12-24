@@ -161,3 +161,6 @@ App: returns/exchanges/offline returns work in GRAMS for weighed lines (credit =
 
 ## FIX round — item 4: void a line the kitchen already has
 Ticket line → Void chip → how many → reason → manager approval → bill reduced, VOID entry on the station's kitchen screen (red, struck through) and a VOID slip on its printer, audit queued (`POST api/pos/store/restaurant/:storeId/kitchen-void`, capability `restaurantVoid`, manager approver token required; kept and retried while offline). Tests: `test/w_fix_kitchen_void_test.dart`, api `pos.fix4-kitchen-void.spec.ts`.
+
+## FIX round — item 5: end-of-day e-mail hour
+Insights → End-of-day e-mail: "Send at" hour (00:00–23:00) next to the opt-in switch; owner only (a manager sees it read-only); saved with the current on/off state. Test: `w_l11_insights_test.dart`.

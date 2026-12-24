@@ -106,6 +106,33 @@ void main() {
     await finish(t);
   });
 
+  testWidgets('the owner picks the hour the e-mail goes out (saved with the current on/off); a manager cannot', (t) async {
+    final repo = MockPosRepository();
+    when(() => repo.insights('s1')).thenAnswer((_) async => sample());
+    when(() => repo.getInsightsEmail('s1')).thenAnswer((_) async => (enabled: true, to: 'o@shop.com', hour: 21, canEdit: true));
+    when(() => repo.putInsightsEmail('s1', enabled: true, to: 'o@shop.com', hour: 18)).thenAnswer((_) async => (success: true, message: null));
+    await mount(t, repo);
+    final dd = find.byType(DropdownButtonFormField<int>);
+    await t.ensureVisible(dd);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(dd);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('18:00').last);
+    await t.pump(const Duration(milliseconds: 400));
+    verify(() => repo.putInsightsEmail('s1', enabled: true, to: 'o@shop.com', hour: 18)).called(1);
+    await finish(t);
+  });
+
+  testWidgets('a manager sees the hour but cannot change it', (t) async {
+    final ro = MockPosRepository();
+    when(() => ro.insights('s1')).thenAnswer((_) async => sample());
+    when(() => ro.getInsightsEmail('s1')).thenAnswer((_) async => (enabled: true, to: 'o@shop.com', hour: 21, canEdit: false));
+    await mount(t, ro);
+    expect(find.byKey(const Key('insightsEmailHourReadOnly'), skipOffstage: false), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<int>, skipOffstage: false), findsNothing);
+    await finish(t);
+  });
+
   testWidgets('the home card shows the end-of-day line and stays hidden when there is none', (t) async {
     final repo = MockPosRepository();
     when(() => repo.dailySummaryText('s1')).thenAnswer((_) async => 'Shop — today: 3 sales, Rs 900.');
