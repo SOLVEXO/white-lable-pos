@@ -159,4 +159,5 @@ const Map<String, String> urduPart6 = {
   'Voided — the kitchen has been told.': 'منسوخ ہو گیا — کچن کو بتا دیا گیا۔',
   'Void': 'منسوخ',
   'VOID — do not make': 'منسوخ — نہ بنائیں',
+  'Send at': 'بھیجنے کا وقت',
 };
