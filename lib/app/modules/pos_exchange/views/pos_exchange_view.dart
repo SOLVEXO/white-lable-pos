@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/app/modules/pos_returns/views/weight_return_field.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/app/modules/pos_exchange/controllers/pos_exchange_controller.dart';
@@ -118,7 +119,7 @@ class _BackLine extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     final id = item.saleItemId ?? '';
-    final left = item.refundableQty;
+    final left = item.refundableUnits;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s2),
       child: AppCard(
@@ -129,9 +130,11 @@ class _BackLine extends StatelessWidget {
           final restock = c.restocks(id);
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text('${item.name}  ·  sold ${item.qty}${item.refundedQty > 0 ? ', returned ${item.refundedQty}' : ''}', style: t.subtitle.copyWith(color: left == 0 ? p.textMuted : p.textPrimary))),
+              Expanded(child: Text(item.isWeighed ? '${item.name}  ·  ${weighedSoldText(item)}' : '${item.name}  ·  sold ${item.qty}${item.refundedQty > 0 ? ', returned ${item.refundedQty}' : ''}', style: t.subtitle.copyWith(color: left == 0 ? p.textMuted : p.textPrimary))),
               if (left == 0)
                 const StatusBadge('Returned', tone: StatusTone.neutral)
+              else if (item.isWeighed)
+                const SizedBox.shrink()
               else
                 QuantityStepper(
                   key: Key('exchangeBackStepper_$id'),
@@ -144,6 +147,17 @@ class _BackLine extends StatelessWidget {
                   },
                 ),
             ]),
+            if (item.isWeighed && left > 0)
+              WeightReturnField(
+                id: id,
+                maxGrams: left,
+                grams: q,
+                idPrefix: 'exchangeWeight',
+                onGrams: (g) {
+                  c.setQty(id, g);
+                  c.requote();
+                },
+              ),
             if (q > 0 && !item.isCustom) ...[
               Row(children: [
                 Expanded(child: Text(restock ? 'Back on the shelf' : 'Not going back on the shelf', style: t.caption.copyWith(color: restock ? p.textSecondary : p.warningFg))),

@@ -151,3 +151,7 @@ Screenshot passes (`*_screens_shots_test.dart`) are not flows; the G5.1 one pass
 
 ## FIX round — item 1: restaurant mode setup in the app
 Owner-only screen (Settings hub → Restaurant): enable switch, floors/tables, kitchen stations + printer + categories, courses; saves via PUT restaurant setup (same settings as the web panel). `/pos/store/restaurant/*` and `/pos/insights/:id/email` are now owner routes. Test: `test/w_fix_restaurant_setup_test.dart`.
+
+## FIX round — item 2: weighed lines in returns and exchanges
+Server: return qty may be fractional (≤3 decimals) only for `soldByWeight` variants; proration on integer grams (`cumulativeShare`), specs in `pos-documents.util.spec.ts`.
+App: returns/exchanges/offline returns work in GRAMS for weighed lines (credit = price × weight, same half-up rounding as the sale); weight field + "All"; scale-label scan on the returns screen; ledger lines carry grams + per-kg price (`LedgerLine.weighed`). Test: `test/w_fix_weighed_returns_test.dart`.

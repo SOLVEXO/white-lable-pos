@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/app/modules/pos_returns/controllers/pos_return_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_returns/views/pos_return_complete_view.dart';
+import 'package:solvexo_pos/app/modules/pos_returns/views/weight_return_field.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/utils/money.dart';
 
@@ -39,6 +41,18 @@ class PosReturnView extends StatelessWidget {
                       children: [
                         Text('${s.invoice?.number ?? s.saleNumber}  ·  ${Money.format(s.total, currency: s.currency, exponent: s.currencyExponent)}', key: const Key('returnHeader'), style: t.subtitle.copyWith(color: p.textSecondary)),
                         const SizedBox(height: Space.s3),
+                        if (s.items.any((i) => i.isWeighed))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: Space.s3),
+                            child: AppTextField(
+                              key: const Key('returnScan'),
+                              label: 'Scan the scale label'.tr,
+                              prefixIcon: Icons.qr_code_scanner,
+                              onSubmitted: (v) {
+                                if (!c.scanLine(v)) CustomAppSnackbar.warning('That label is not a weighed item on this sale.'.tr);
+                              },
+                            ),
+                          ),
                         for (final i in s.items) _Line(c: c, item: i),
                         const SizedBox(height: Space.s2),
                         AppCard(
@@ -134,7 +148,7 @@ class _Line extends StatelessWidget {
     final p = context.palette;
     final t = context.type;
     final id = item.saleItemId ?? '';
-    final left = item.refundableQty;
+    final left = item.refundableUnits;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s2),
       child: AppCard(
@@ -151,12 +165,13 @@ class _Line extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(item.name, style: t.subtitle.copyWith(color: left == 0 ? p.textMuted : p.textPrimary)),
-                      Text('Sold ${item.qty}${item.refundedQty > 0 ? ' · returned ${item.refundedQty}' : ''}${item.isCustom ? ' · custom item' : ''}', style: t.caption.copyWith(color: p.textMuted)),
+                      Text(item.isWeighed ? weighedSoldText(item) : 'Sold ${item.qty}${item.refundedQty > 0 ? ' · returned ${item.refundedQty}' : ''}${item.isCustom ? ' · custom item' : ''}', style: t.caption.copyWith(color: p.textMuted)),
                     ]),
                   ),
-                  if (left == 0) const StatusBadge('Returned', tone: StatusTone.neutral) else QuantityStepper(key: Key('returnStepper_$id'), value: q, min: 0, compact: true, onChanged: (v) => c.setQty(id, v)),
+                  if (left == 0) const StatusBadge('Returned', tone: StatusTone.neutral) else if (!item.isWeighed) QuantityStepper(key: Key('returnStepper_$id'), value: q, min: 0, compact: true, onChanged: (v) => c.setQty(id, v)),
                 ],
               ),
+              if (item.isWeighed && left > 0) WeightReturnField(id: id, maxGrams: left, grams: q, onGrams: (g) => c.setQty(id, g)),
               if (q > 0 && !item.isCustom) ...[
                 const SizedBox(height: Space.s2),
                 Row(

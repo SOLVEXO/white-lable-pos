@@ -305,13 +305,13 @@ class OfflineReturnController extends GetxController {
       }
       final now = _clock();
       final key = _newKey(exchange ? 'xch' : 'rtn');
-      final items = [for (final e in p.qty.entries) {'lineIndex': e.key, 'qty': e.value, if (!restock.value) ...{'restock': false, 'restockReason': 'damaged'}}];
+      final items = [for (final e in p.qty.entries) {'lineIndex': e.key, 'qty': s.lines[e.key].serverQty(e.value), if (!restock.value) ...{'restock': false, 'restockReason': 'damaged'}}];
       // returned units that go back on the shelf lower the local "taken" count (negative delta), settled when this row syncs
       final back = <String, int>{};
       if (restock.value) {
         for (final e in p.qty.entries) {
           final v = s.lines[e.key].variantId;
-          if (v != null && v.isNotEmpty && !s.lines[e.key].isCustom) back[v] = (back[v] ?? 0) - e.value;
+          if (v != null && v.isNotEmpty && !s.lines[e.key].isCustom && !s.lines[e.key].weighed) back[v] = (back[v] ?? 0) - e.value;
         }
       }
       final body = <String, dynamic>{
@@ -411,7 +411,7 @@ class OfflineReturnController extends GetxController {
     final st = c.settings;
     String? clean(String? x) => (x ?? '').trim().isEmpty ? null : x!.trim();
     final returned = [
-      for (final part in p.parts) ReceiptLine(name: 'Returned: ${s.lines[part.index].name}', qtyAndPrice: '${part.qty} × ${m(s.lines[part.index].unitMinor)}', total: '-${m(part.money.total)}'),
+      for (final part in p.parts) ReceiptLine(name: 'Returned: ${s.lines[part.index].name}', qtyAndPrice: '${s.lines[part.index].unitsText(part.qty)} × ${m(s.lines[part.index].unitMinor)}${s.lines[part.index].weighed ? '/kg' : ''}', total: '-${m(part.money.total)}'),
     ];
     final fresh = [
       for (final l in newLines) ReceiptLine(name: l.label, qtyAndPrice: '${l.qty.value} × ${m(Money.toMinor(l.variant.price, _exp))}', total: m(Money.toMinor(l.variant.price * l.qty.value, _exp))),

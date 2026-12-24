@@ -20,6 +20,10 @@ class PosSaleItemModel {
   final double lineTotal;
   final int refundedQty;
 
+  /// FIX-2: the exact quantity already returned (fractional kg for a weighed line; equals [refundedQty] otherwise)
+  final double? _refundedExact;
+  double get refundedExact => _refundedExact ?? refundedQty.toDouble();
+
   /// G2.5: the line's value excluding tax and its tax (minor units), the PCT/HS code snapshot, and the custom-item flags.
   final int? netMinor;
   final int? taxMinor;
@@ -46,6 +50,7 @@ class PosSaleItemModel {
     required this.price,
     required this.lineTotal,
     this.refundedQty = 0,
+    double? refundedExact,
     this.netMinor,
     this.taxMinor,
     this.hsCode,
@@ -54,7 +59,14 @@ class PosSaleItemModel {
     this.soldExpired = false,
     this.modifiers = const [],
     this.basePriceMinor,
-  }) : _exact = qtyExact;
+  }) : _exact = qtyExact,
+       _refundedExact = refundedExact;
+
+  static int _wholeRefunded(dynamic r, dynamic q) {
+    final n = (r as num?) ?? 0;
+    if (n == n.roundToDouble()) return n.toInt();
+    return 0; // a part of a weighed line: not fully returned
+  }
 
   static int _wholeQty(dynamic v) {
     final n = (v as num?) ?? 1;
@@ -64,6 +76,14 @@ class PosSaleItemModel {
   bool get isWeighed => qtyExact != qty.toDouble();
   int get refundableQty => qty - refundedQty;
   bool get isFullyRefunded => refundedQty >= qty;
+
+  /// FIX-2: returns work in "units" — whole pieces, or GRAMS for a weighed line — so the integer proration is exact (same as the server's).
+  int get soldUnits => isWeighed ? (qtyExact * 1000).round() : qty;
+  int get refundedUnits => isWeighed ? (refundedExact * 1000).round() : refundedQty;
+  int get refundableUnits => soldUnits - refundedUnits;
+
+  /// The quantity the server takes for [units] of this line (kg for a weighed line).
+  num serverQty(int units) => isWeighed ? units / 1000 : units;
 
   factory PosSaleItemModel.fromJson(Map<String, dynamic> json, {int? exp}) =>
       PosSaleItemModel(
@@ -79,7 +99,8 @@ class PosSaleItemModel {
         qtyExact: (json['qty'] as num?)?.toDouble(),
         price: MoneyJson.read(json, 'price', exp: exp),
         lineTotal: MoneyJson.read(json, 'lineTotal', exp: exp),
-        refundedQty: json['refundedQty'] as int? ?? 0,
+        refundedQty: _wholeRefunded(json['refundedQty'], json['qty']),
+        refundedExact: (json['refundedQty'] as num?)?.toDouble(),
         netMinor: (json['netMinor'] as num?)?.toInt(),
         taxMinor: (json['taxMinor'] as num?)?.toInt(),
         hsCode: json['hsCode'] as String?,

@@ -1784,6 +1784,7 @@ class PosHomeController extends GetxController {
         customerName: name,
         registerId: registerId.value,
         sessionId: sessionId.value,
+        gramsByLine: {for (var i = 0; i < cartItems.length; i++) if (cartItems[i].byWeight) i: cartItems[i].quantity.value},
         items: [
           for (final c in cartItems)
             (
@@ -1791,7 +1792,7 @@ class PosHomeController extends GetxController {
               variantId: c.isCustom ? null : c.variant?.variantId,
               productId: c.isCustom ? null : c.product.productId,
               qty: c.byWeight ? 1 : c.quantity.value,
-              unitMinor: Money.toMinor(c.byWeight ? c.lineTotal : c.unitPrice, exp),
+              unitMinor: Money.toMinor(c.unitPrice, exp),
               grossMinor: LedgerSale.grossOf(c.unitPrice, c.qtyFactor, exp),
               taxable: c.isTaxable,
               isCustom: c.isCustom,
