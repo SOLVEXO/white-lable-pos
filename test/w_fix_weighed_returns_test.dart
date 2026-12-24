@@ -166,4 +166,51 @@ void main() {
       expect(plan.creditMinor, 37500);
     });
   });
+
+  group('the explicit unit marker (exactly whole kilograms)', () {
+    Map<String, dynamic> line({String? soldBy, num qty = 2, num refunded = 0}) => {
+      '_id': 'w2', 'productId': 'p', 'variantId': 'v', 'name': 'Rice', 'sku': '00077', 'qty': qty, 'price': 100.0, 'lineTotal': 200.0, 'refundedQty': refunded,
+      'netMinor': 20000, 'taxMinor': 0, 'soldBy': ?soldBy, if (soldBy == 'weight') ...{'weightGrams': (qty * 1000).round(), 'pricePerKgMinor': 10000},
+    };
+
+    test('2.000 kg with the marker is a weighed line of 2000 g — not 2 pieces', () {
+      final it = PosSaleItemModel.fromJson(line(soldBy: 'weight'));
+      expect((it.isWeighed, it.soldUnits, it.refundableUnits, it.qty), (true, 2000, 2000, 1));
+      expect(it.serverQty(500), 0.5);
+    });
+    test('the same numbers WITHOUT the marker keep the old reading: 2 pieces', () {
+      final it = PosSaleItemModel.fromJson(line());
+      expect((it.isWeighed, it.soldUnits, it.qty), (false, 2, 2));
+    });
+    test('an explicit "unit" line is never weight', () {
+      expect(PosSaleItemModel.fromJson(line(soldBy: 'unit')).isWeighed, isFalse);
+    });
+    test('part of a whole-kg line already returned: the rest is in grams, the whole line is not "fully refunded"', () {
+      final it = PosSaleItemModel.fromJson(line(soldBy: 'weight', refunded: 0.75));
+      expect((it.refundedUnits, it.refundableUnits, it.isFullyRefunded), (750, 1250, false));
+      expect(PosSaleItemModel.fromJson(line(soldBy: 'weight', refunded: 2)).isFullyRefunded, isTrue);
+    });
+    test('the return controller credits 0.5 kg of an exact 2 kg line at a quarter of it, and sends 0.5 (kg)', () async {
+      final sale = PosSaleModel.fromJson({
+        '_id': 'sale-1', 'saleNumber': 'POS-2', 'storeId': 'store-1', 'sessionId': 's', 'registerId': 'r', 'employeeId': 'e', 'status': 'completed', 'currency': 'PKR', 'currencyExponent': 2,
+        'subtotal': 200.0, 'discount': 0, 'tax': 0, 'total': 200.0, 'paymentMethod': 'cash', 'createdAt': '2026-11-06T10:00:00.000Z', 'items': [line(soldBy: 'weight')], 'payments': [{'method': 'cash', 'amount': 200.0}],
+      });
+      final c = await make(sale);
+      c.setQty('w2', 500);
+      expect(c.estimateMinor, 5000);
+      c.setQty('w2', 99999);
+      expect(c.qty['w2'], 2000);
+      expect(c.scanLine(ScaleBarcodeParser.build(const ScaleRule(prefix: '22', mode: ScaleMode.weight), '00077', 750)), isTrue);
+      expect(c.qty['w2'], 750);
+    });
+    test('ledger: a server sale with the marker is weighed even at exactly 2 kg; without it, pieces', () {
+      Map<String, dynamic> sale(Map<String, dynamic> item) => {
+        '_id': 's1', 'storeId': 'store-1', 'createdAt': '2026-12-20T10:00:00Z', 'currency': 'PKR', 'totalMinor': 20000, 'items': [item], 'payments': [{'method': 'cash', 'amountMinor': 20000}],
+      };
+      final w = LedgerSale.fromServerSale(sale({'name': 'Rice', 'qty': 2, 'soldBy': 'weight', 'weightGrams': 2000, 'priceMinor': 10000, 'lineTotalMinor': 20000, 'taxMinor': 0}), exponent: 2).lines.single;
+      expect((w.weighed, w.qty), (true, 2000));
+      final u = LedgerSale.fromServerSale(sale({'name': 'Rice', 'qty': 2, 'priceMinor': 10000, 'lineTotalMinor': 20000, 'taxMinor': 0}), exponent: 2).lines.single;
+      expect((u.weighed, u.qty), (false, 2));
+    });
+  });
 }

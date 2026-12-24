@@ -229,8 +229,8 @@ class LedgerSale {
     for (var i = 0; i < items.length; i++) {
       final it = items[i].cast<String, dynamic>();
       final rawQty = (it['qty'] as num?) ?? 0;
-      final weighed = rawQty != rawQty.roundToDouble();
-      final qty = weighed ? (rawQty * 1000).round() : rawQty.toInt();
+      final weighed = it['soldBy'] == 'weight' || (it['soldBy'] == null && rawQty != rawQty.roundToDouble());
+      final qty = weighed ? ((it['weightGrams'] as num?)?.toInt() ?? (rawQty * 1000).round()) : rawQty.toInt();
       final gross = m(it['lineTotalMinor']);
       final disc = m(it['discountShareMinor']);
       lines.add(LedgerLine(
