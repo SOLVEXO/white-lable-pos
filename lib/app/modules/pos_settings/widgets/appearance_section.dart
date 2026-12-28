@@ -25,7 +25,7 @@ class AppearanceSection extends StatelessWidget {
           icon: switch (c) { AppearanceChoice.system => Icons.brightness_auto_rounded, AppearanceChoice.light => Icons.light_mode_outlined, AppearanceChoice.dark => Icons.dark_mode_outlined },
           title: 'Appearance'.tr,
           subtitle: 'This device only'.tr,
-          trailing: Text(c.label, style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
+          trailing: Text(c.label.tr, style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
           onTap: () => showAppearanceSheet(context, pref),
         ),
       ]);
@@ -47,8 +47,8 @@ Future<void> showAppearanceSheet(BuildContext context, ThemePreference pref) => 
               AppListRow(
                 key: Key('appearance_${c.name}'),
                 icon: switch (c) { AppearanceChoice.system => Icons.brightness_auto_rounded, AppearanceChoice.light => Icons.light_mode_outlined, AppearanceChoice.dark => Icons.dark_mode_outlined },
-                title: c.label,
-                subtitle: c.description,
+                title: c.label.tr,
+                subtitle: c.description.tr,
                 tone: c == current ? StatusTone.accent : StatusTone.neutral,
                 chevron: false,
                 trailing: c == current ? Icon(Icons.check_rounded, color: ctx.palette.accentFg) : null,
@@ -142,7 +142,7 @@ class LanguageSection extends StatelessWidget {
                       key: Key('language_${c.name}'),
                       icon: Icons.language_rounded,
                       title: c.nativeName,
-                      subtitle: c.label,
+                      subtitle: c.label.tr,
                       tone: c == pref.language.value ? StatusTone.accent : StatusTone.neutral,
                       chevron: false,
                       trailing: c == pref.language.value ? Icon(Icons.check_rounded, color: ctx.palette.accentFg) : null,

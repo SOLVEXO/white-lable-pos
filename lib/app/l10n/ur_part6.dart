@@ -539,4 +539,11 @@ const Map<String, String> urduPart6 = {
   'Allow': 'اجازت دیں',
   'Show all devices (@a0)': 'تمام آلات دکھائیں (@a0)',
   'No paired printers found. Pair the printer in the phone\'s Bluetooth settings, then search again.': 'کوئی پیئر شدہ پرنٹر نہیں ملا۔ فون کی بلوٹوتھ سیٹنگز میں پرنٹر پیئر کریں، پھر دوبارہ تلاش کریں۔',
+  'Follow the device setting': 'ڈیوائس کی سیٹنگ کے مطابق',
+  'Always light': 'ہمیشہ روشن',
+  'Always dark': 'ہمیشہ تاریک',
+  'Light': 'روشن',
+  'Dark': 'تاریک',
+  'Catalogue': 'کیٹلاگ',
+  'Counts & movements': 'گنتی اور نقل و حرکت',
 };
