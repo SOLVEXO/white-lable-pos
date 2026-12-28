@@ -45,12 +45,17 @@ class PosOrdersView extends StatelessWidget {
                   ),
                 ),
                 // Exchanges (and the offline return / exchange built on the same routes) exist only on a server that advertises `exchanges`.
-                Obx(() => !ServerCapabilities.advertises('exchanges')
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        padding: const EdgeInsetsDirectional.only(start: Space.s2),
-                        child: AppButton(key: const Key('returnExchangeButton'), label: 'Return / Exchange'.tr, icon: Icons.swap_horiz_rounded, expand: false, variant: AppButtonVariant.secondary, onPressed: () => _showReturnExchangeSheet(context)),
-                      )),
+                Obx(() {
+                  if (!ServerCapabilities.advertises('exchanges')) return const SizedBox.shrink();
+                  // narrow header: the action becomes an icon (with its tooltip) so the receipt search keeps a usable width
+                  final compact = MediaQuery.sizeOf(context).width < 520 || MediaQuery.textScalerOf(context).scale(1) > 1.15 && MediaQuery.sizeOf(context).width < 720;
+                  return Padding(
+                    padding: const EdgeInsetsDirectional.only(start: Space.s2),
+                    child: compact
+                        ? IconButton.outlined(key: const Key('returnExchangeButton'), tooltip: 'Return / Exchange'.tr, constraints: const BoxConstraints(minWidth: Space.minTouch, minHeight: Space.minTouch), icon: const Icon(Icons.swap_horiz_rounded), onPressed: () => _showReturnExchangeSheet(context))
+                        : AppButton(key: const Key('returnExchangeButton'), label: 'Return / Exchange'.tr, icon: Icons.swap_horiz_rounded, expand: false, variant: AppButtonVariant.secondary, onPressed: () => _showReturnExchangeSheet(context)),
+                  );
+                }),
               ],
             ),
           ),
@@ -160,17 +165,18 @@ class _FilterHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s1),
+    // a Wrap, not a sideways-scrolling strip: on a narrow / large-text screen the chips drop to a second line instead of being cut off
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s1),
+      child: Wrap(
+        spacing: Space.s2,
+        runSpacing: Space.s2,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           _buildFilterRow(context),
-          const SizedBox(width: Space.s2),
           _DateFilterChip(controller: controller),
           // G5.1: managers filter by cashier / register (store-wide)
-          Obx(() => controller.isManager.value ? Padding(padding: const EdgeInsetsDirectional.only(start: Space.s2), child: OrdersPeopleFilters(controller: controller)) : const SizedBox.shrink()),
+          Obx(() => controller.isManager.value ? OrdersPeopleFilters(controller: controller) : const SizedBox.shrink()),
         ],
       ),
     );

@@ -52,7 +52,7 @@ class _Stat extends StatelessWidget {
       children: [
         Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.caption.copyWith(color: p.textSecondary)),
         FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: AmountText(value, style: context.type.amountMd, color: p.textPrimary, animate: false)),
-        if (sub != null) Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.caption.copyWith(color: p.textMuted)),
+        if (sub != null) Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.type.caption.copyWith(color: p.textMuted)),
       ],
     );
   }
