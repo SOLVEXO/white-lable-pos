@@ -7,7 +7,7 @@ import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_supply/controllers/supply_common.dart';
 
 class ReturnLine {
-  ReturnLine({required this.variantId, required this.name, required this.max, this.lotId, this.lotNumber, this.sku});
+  ReturnLine({required this.variantId, required this.name, required this.max, this.lotId, this.lotNumber, this.sku, this.soldByWeight = false});
   final String variantId, name;
   final String? lotId, lotNumber, sku;
 
@@ -15,8 +15,11 @@ class ReturnLine {
   final num max;
   final Rx<num> qty = Rx<num>(0);
 
-  /// a kg line (the receipt came in with a fraction): the quantity takes up to 3 decimals instead of whole units
-  bool get weighed => max != max.roundToDouble();
+  /// the server says the variant is sold by weight
+  final bool soldByWeight;
+
+  /// a kg line: the quantity takes up to 3 decimals instead of whole units. An older server sends no flag: a fractional receipt still counts as kg.
+  bool get weighed => soldByWeight || max != max.roundToDouble();
   final RxBool fromDamaged = false.obs;
 }
 
@@ -81,7 +84,7 @@ class SupplierReturnController extends GetxController {
 
   void pick(SupplyReceipt r) {
     picked.value = r;
-    lines.assignAll([for (final l in r.lines) ReturnLine(variantId: l.variantId, name: l.name, max: l.qtyTotal, lotId: l.lotId, lotNumber: l.lotNumber, sku: l.sku)]);
+    lines.assignAll([for (final l in r.lines) ReturnLine(variantId: l.variantId, name: l.name, max: l.qtyTotal, lotId: l.lotId, lotNumber: l.lotNumber, sku: l.sku, soldByWeight: l.soldByWeight)]);
   }
 
   void back() {
