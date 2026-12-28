@@ -8,6 +8,15 @@ import 'package:solvexo_pos/app/modules/pos/controllers/pos_bottom_nav_controlle
 import 'package:solvexo_pos/app/modules/pos/widgets/pos_restricted_banner.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
+/// The five blueprint tabs (shared by the shell and by pushed screens that keep the bar visible, e.g. Settings).
+List<AppDestination> posNavDestinations({int unresolved = 0, int onlineNew = 0}) => [
+  AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Home'.tr),
+  AppDestination(icon: Icons.point_of_sale_outlined, selectedIcon: Icons.point_of_sale_rounded, label: 'Sell'.tr),
+  AppDestination(icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded, label: 'Orders'.tr, badge: onlineNew),
+  AppDestination(icon: Icons.inventory_2_outlined, selectedIcon: Icons.inventory_2_rounded, label: 'Stock'.tr),
+  AppDestination(icon: Icons.menu_rounded, selectedIcon: Icons.menu_open_rounded, label: 'More'.tr, badge: unresolved),
+];
+
 /// The POS shell: bottom bar on phones, a collapsible rail on tablets (one [AppShell]). The blueprint's five tabs — Home, Sell,
 /// Orders, Stock, More — driven by [PosBottomNavController]. The More tab carries a badge with the number of offline sales
 /// that still need attention (the service already counts them).
@@ -22,13 +31,7 @@ class PosMainView extends StatelessWidget {
       final unresolved = Get.isRegistered<PendingSaleSyncService>() ? Get.find<PendingSaleSyncService>().unresolvedCount.value : 0;
       final onlineNew = Get.isRegistered<OnlineOrderSyncService>() && OnlineOrderSyncService.supported ? Get.find<OnlineOrderSyncService>().newCount.value : 0;
       return AppShell(
-        destinations: [
-          AppDestination(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Home'.tr),
-          AppDestination(icon: Icons.point_of_sale_outlined, selectedIcon: Icons.point_of_sale_rounded, label: 'Sell'.tr),
-          AppDestination(icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded, label: 'Orders'.tr, badge: onlineNew),
-          AppDestination(icon: Icons.inventory_2_outlined, selectedIcon: Icons.inventory_2_rounded, label: 'Stock'.tr),
-          AppDestination(icon: Icons.menu_rounded, selectedIcon: Icons.menu_open_rounded, label: 'More'.tr, badge: unresolved),
-        ],
+        destinations: posNavDestinations(unresolved: unresolved, onlineNew: onlineNew),
         currentIndex: controller.selectedIndex.value,
         onDestinationSelected: controller.changeTab,
         topBanner: const PosRestrictedBanner(),

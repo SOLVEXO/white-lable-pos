@@ -40,7 +40,7 @@ class PaymentSheet extends StatelessWidget {
     await c.completeSale();
     // Only a sale that was accepted (or saved offline) sets lastOutcome — a failure leaves it null and shows nothing.
     if (c.lastOutcome.value != null) {
-      Get.to<void>(() => SaleSuccessView(c: c), transition: Transition.fadeIn, duration: const Duration(milliseconds: 280));
+      Get.to<void>(() => SaleSuccessView(c: c), transition: Transition.fadeIn, duration: const Duration(milliseconds: 100));
     }
   }
 
@@ -84,6 +84,7 @@ class PaymentSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Flexible(child: SingleChildScrollView(child: body)),
+                if (!split && method == PosPaymentMethod.cash) ...[const SizedBox(height: Space.s2), _CashStatus(c: c)],
                 const SizedBox(height: Space.s3),
                 charge,
               ],
@@ -240,7 +241,6 @@ class _CashEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Obx(() {
-      final check = c.paymentCheck;
       final suggestions = CashSuggestions.forTotal(c.total, exponent: Money.exponent);
       final typed = c.tenderedController.text.trim().isNotEmpty;
       return Column(
@@ -284,28 +284,42 @@ class _CashEntry extends StatelessWidget {
           ],
           const SizedBox(height: Space.s3),
           CashKeypad(controller: c.tenderedController, decimals: Money.exponent, enabled: !busy, onChanged: _set),
-          const SizedBox(height: Space.s2),
-          Semantics(
-            liveRegion: true,
-            child: !typed
-                ? Text('Enter the amount received'.tr, textAlign: TextAlign.center, style: context.type.bodySmall.copyWith(color: p.textMuted))
-                : (c.isCashUnderTendered
-                    ? Row(
-                        key: const Key('amountShort'),
-                        children: [
-                          Expanded(child: Text('Amount short'.tr, style: context.type.subtitle.copyWith(color: p.dangerFg))),
-                          AmountText(Money.format(check.shortBy), style: context.type.amountLg, color: p.dangerFg),
-                        ],
-                      )
-                    : Row(
-                        key: const Key('changeDue'),
-                        children: [
-                          Expanded(child: Text('Change due'.tr, style: context.type.subtitle.copyWith(color: p.successFg))),
-                          AmountText(Money.format(c.changeDue), style: context.type.amountXl, color: p.successFg),
-                        ],
-                      )),
-          ),
         ],
+      );
+    });
+  }
+}
+
+/// "Change due" / "Amount short" for a cash payment: PINNED above the Charge button (not inside the scrolling body) so it is never clipped.
+class _CashStatus extends StatelessWidget {
+  const _CashStatus({required this.c});
+  final PosHomeController c;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Obx(() {
+      final check = c.paymentCheck;
+      final typed = c.tenderedController.text.trim().isNotEmpty;
+      return Semantics(
+        liveRegion: true,
+        child: !typed
+            ? Text('Enter the amount received'.tr, textAlign: TextAlign.center, style: context.type.bodySmall.copyWith(color: p.textMuted))
+            : (c.isCashUnderTendered
+                ? Row(
+                    key: const Key('amountShort'),
+                    children: [
+                      Expanded(child: Text('Amount short'.tr, style: context.type.subtitle.copyWith(color: p.dangerFg))),
+                      AmountText(Money.format(check.shortBy), style: context.type.amountLg, color: p.dangerFg),
+                    ],
+                  )
+                : Row(
+                    key: const Key('changeDue'),
+                    children: [
+                      Expanded(child: Text('Change due'.tr, style: context.type.subtitle.copyWith(color: p.successFg))),
+                      AmountText(Money.format(c.changeDue), style: context.type.amountLg, color: p.successFg),
+                    ],
+                  )),
       );
     });
   }

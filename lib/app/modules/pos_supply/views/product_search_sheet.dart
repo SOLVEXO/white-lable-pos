@@ -20,7 +20,11 @@ class SupplyProductSearchSheet extends StatelessWidget {
     // a fixed 60% of the screen that overflows once the keyboard is up.
     final screen = MediaQuery.sizeOf(context).height;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final room = (screen * 0.94 - keyboard - 150).clamp(120.0, screen * 0.6);
+    // the sheet is lifted by the keyboard and starts below the status bar; its own chrome (handle, title, paddings) is ~190 dp. B-4 (real phone):
+    // the old 150 left the sheet 45 px short with the keyboard open and the list collapsed to nothing.
+    final top = MediaQuery.paddingOf(context).top;
+    final avail = (screen - top - keyboard - 190).clamp(96.0, double.infinity);
+    final room = avail > screen * 0.6 ? screen * 0.6 : avail;
     return SizedBox(
       key: const Key('supplySearchBox'),
       height: room,

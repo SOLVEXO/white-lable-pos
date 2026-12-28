@@ -189,7 +189,9 @@ Future<void> _bootstrap() async {
   Get.put(IdleLockService(), permanent: true);
   Get.put(FleetService(), permanent: true).start(); // L12: heartbeat, remote sign-out, What's new
   await BuiltInTerminal.detect(); // a Sunmi / iMin terminal gets its built-in printer as a connection type; a phone stays as it was
-  await Get.put(ThermalPrinterService(), permanent: true).init();
+  final printerService = Get.put(ThermalPrinterService(keepAlive: const Duration(seconds: 90)), permanent: true);
+  await printerService.init();
+  unawaited(printerService.warmUpPrinter()); // connect the Bluetooth printer in the background: the first label/receipt is quick
   runApp(const MyApp());
 }
 

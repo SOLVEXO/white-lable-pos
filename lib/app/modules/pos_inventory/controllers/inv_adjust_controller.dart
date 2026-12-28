@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
@@ -70,6 +71,7 @@ class InvAdjustController extends GetxController {
         error.value = invErrorMessage(res.code, fallback: res.message);
         return false;
       }
+      refreshSellCatalogAfterStockChange();
       result.value = r == 'damaged' ? 'Marked damaged' : 'Stock updated';
       return true;
     } finally {

@@ -56,7 +56,7 @@ void main() {
         .thenAnswer((_) async => (success: true, employee: _employee(), activeSession: null, employeeToken: 'tok', message: null));
     when(() => pos.getActiveSession(storeId: any(named: 'storeId'), registerId: any(named: 'registerId'))).thenAnswer((_) async => null);
 
-    final home = PosHomeTabController(posRepository: pos, inventoryRepository: inv, paymentsRepository: FakePaymentsRepo(), accessOverride: PosAccess.manager);
+    final home = PosHomeTabController(posRepository: pos, inventoryRepository: inv, paymentsRepository: FakePaymentsRepo(), accessOverride: PosAccess.manager, retryDelays: const []);
     Get.put<PosHomeTabController>(home);
     final pin = PosPinLoginController(posRepository: pos, sellerRepository: _Seller())
       ..storeId.value = 'store-1'

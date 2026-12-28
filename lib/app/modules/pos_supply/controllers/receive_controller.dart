@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'dart:convert';
 
 import 'package:get/get.dart';
@@ -241,6 +242,7 @@ class ReceiveController extends GetxController {
         return false;
       }
       result.value = r.result;
+      refreshSellCatalogAfterStockChange();
       _requestId = null;
       _fingerprint = null;
       return true;

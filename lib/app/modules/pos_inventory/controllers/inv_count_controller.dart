@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:solvexo_pos/app/data/scale/scale_barcode.dart';
 import 'package:solvexo_pos/app/data/scale/scale_rules_cache.dart';
 import 'package:solvexo_pos/utils/qty_format.dart';
@@ -153,6 +154,14 @@ class InvCountController extends GetxController {
     }
   }
 
+  /// Re-reads the earlier-counts list so a just-finished / cancelled count is not still shown as "Open".
+  Future<void> _refreshHistory() async {
+    try {
+      final list = await _repo.listInventoryCounts(storeId);
+      if (list != null) history.assignAll(list);
+    } catch (_) {}
+  }
+
   Future<bool> finish() async {
     final c = count.value;
     if (c == null || busy.value || !canManage) return false;
@@ -166,6 +175,8 @@ class InvCountController extends GetxController {
       }
       result.value = r.result;
       count.value = null;
+      refreshSellCatalogAfterStockChange();
+      await _refreshHistory();
       return true;
     } finally {
       busy.value = false;
@@ -185,6 +196,7 @@ class InvCountController extends GetxController {
       }
       count.value = null;
       current.value = null;
+      await _refreshHistory();
       return true;
     } finally {
       busy.value = false;

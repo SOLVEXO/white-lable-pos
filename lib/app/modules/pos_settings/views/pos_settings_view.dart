@@ -5,6 +5,8 @@ import 'package:solvexo_pos/app/modules/pos_settings/widgets/pos_settings_profil
 import 'package:solvexo_pos/app/modules/pos_settings/widgets/pos_settings_section.dart';
 import 'package:solvexo_pos/app/modules/pos_settings/widgets/pos_settings_shimmer.dart';
 import 'package:solvexo_pos/app/modules/pos/widgets/pos_app_bar.dart';
+import 'package:solvexo_pos/app/modules/pos/controllers/pos_bottom_nav_controller.dart';
+import 'package:solvexo_pos/app/modules/pos/views/pos_main_view.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -17,9 +19,7 @@ class PosSettingsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Scaffold(
-      backgroundColor: p.background,
-      body: Column(
+    final body = Column(
         children: [
           PosAppBar(title: 'Settings'.tr),
           Divider(height: 1, color: p.border),
@@ -35,7 +35,7 @@ class PosSettingsView extends StatelessWidget {
                     constraints: const BoxConstraints(maxWidth: 720),
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(Space.s4),
+                      padding: EdgeInsets.fromLTRB(Space.s4, Space.s4, Space.s4, Space.s4 + MediaQuery.paddingOf(context).bottom),
                       children: [
                         PosSettingsProfileCard(controller: controller),
                         const SizedBox(height: Space.s6),
@@ -54,7 +54,18 @@ class PosSettingsView extends StatelessWidget {
             }),
           ),
         ],
-      ),
+      );
+    // The bottom bar stays visible (More is the tab Settings belongs to); tapping a tab goes there. Without the shell (tests) it is a plain page.
+    if (!Get.isRegistered<PosBottomNavController>()) return Scaffold(backgroundColor: p.background, body: body);
+    final nav = Get.find<PosBottomNavController>();
+    return AppShell(
+      destinations: posNavDestinations(),
+      currentIndex: PosBottomNavController.moreTab,
+      onDestinationSelected: (i) {
+        nav.changeTab(i);
+        Get.until((r) => r.isFirst);
+      },
+      body: body,
     );
   }
 }
