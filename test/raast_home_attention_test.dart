@@ -58,7 +58,7 @@ void main() {
     t.view.physicalSize = const Size(390, 3000); // G6.3: Home is longer
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final c = PosHomeTabController(posRepository: pos, inventoryRepository: inv, paymentsRepository: pay, accessOverride: access);
+    final c = PosHomeTabController(posRepository: pos, inventoryRepository: inv, paymentsRepository: pay, accessOverride: access, retryDelays: const []);
     Get.put<PosHomeTabController>(c);
     await t.pumpWidget(MaterialApp(theme: AppTheme.light, home: PosHomeTabView(controller: c)));
     for (var i = 0; i < 8; i++) {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_dashboard_model.dart';
@@ -7,6 +9,7 @@ import 'package:solvexo_pos/app/data/repositories/inventory_repository.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_payments_repository.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/pending_sale_sync_service.dart';
+import 'package:solvexo_pos/app/data/services/reachability_service.dart';
 import 'package:solvexo_pos/app/modules/pos/utils/pos_access.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 
@@ -14,7 +17,7 @@ import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 /// range report, low-stock summary, the offline queue). Nothing here writes, and nothing here is computed locally that the
 /// server computes — every figure shown is a server figure.
 class PosHomeTabController extends GetxController {
-  PosHomeTabController({PosRepository? posRepository, InventoryRepository? inventoryRepository, PosPaymentsRepository? paymentsRepository, PosAccess? accessOverride})
+  PosHomeTabController({PosRepository? posRepository, InventoryRepository? inventoryRepository, PosPaymentsRepository? paymentsRepository, PosAccess? accessOverride, this.retryDelays = const [Duration(seconds: 2), Duration(seconds: 4), Duration(seconds: 8), Duration(seconds: 15), Duration(seconds: 30)]})
       : _pos = posRepository ?? PosRepository(),
         _payments = paymentsRepository ?? PosPaymentsRepository(),
         _inventory = inventoryRepository ?? InventoryRepository(),
@@ -24,6 +27,13 @@ class PosHomeTabController extends GetxController {
   final InventoryRepository _inventory;
   final PosPaymentsRepository _payments;
   final PosAccess? _accessOverride;
+
+  /// After a failed load (right after an unlock / reconnect the PIN session and the network may not be ready yet) Home tries again by itself:
+  /// at these delays, and at once when the server becomes reachable again. A manual "Try again" still works and restarts the count.
+  final List<Duration> retryDelays;
+  Timer? _retry;
+  int _retries = 0;
+  Worker? _linkWatch;
 
   final Rx<PosAccess> access = PosAccess.cashier.obs;
   final RxBool loading = true.obs;
@@ -61,6 +71,28 @@ class PosHomeTabController extends GetxController {
   void onInit() {
     super.onInit();
     load();
+    if (Get.isRegistered<ReachabilityService>()) {
+      _linkWatch = ever<ServerLink>(Get.find<ReachabilityService>().link, (l) {
+        if (l == ServerLink.up && failed.value && !loading.value) unawaited(_autoLoad());
+      });
+    }
+  }
+
+  @override
+  void onClose() {
+    _retry?.cancel();
+    _linkWatch?.dispose();
+    super.onClose();
+  }
+
+  void _scheduleRetry() {
+    _retry?.cancel();
+    if (_retries >= retryDelays.length) return;
+    final d = retryDelays[_retries++];
+    _retry = Timer(d, () {
+      if (isClosed || !failed.value || loading.value) return;
+      unawaited(_autoLoad());
+    });
   }
 
   Future<void> _loadDashboard(String storeId) async {
@@ -72,9 +104,20 @@ class PosHomeTabController extends GetxController {
     }
   }
 
+  bool _autoNext = false;
+  Future<void> _autoLoad() {
+    _autoNext = true;
+    return load();
+  }
+
   Future<void> load() async {
-    loading.value = true;
-    failed.value = false;
+    final auto = _autoNext;
+    _autoNext = false;
+    if (!auto) _retries = 0;
+    _retry?.cancel();
+    // an automatic retry keeps showing the error card (no flicker to skeletons) until it succeeds
+    loading.value = !auto || !failed.value;
+    if (!auto) failed.value = false;
     try {
       access.value = _accessOverride ?? await PosAccess.current();
       employeeName.value = (await AppPreferences.getPosEmployeeName()) ?? '';
@@ -90,7 +133,7 @@ class PosHomeTabController extends GetxController {
       }
       final sessionId = await AppPreferences.getPosSessionId();
       if (storeId.isEmpty) {
-        failed.value = true;
+        failed.value = true; // the store id may simply not be saved yet (just signed in): the finally block retries
         return;
       }
 
@@ -120,6 +163,7 @@ class PosHomeTabController extends GetxController {
       failed.value = true;
     } finally {
       loading.value = false;
+      if (failed.value) _scheduleRetry();
     }
   }
 }

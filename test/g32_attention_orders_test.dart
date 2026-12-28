@@ -101,7 +101,7 @@ void main() {
           ),
         ).thenAnswer((_) async => null);
         when(() => inv.getLowStockSummary(any())).thenAnswer((_) async => null);
-        final c = PosHomeTabController(posRepository: pos, inventoryRepository: inv, paymentsRepository: FakePaymentsRepo(), accessOverride: access);
+        final c = PosHomeTabController(posRepository: pos, inventoryRepository: inv, paymentsRepository: FakePaymentsRepo(), accessOverride: access, retryDelays: const []);
         Get.put<PosHomeTabController>(c);
         await t.pumpWidget(
           MaterialApp(
