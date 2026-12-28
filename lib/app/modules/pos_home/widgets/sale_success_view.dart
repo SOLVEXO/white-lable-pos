@@ -122,7 +122,7 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
     try {
       final bytes = await ReceiptPdfBuilder.build(data: r);
       final file = XFile.fromData(Uint8List.fromList(bytes), name: 'receipt-${r.receiptNumber}.pdf', mimeType: 'application/pdf');
-      await SharePlus.instance.share(ShareParams(files: [file], subject: 'Receipt ${r.receiptNumber}'));
+      await SharePlus.instance.share(ShareParams(files: [file], fileNameOverrides: ['receipt-${r.receiptNumber}.pdf'], subject: 'Receipt ${r.receiptNumber}'));
     } catch (_) {
       AppToast.error('Failed to generate the receipt PDF.');
     } finally {

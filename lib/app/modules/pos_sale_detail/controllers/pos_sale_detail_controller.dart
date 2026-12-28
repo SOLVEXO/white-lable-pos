@@ -184,7 +184,7 @@ class PosSaleDetailController extends GetxController {
         name: 'receipt-${s.saleNumber.isNotEmpty ? s.saleNumber : s.id}.pdf',
         mimeType: 'application/pdf',
       );
-      await SharePlus.instance.share(ShareParams(files: [file], subject: 'Receipt ${s.saleNumber}'));
+      await SharePlus.instance.share(ShareParams(files: [file], fileNameOverrides: ['receipt-${s.saleNumber.isNotEmpty ? s.saleNumber : s.id}.pdf'], subject: 'Receipt ${s.saleNumber}'));
     } catch (e) {
       CustomAppSnackbar.error('Failed to generate receipt PDF.'.tr);
     } finally {

@@ -112,12 +112,12 @@ class PosDocumentsController extends GetxController {
         final s = sale.value;
         if (s == null) return;
         final bytes = await _invoiceBytes(s);
-        await _share(ShareParams(files: [XFile.fromData(Uint8List.fromList(bytes), name: 'invoice-${s.invoice?.number ?? s.saleNumber}.pdf', mimeType: 'application/pdf')], subject: 'Tax invoice ${s.invoice?.number ?? s.saleNumber}'));
+        await _share(ShareParams(files: [XFile.fromData(Uint8List.fromList(bytes), name: 'invoice-${s.invoice?.number ?? s.saleNumber}.pdf', mimeType: 'application/pdf')], fileNameOverrides: ['invoice-${s.invoice?.number ?? s.saleNumber}.pdf'], subject: 'Tax invoice ${s.invoice?.number ?? s.saleNumber}'));
       });
 
   Future<void> shareCreditNotePdf(PosCreditNote n) => _guard(() async {
         final bytes = await _creditNoteBytes(n);
-        await _share(ShareParams(files: [XFile.fromData(Uint8List.fromList(bytes), name: 'credit-note-${n.number}.pdf', mimeType: 'application/pdf')], subject: 'Credit note ${n.number}'));
+        await _share(ShareParams(files: [XFile.fromData(Uint8List.fromList(bytes), name: 'credit-note-${n.number}.pdf', mimeType: 'application/pdf')], fileNameOverrides: ['credit-note-${n.number}.pdf'], subject: 'Credit note ${n.number}'));
       });
 
   Future<Uint8List> _invoiceBytes(PosSaleModel s) async {
