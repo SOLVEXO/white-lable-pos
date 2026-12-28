@@ -487,6 +487,22 @@ void main() {
       expect(((sync.enqueued.single['items']) as List).single.containsKey('sellExpired'), isFalse);
     });
 
+    test('FIX-10: a sale rung up on an OFFLINE sign-in carries that proof in the queued payload; an ordinary session sends none', () async {
+      Future<Map<String, dynamic>> queuedSale() async {
+        final sync = _FakeSync();
+        Get.put<PendingSaleSyncService>(sync);
+        scriptWrite('POST', [DioException(requestOptions: RequestOptions(path: ''), type: DioExceptionType.connectionError)]);
+        await sell();
+        return sync.enqueued.single;
+      }
+
+      expect((await queuedSale()).containsKey('offlineLogin'), isFalse);
+      Get.reset();
+      Get.testMode = true;
+      await AppPreferences.setPosEmployeeToken('offlogin.PAYLOAD.MAC');
+      expect((await queuedSale())['offlineLogin'], 'offlogin.PAYLOAD.MAC');
+    });
+
     test('store credit and points are NEVER queued: an ambiguous failure is just a failure', () async {
       final sync = _FakeSync();
       Get.put<PendingSaleSyncService>(sync);

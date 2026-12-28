@@ -42,7 +42,7 @@ class _WeightReturnFieldState extends State<WeightReturnField> {
     return Row(
       children: [
         SizedBox(
-          width: 120,
+          width: 170, // FIX-10: 120 clipped the label ("Ret…") and pushed the kg suffix out of line
           child: AppTextField(
             key: Key('${widget.idPrefix}_$id'),
             label: 'Return weight'.tr,

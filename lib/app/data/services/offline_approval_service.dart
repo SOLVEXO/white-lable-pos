@@ -18,6 +18,10 @@ import 'package:solvexo_pos/app/data/local/queue_cipher.dart';
 /// the server accepts it only for a manager who existed, was active and still had that PIN when the row syncs — otherwise the row is parked.
 /// Wrong PINs are counted PER MANAGER on the device (shared by every screen, kept across restarts): 5 wrong → locked 5 min, then 15, 60, 240.
 ///
+/// FIX-10: the same sealed verifiers (now kept for EVERY employee who PIN-signs-in on this till while online, with their role) also let that employee
+/// sign in with their PIN when the till has no internet: [login] mints `offlogin.<payload>.<mac>` (payload.k = 'login'). Sales rung up on such a session carry it
+/// and the server re-judges it when they sync (employee still there, active, same PIN; capped to cashier, so it can never approve anything).
+///
 /// Limits: only managers who PIN-signed-in on THIS device while online can approve offline; a PIN change or deactivation is learned at the next
 /// refresh (the verifier is then removed). The device key lets this device mint approvals — so every one is audited and listed to the owner.
 class OfflineApprovalService {
@@ -26,7 +30,7 @@ class OfflineApprovalService {
         _clock = clock ?? DateTime.now,
         iterations = iterations ?? defaultIterations;
 
-  static final OfflineApprovalService shared = OfflineApprovalService();
+  static OfflineApprovalService shared = OfflineApprovalService(); // replaceable so a test can use a fixed key and a cheap iteration count
   static const defaultIterations = 150000;
   static const _prefsKey = 'pos_offline_approval_v1';
   static const maxAttempts = 5;
@@ -74,19 +78,23 @@ class OfflineApprovalService {
 
   // ── feeding it (online) ───────────────────────────────────────────────────
   /// A manager just PIN-signed-in online: remember how to check their PIN offline. [pinVersion] stays unknown until [applyApproverList].
-  Future<void> rememberManager({required String storeId, required String employeeId, required String email, required String name, required String pin}) async {
+  Future<void> rememberManager({required String storeId, required String employeeId, required String email, required String name, required String pin}) =>
+      rememberEmployee(storeId: storeId, employeeId: employeeId, email: email, name: name, pin: pin, role: 'manager');
+
+  /// Any employee just PIN-signed-in online (FIX-10): remember how to check their PIN offline — for sign-in; only a manager's can also approve.
+  Future<void> rememberEmployee({required String storeId, required String employeeId, required String email, required String name, required String pin, required String role}) async {
     final s = await _load();
     final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
     _verifiers(s)[employeeId] = {
-      'storeId': storeId, 'email': _key(email), 'name': name, 'salt': base64Encode(salt), 'iter': iterations,
+      'storeId': storeId, 'email': _key(email), 'name': name, 'role': role, 'salt': base64Encode(salt), 'iter': iterations,
       'hash': base64Encode(await _derive(pin, salt, iterations)), 'pinVersion': null,
     };
     _locks(s).remove(employeeId);
     await _save(s);
   }
 
-  /// The server's current list of approvers (and this device's key). Verifiers of anyone deactivated, removed, demoted or whose PIN changed
-  /// are DELETED. Returns how many were removed.
+  /// The server's current list of employees (and this device's key). Verifiers of anyone deactivated, removed or whose PIN changed are DELETED;
+  /// a changed role is kept up to date (only a current manager can approve). Returns how many were removed.
   Future<int> applyApproverList({required String storeId, required String deviceKey, required List<Map<String, dynamic>> approvers}) async {
     final s = await _load();
     final v = _verifiers(s);
@@ -95,14 +103,15 @@ class OfflineApprovalService {
       final mine = (v[id] as Map).cast<String, dynamic>();
       if (mine['storeId'] != storeId) continue;
       final srv = approvers.where((a) => a['employeeId'] == id).firstOrNull;
-      final gone = srv == null || srv['active'] != true || srv['role'] != 'manager';
+      final gone = srv == null || srv['active'] != true;
       final changed = srv != null && mine['pinVersion'] != null && mine['pinVersion'] != srv['pinVersion'];
       if (gone || changed) {
         v.remove(id);
         _locks(s).remove(id);
         removed++;
-      } else if (mine['pinVersion'] == null) {
-        mine['pinVersion'] = srv['pinVersion'];
+      } else {
+        if (mine['pinVersion'] == null) mine['pinVersion'] = srv['pinVersion'];
+        if (srv['role'] is String) mine['role'] = srv['role']; // a demoted manager can still sign in, but can no longer approve
       }
     }
     s['deviceKey:$storeId'] = deviceKey;
@@ -116,12 +125,26 @@ class OfflineApprovalService {
     await (await SharedPreferences.getInstance()).remove(_prefsKey);
   }
 
-  Future<bool> hasVerifiers(String storeId) async => _verifiers(await _load()).values.any((e) => (e as Map)['storeId'] == storeId);
+  static bool _isManager(Map v) => (v['role'] ?? 'manager') == 'manager'; // verifiers stored before FIX-10 were managers only
 
-  // ── approving (offline) ───────────────────────────────────────────────────
-  Future<OfflineApprovalResult> approve({required String storeId, required String email, required String pin}) async {
+  /// Is there a manager who can approve offline on this till?
+  Future<bool> hasVerifiers(String storeId) async => _verifiers(await _load()).values.any((e) => (e as Map)['storeId'] == storeId && _isManager(e));
+
+  /// Has this employee ever signed in here while online (so an offline sign-in is possible)?
+  Future<bool> canLoginOffline(String storeId, String email) async {
     final s = await _load();
-    final entry = _verifiers(s).entries.where((e) => (e.value as Map)['storeId'] == storeId && (e.value as Map)['email'] == _key(email)).firstOrNull;
+    return s['deviceKey:$storeId'] != null && _verifiers(s).values.any((e) => (e as Map)['storeId'] == storeId && e['email'] == _key(email) && e['pinVersion'] != null);
+  }
+
+  // ── approving / signing in (offline) ──────────────────────────────────────
+  Future<OfflineApprovalResult> approve({required String storeId, required String email, required String pin}) => _check(storeId: storeId, email: email, pin: pin, login: false);
+
+  /// FIX-10: an employee signs in with their PIN while the server is out of reach. Same verifier, same per-employee lockout as approvals.
+  Future<OfflineApprovalResult> login({required String storeId, required String email, required String pin}) => _check(storeId: storeId, email: email, pin: pin, login: true);
+
+  Future<OfflineApprovalResult> _check({required String storeId, required String email, required String pin, required bool login}) async {
+    final s = await _load();
+    final entry = _verifiers(s).entries.where((e) => (e.value as Map)['storeId'] == storeId && (e.value as Map)['email'] == _key(email) && (login || _isManager(e.value as Map))).firstOrNull;
     final deviceKey = s['deviceKey:$storeId'] as String?;
     if (entry == null || deviceKey == null || (entry.value as Map)['pinVersion'] == null) return const OfflineApprovalResult.noVerifier();
     final id = entry.key;
@@ -136,9 +159,14 @@ class OfflineApprovalService {
       _locks(s).remove(id);
       await _save(s);
       final nonce = base64UrlEncode(List<int>.generate(12, (_) => Random.secure().nextInt(256))).replaceAll('=', '');
-      final payload = base64Url.encode(utf8.encode(jsonEncode({'e': id, 's': storeId, 't': now.millisecondsSinceEpoch, 'n': nonce, 'p': v['pinVersion']}))).replaceAll('=', '');
+      final payload = base64Url.encode(utf8.encode(jsonEncode({'e': id, 's': storeId, 't': now.millisecondsSinceEpoch, 'n': nonce, 'p': v['pinVersion'], if (login) 'k': 'login'}))).replaceAll('=', '');
       final mac = hashing.Hmac(hashing.sha256, base64Decode(deviceKey)).convert(utf8.encode(payload));
-      return OfflineApprovalResult.approved(token: 'offapp.$payload.${base64Url.encode(mac.bytes).replaceAll('=', '')}', employeeId: id, name: v['name'] as String? ?? '');
+      return OfflineApprovalResult.approved(
+        token: '${login ? 'offlogin' : 'offapp'}.$payload.${base64Url.encode(mac.bytes).replaceAll('=', '')}',
+        employeeId: id,
+        name: v['name'] as String? ?? '',
+        role: v['role'] as String? ?? 'manager',
+      );
     }
     final fails = (lock['fails'] as num).toInt() + 1;
     if (fails >= maxAttempts) {
@@ -171,8 +199,8 @@ class OfflineApprovalService {
 }
 
 class OfflineApprovalResult {
-  const OfflineApprovalResult._(this.kind, {this.token, this.employeeId, this.name, this.lockedUntil, this.attemptsLeft});
-  const OfflineApprovalResult.approved({required String token, required String employeeId, required String name}) : this._('approved', token: token, employeeId: employeeId, name: name);
+  const OfflineApprovalResult._(this.kind, {this.token, this.employeeId, this.name, this.role, this.lockedUntil, this.attemptsLeft});
+  const OfflineApprovalResult.approved({required String token, required String employeeId, required String name, String role = 'manager'}) : this._('approved', token: token, employeeId: employeeId, name: name, role: role);
   const OfflineApprovalResult.wrong(int left) : this._('wrong', attemptsLeft: left);
   const OfflineApprovalResult.locked(DateTime until) : this._('locked', lockedUntil: until);
   const OfflineApprovalResult.noVerifier() : this._('none');
@@ -181,6 +209,7 @@ class OfflineApprovalResult {
   final String? token;
   final String? employeeId;
   final String? name;
+  final String? role;
   final DateTime? lockedUntil;
   final int? attemptsLeft;
   bool get ok => kind == 'approved';

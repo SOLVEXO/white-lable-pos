@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
+import 'package:solvexo_pos/app/data/services/network_status_service.dart';
+import 'package:solvexo_pos/app/data/services/offline_approval_service.dart';
 import 'package:solvexo_pos/app/data/services/owner_session.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 
@@ -48,10 +50,25 @@ class IdleLockService extends GetxController with WidgetsBindingObserver {
     unawaited(_loadMinutes());
     WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(_checkEvery, (_) => checkIdle());
+    // FIX-10: the connection is back after an OFFLINE sign-in: ask for the PIN once more so the session becomes a real, online one
+    if (Get.isRegistered<NetworkStatusService>()) _netWorker = ever<bool>(Get.find<NetworkStatusService>().isOnline, (on) => unawaited(upgradeOfflineSession(online: on)));
+  }
+
+  Worker? _netWorker;
+  bool _upgradePrompted = false;
+
+  /// Locks (cart and queue kept) when the signed-in session came from an offline PIN and the network is back; once per offline spell.
+  Future<void> upgradeOfflineSession({required bool online}) async {
+    if (!online || _upgradePrompted || locked.value || !_employeeSignedIn()) return;
+    final t = await AppPreferences.getPosEmployeeToken();
+    if (t == null || !t.startsWith('offlogin.')) return;
+    _upgradePrompted = true;
+    await lock();
   }
 
   @override
   void onClose() {
+    _netWorker?.dispose();
     _timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.onClose();
@@ -104,6 +121,18 @@ class IdleLockService extends GetxController with WidgetsBindingObserver {
     final lockedId = await AppPreferences.getPosEmployeeId();
     if (storeId.isEmpty || email == null || email.isEmpty) return UnlockResult.failed;
     final res = await _posRepo.pinLogin(storeId: storeId, email: email, pin: pin);
+    // FIX-10: no internet while the till was locked: the sealed verifier of THIS employee (they signed in here online before) opens it again
+    if (!res.success && _posRepo.lastPinLoginUnreachable) {
+      final off = await OfflineApprovalService.shared.login(storeId: storeId, email: email, pin: pin);
+      if (!off.ok) return off.kind == 'wrong' ? UnlockResult.wrongPin : UnlockResult.failed;
+      if (off.employeeId != lockedId) return UnlockResult.differentEmployee;
+      final old = await AppPreferences.getPosEmployeeToken();
+      await AppPreferences.setPosEmployeeToken(off.token!);
+      if (old != null && !old.startsWith('offlogin.')) unawaited(_posRepo.pinLogoutWith(storeId, old)); // best effort; it is revoked when the network is back
+      _lastActivity = _clock();
+      locked.value = false;
+      return UnlockResult.ok;
+    }
     if (!res.success || res.employee == null) {
       // (the server counts the wrong guess toward the per-employee lock and the per-device limiter)
       return res.message != null && res.message!.toLowerCase().contains('invalid') ? UnlockResult.wrongPin : UnlockResult.failed;
@@ -112,6 +141,7 @@ class IdleLockService extends GetxController with WidgetsBindingObserver {
     final old = await AppPreferences.getPosEmployeeToken();
     if (res.employeeToken != null) await AppPreferences.setPosEmployeeToken(res.employeeToken!);
     if (old != null) unawaited(_posRepo.pinLogoutWith(storeId, old)); // the pre-lock token is now dead server-side
+    _upgradePrompted = false; // a real, online session again
     _lastActivity = _clock();
     locked.value = false;
     return UnlockResult.ok;

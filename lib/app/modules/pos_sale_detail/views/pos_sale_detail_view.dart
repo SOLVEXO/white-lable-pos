@@ -193,8 +193,11 @@ class _ItemsCard extends StatelessWidget {
                   style: context.type.body.copyWith(color: p.textPrimary, fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  '${Money.format(item.price)} × ${item.qty}'
-                      '${item.refundedQty > 0 ? ' (${item.refundedQty} refunded)' : ''}',
+                  item.isWeighed
+                      ? '${item.qtyExact.toStringAsFixed(3)} kg × ${Money.format(item.price)}'
+                          '${item.refundedExact > 0 ? ' (${'@a0 kg refunded'.trParams({'a0': item.refundedExact.toStringAsFixed(3)})})' : ''}'
+                      : '${Money.format(item.price)} × ${item.qty}'
+                          '${item.refundedQty > 0 ? ' (${item.refundedQty} refunded)' : ''}',
                   style: meta,
                 ),
                 // G4.5: the base price (list or price book) and each option's price, when the server priced the line with them

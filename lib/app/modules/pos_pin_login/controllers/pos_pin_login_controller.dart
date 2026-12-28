@@ -1,6 +1,7 @@
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_session_model.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
+import 'package:solvexo_pos/app/data/services/offline_approval_service.dart';
 import 'package:solvexo_pos/app/data/services/pos_entitlement_service.dart';
 import 'package:solvexo_pos/app/data/repositories/seller_repository.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
@@ -115,7 +116,9 @@ class PosPinLoginController extends GetxController {
       );
 
       if (!result.success || result.employee == null) {
-        CustomAppSnackbar.error(_friendlyError(result.message ?? ''));
+        // FIX-10: no internet (not a refusal): an employee who signed in on THIS till while online can sign in with the sealed verifier
+        if (_posRepo.lastPinLoginUnreachable && await _signInOffline(emailVal, pickedRegisterId: selectedRegister.value!['id']!)) return;
+        if (!_posRepo.lastPinLoginUnreachable) CustomAppSnackbar.error(_friendlyError(result.message ?? ''));
         clearPin();
         return;
       }
@@ -194,6 +197,34 @@ class PosPinLoginController extends GetxController {
     } finally {
       isLoading.value = false;
     }
+  }
+
+  /// FIX-10: PIN sign-in with no internet. True = handled (signed in, or told why not); the caller then stops.
+  Future<bool> _signInOffline(String emailVal, {required String pickedRegisterId}) async {
+    final r = await OfflineApprovalService.shared.login(storeId: storeId.value, email: emailVal, pin: pin.value);
+    if (!r.ok) {
+      CustomAppSnackbar.error(switch (r.kind) {
+        'wrong' => '${'Wrong PIN.'.tr} ${'@a0 tries left'.trParams({'a0': '${r.attemptsLeft}'})}',
+        'locked' => 'Too many wrong PINs. Try again in about @a0 min.'.trParams({'a0': '${r.lockedUntil!.difference(DateTime.now()).inMinutes + 1}'}),
+        _ => 'No internet, and this employee has not signed in on this till while online yet. Connect once and sign in.'.tr,
+      });
+      clearPin();
+      return true;
+    }
+    // Only the employee whose shift this is may carry on with it; opening a shift needs the server.
+    final sameEmployee = await AppPreferences.getPosEmployeeId() == r.employeeId;
+    final hasShift = await AppPreferences.hasPosSession() && await AppPreferences.getPosRegisterId() == pickedRegisterId;
+    if (!sameEmployee || !hasShift) {
+      CustomAppSnackbar.warning('No open shift of yours on this till. Connect to the internet to open one.'.tr);
+      clearPin();
+      return true;
+    }
+    await AppPreferences.savePosEmployee(id: r.employeeId!, name: r.name ?? '', role: r.role ?? 'cashier');
+    await AppPreferences.setPosEmployeeEmail(emailVal);
+    await AppPreferences.setPosEmployeeToken(r.token!);
+    CustomAppSnackbar.warning('Signed in offline. Sales are checked by the server when they sync.'.tr);
+    Get.offAllNamed(Routes.posHome);
+    return true;
   }
 
   Future<void> _persistSession(PosSessionModel s) async {
