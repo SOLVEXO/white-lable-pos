@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
@@ -213,6 +214,7 @@ class _VariantSheetState extends State<_VariantSheet> {
   late final _sku = TextEditingController(text: widget.v.sku ?? '');
   late final _cost = TextEditingController(text: widget.v.costMinor == null ? '' : Money.plain(Money.fromMinor(widget.v.costMinor!)));
   late final _reorder = TextEditingController(text: widget.v.reorderPoint?.toString() ?? '');
+  late bool _weighed = widget.v.soldByWeight;
 
   @override
   void dispose() {
@@ -235,6 +237,15 @@ class _VariantSheetState extends State<_VariantSheet> {
         ],
         const SizedBox(height: Space.s3),
         AppTextField(key: const Key('variantReorder'), label: 'Reorder when stock is at or below (optional)'.tr, controller: _reorder, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly]),
+        if (ServerCapabilities.has('variantWeightEdit'))
+          SwitchListTile.adaptive(
+            key: const Key('variantSoldByWeight'),
+            contentPadding: EdgeInsets.zero,
+            title: Text('Sold by weight (per kg)'.tr),
+            subtitle: Text('The till sells it in kilograms; the price is per kg.'.tr, style: context.type.caption.copyWith(color: context.palette.textSecondary)),
+            value: _weighed,
+            onChanged: (v) => setState(() => _weighed = v),
+          ),
         const SizedBox(height: Space.s1),
         Text('Price and barcode are changed on the item\'s price screen (with its approval rules).'.tr, style: context.type.caption.copyWith(color: context.palette.textMuted)),
         const SizedBox(height: Space.s3),
@@ -254,6 +265,7 @@ class _VariantSheetState extends State<_VariantSheet> {
               clearCost: showCost && costText.isEmpty && widget.v.costMinor != null,
               reorderPoint: reorderText.isEmpty || int.tryParse(reorderText) == widget.v.reorderPoint ? null : int.tryParse(reorderText),
               clearReorder: reorderText.isEmpty && widget.v.reorderPoint != null,
+              soldByWeight: ServerCapabilities.has('variantWeightEdit') && _weighed != widget.v.soldByWeight ? _weighed : null,
             );
             if (ok) Get.back<void>();
           },

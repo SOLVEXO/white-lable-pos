@@ -303,7 +303,7 @@ class _LockClockState extends State<_LockClock> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = context.type;
-    final time = localDigits(DateFormat(
+    final time = localDate(DateFormat(
       MediaQuery.alwaysUse24HourFormatOf(context) ? 'HH:mm' : 'h:mm a',
     ).format(_now));
     return Column(

@@ -42,7 +42,7 @@ class CreditNoteView extends StatelessWidget {
                         const SizedBox(height: Space.s2),
                         Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: Space.s3, runSpacing: Space.s1, children: [
                           StatusBadge(n.number, key: const Key('noteNumber'), tone: StatusTone.danger, icon: Icons.assignment_return_outlined),
-                          if (n.createdAt != null) Text(localDigits(DateFormat('d MMM yyyy, HH:mm').format(n.createdAt!.toLocal())), style: t.caption.copyWith(color: p.textMuted)),
+                          if (n.createdAt != null) Text(localDate(DateFormat('d MMM yyyy, HH:mm').format(n.createdAt!.toLocal())), style: t.caption.copyWith(color: p.textMuted)),
                         ]),
                         const SizedBox(height: Space.s2),
                         Text('Against invoice ${n.invoiceNumber ?? '—'}', key: const Key('noteInvoice'), style: t.body.copyWith(color: p.textSecondary)),

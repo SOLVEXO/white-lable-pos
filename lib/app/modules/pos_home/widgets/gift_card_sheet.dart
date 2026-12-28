@@ -24,6 +24,7 @@ class _GiftCardSheetState extends State<GiftCardSheet> {
   final _amount = TextEditingController();
   _Mode _mode = _Mode.balance;
   bool _busy = false;
+  String _method = 'cash'; // FIX-10 / N8: how the customer paid for the card: only cash goes into the drawer's expected cash
   String? _error;
   String? _result;
   Map<String, dynamic>? _card;
@@ -54,7 +55,7 @@ class _GiftCardSheetState extends State<GiftCardSheet> {
   Future<void> _write() async {
     final amount = double.tryParse(_amount.text.trim()) ?? 0;
     setState(() { _busy = true; _error = null; _result = null; });
-    final r = await widget.c.giftCardWrite(amount: amount, code: _code.text, topUp: _mode == _Mode.topUp, requestId: _requestId);
+    final r = await widget.c.giftCardWrite(amount: amount, code: _code.text, topUp: _mode == _Mode.topUp, requestId: _requestId, method: _method);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -102,6 +103,18 @@ class _GiftCardSheetState extends State<GiftCardSheet> {
         AppTextField(key: const Key('giftCode'), label: _mode == _Mode.sell ? 'Card code (leave empty for a new card)'.tr : 'Card code'.tr, controller: _code, enabled: !_busy, textInputAction: TextInputAction.next),
         if (_mode != _Mode.balance) ...[
           const SizedBox(height: Space.s2),
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.s2),
+            child: Wrap(
+              spacing: Space.s2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Paid by'.tr, style: t.caption.copyWith(color: p.textSecondary)),
+                for (final m in const ['cash', 'card', 'other'])
+                  ChoiceChip(key: Key('giftPay_$m'), label: Text(PosPaymentMethod.label(m)), selected: _method == m, onSelected: _busy ? null : (_) => setState(() => _method = m)),
+              ],
+            ),
+          ),
           AppTextField(key: const Key('giftAmount'), label: 'Amount'.tr, controller: _amount, enabled: !_busy, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
         ],
         if (_error != null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text(_error!, key: const Key('giftError'), style: t.caption.copyWith(color: p.dangerFg))),

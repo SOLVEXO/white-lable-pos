@@ -13,7 +13,9 @@ import 'package:solvexo_pos/app/data/models/pos/pos_catalog_admin_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_customer_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_product_model.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
+import 'package:solvexo_pos/app/data/scale/scale_barcode.dart';
 import 'package:solvexo_pos/app/data/services/network_status_service.dart';
+import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/controllers/catalog_admin_common.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/controllers/catalog_admin_controllers.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/views/catalog_admin_hub_view.dart';
@@ -540,10 +542,54 @@ void main() {
         await pump(t, NewProductView(controller: ctl()), env);
         expect(find.byKey(const Key('prodName')), findsOneWidget);
         expect(find.byKey(const Key('prodCategory')), findsOneWidget);
-        expect(find.text('PKR '), findsWidgets);
+        expect(find.text('Rs '), findsWidgets);
         expect(t.takeException(), isNull);
       });
     }
+
+    testWidgets('FIX-10 / N1: "Sold by weight (per kg)" sends soldByWeight, the price per kg, and the scale code as the barcode', (t) async {
+      ServerCapabilities.features
+        ..clear()
+        ..add('scale');
+      addTearDown(ServerCapabilities.features.clear);
+      stubReads();
+      when(() => repo.getScale('st1')).thenAnswer((_) async => (rules: <Map<String, dynamic>>[], isDefault: true, collisions: <({String sku, String barcode})>[]));
+      when(() => repo.createCatalogProduct('st1', any())).thenAnswer((_) async => (success: true, code: null, message: null, data: _made()) as _ProdRes);
+      await pump(t, NewProductView(controller: ctl()));
+      await typeKey(t, 'prodName', 'Tomatoes');
+      expect(find.text('Price per kg'), findsNothing);
+      await tapKey(t, 'varWeight_0');
+      expect(find.text('Price per kg'), findsOneWidget);
+      await typeKey(t, 'varPrice_0', '220');
+      await typeKey(t, 'varScaleItem_0', 'x1');
+      await tapKey(t, 'prodCreate');
+      expect(find.text('Use up to 5 digits.'), findsOneWidget);
+      verifyNever(() => repo.createCatalogProduct(any(), any()));
+      await typeKey(t, 'varScaleItem_0', '123');
+      await tapKey(t, 'prodCreate');
+      final body = verify(() => repo.createCatalogProduct('st1', captureAny())).captured.single as Map<String, dynamic>;
+      final v = (body['variants'] as List).single as Map<String, dynamic>;
+      expect(v['soldByWeight'], isTrue);
+      expect(v['priceMinor'], 22000);
+      expect(v['barcode'], ScaleBarcodeParser.scaleCode(ScaleRule.defaults.firstWhere((r) => r.mode == ScaleMode.weight), '123')); // 22 + 00123 + zeros + EAN check
+      expect((v['barcode'] as String).startsWith('2200123'), isTrue);
+    });
+
+    testWidgets('FIX-10: an ordinary product sends no soldByWeight and the price prefix shows the store symbol', (t) async {
+      ServerCapabilities.features
+        ..clear()
+        ..add('scale');
+      addTearDown(ServerCapabilities.features.clear);
+      stubReads();
+      when(() => repo.createCatalogProduct('st1', any())).thenAnswer((_) async => (success: true, code: null, message: null, data: _made()) as _ProdRes);
+      await pump(t, NewProductView(controller: ctl()));
+      expect(find.text('Rs '), findsWidgets); // 'PKR' → the store's own symbol, like the rest of the app
+      await typeKey(t, 'prodName', 'Mug');
+      await typeKey(t, 'varPrice_0', '10');
+      await tapKey(t, 'prodCreate');
+      final body = verify(() => repo.createCatalogProduct('st1', captureAny())).captured.single as Map<String, dynamic>;
+      expect((body['variants'] as List).single.containsKey('soldByWeight'), isFalse);
+    });
 
     testWidgets('offline: needs internet', (t) async {
       offline();

@@ -168,7 +168,7 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
               if ((o.customerPhone ?? '').isNotEmpty) Text(o.customerPhone!, style: t.caption.copyWith(color: p.textSecondary)),
               if (!o.isPickup && (o.address ?? '').isNotEmpty) Text(o.address!, style: t.caption.copyWith(color: p.textSecondary)),
               if (o.isPickup && (o.pickupLocationName ?? '').isNotEmpty) Text('Pickup at @a0'.trParams({'a0': '${o.pickupLocationName}'}), style: t.caption.copyWith(color: p.textSecondary)),
-              if (o.createdAt != null) Text('Placed ${localDigits(DateFormat('d MMM HH:mm').format(o.createdAt!.toLocal()))}', style: t.caption.copyWith(color: p.textMuted)),
+              if (o.createdAt != null) Text('Placed ${localDate(DateFormat('d MMM HH:mm').format(o.createdAt!.toLocal()))}', style: t.caption.copyWith(color: p.textMuted)),
             ]),
           ),
           if (o.shipping != null) ...[
@@ -180,7 +180,7 @@ class _OnlineOrderDetailViewState extends State<OnlineOrderDetailView> {
                 Text('Shipping'.tr, style: t.subtitle.copyWith(color: p.textPrimary)),
                 if ((o.shipping!.carrier ?? '').isNotEmpty) Text('Courier: @a0'.trParams({'a0': '${o.shipping!.carrier}'}), key: const Key('shipCarrier'), style: t.body.copyWith(color: p.textPrimary)),
                 if ((o.shipping!.trackingNumber ?? '').isNotEmpty) SelectableText('Tracking number: ${o.shipping!.trackingNumber}', key: const Key('shipNumber'), style: t.body.copyWith(color: p.textPrimary)),
-                if (o.shipping!.shippedAt != null) Text('Shipped ${localDigits(DateFormat('d MMM HH:mm').format(o.shipping!.shippedAt!.toLocal()))}${(o.shipping!.shippedBy ?? '').isNotEmpty ? ' by ${o.shipping!.shippedBy}' : ''}', key: const Key('shipWhen'), style: t.caption.copyWith(color: p.textSecondary)),
+                if (o.shipping!.shippedAt != null) Text('Shipped ${localDate(DateFormat('d MMM HH:mm').format(o.shipping!.shippedAt!.toLocal()))}${(o.shipping!.shippedBy ?? '').isNotEmpty ? ' by ${o.shipping!.shippedBy}' : ''}', key: const Key('shipWhen'), style: t.caption.copyWith(color: p.textSecondary)),
               ]),
             ),
           ],

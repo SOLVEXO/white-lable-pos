@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
 
@@ -15,12 +16,16 @@ class ReceiptPanel extends StatelessWidget {
     this.footer,
     this.perforatedTop = true,
     this.perforatedBottom = true,
+    this.natural = false,
   });
   final Widget? header;
   final Widget body;
   final Widget? footer;
   final bool perforatedTop;
   final bool perforatedBottom;
+
+  /// FIX-10 / N6: size to the content (no inner scrolling, nothing clipped) — for use inside a page that scrolls. [body] must then be a shrink-wrapped widget.
+  final bool natural;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +62,13 @@ class ReceiptPanel extends StatelessWidget {
               ),
               // The footer (totals, payments, buttons) keeps its natural height, but on a short space (a small phone, or a card that shares the
               // screen with a QR) it may take at most 60% of it and then scrolls — the Column can never overflow (device check 2026-12-22).
-              child: LayoutBuilder(
+              child: natural
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [?header, body, ?footer],
+                    )
+                  : LayoutBuilder(
                 builder: (context, c) {
                   final cap = c.hasBoundedHeight ? c.maxHeight * 0.6 : double.infinity;
                   return Column(
@@ -203,7 +214,7 @@ class ReceiptRow extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              label,
+              label.tr,
               style: (strong ? context.type.subtitle : context.type.body)
                   .copyWith(color: strong ? p.textPrimary : p.textSecondary),
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
 import 'press_scale.dart';
@@ -90,8 +91,8 @@ class AppButton extends StatelessWidget {
         if (icon != null && !iconOnly) const SizedBox(width: Space.s2),
         if (!iconOnly)
           bounded
-              ? Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: textStyle, maxLines: 1))) // a long label shrinks a little instead of ending in "…"
-              : Text(label, style: textStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ? Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label.tr, style: textStyle, maxLines: 1))) // a long label shrinks a little instead of ending in "…"
+              : Text(label.tr, style: textStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
       ],
     );
     final content = expand ? row(true) : LayoutBuilder(builder: (context, box) => row(box.hasBoundedWidth));

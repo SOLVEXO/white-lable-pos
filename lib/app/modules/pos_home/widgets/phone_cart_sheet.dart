@@ -60,7 +60,7 @@ class _PhoneCartSheetState extends State<PhoneCartSheet> with SingleTickerProvid
       if (!widget.c.hasItems) return const SizedBox.shrink();
       return LayoutBuilder(
         builder: (context, box) {
-          final expandedH = (box.maxHeight * 0.88).clamp(PhoneCartSheet.pillHeight + 200, box.maxHeight);
+          final expandedH = (box.maxHeight * 0.95).clamp(PhoneCartSheet.pillHeight + 200, box.maxHeight);
           final range = expandedH - PhoneCartSheet.pillHeight;
           return Align(
             alignment: Alignment.bottomCenter,

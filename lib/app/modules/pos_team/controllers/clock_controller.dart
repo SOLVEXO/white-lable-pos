@@ -104,7 +104,7 @@ class TeamClockController extends GetxController {
     final now = _clock();
     final t = DateTime(now.year, now.month, now.day);
     final day = DateTime(d.year, d.month, d.day);
-    return day == t ? 'today' : (day == t.add(const Duration(days: 1)) ? 'tomorrow' : teamDay(d));
+    return day == t ? 'today'.tr : (day == t.add(const Duration(days: 1)) ? 'tomorrow'.tr : teamDay(d));
   }
 
   @override

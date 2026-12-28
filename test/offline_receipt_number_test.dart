@@ -152,7 +152,7 @@ void main() {
       final t = _offlineReceipt('OFF-AAAAAA-0001').toPlainText();
       expect(t, contains('Receipt OFF-AAAAAA-0001'));
       expect(t, contains(ReceiptData.offlinePendingNote));
-      expect(t, contains('Tendered USD 20.00'));
+      expect(t, contains(r'Tendered $20.00'));
     });
 
     test('thermal bytes carry the OFF number and the note', () async {
@@ -199,7 +199,7 @@ void main() {
       expect(r.offlineRef, number);
       expect(r.toPlainText(), contains('Offline ref $number'));
       expect(r.toPlainText(), isNot(contains(ReceiptData.offlinePendingNote)));
-      expect(r.total, 'USD 11.00');
+      expect(r.total, r'$11.00');
     });
 
     test('a sale opened from the server list can find its offline reference (by real number or sale id)', () async {

@@ -222,7 +222,7 @@ class _RegisterCard extends StatelessWidget {
     }
     final facts = [
       if (by != null) 'Opened by @a0'.trParams({'a0': by}),
-      if (s != null) 'since @a0'.trParams({'a0': localDigits(DateFormat('HH:mm').format(s.openedAt.toLocal()))}),
+      if (s != null) 'since @a0'.trParams({'a0': localDate(DateFormat('HH:mm').format(s.openedAt.toLocal()))}),
     ].join(' · ');
     final close = Get.isRegistered<PosSettingsController>();
     return AppCard(

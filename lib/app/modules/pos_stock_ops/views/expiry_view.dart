@@ -171,7 +171,7 @@ class _LotRow extends StatelessWidget {
                 children: [
                   Text(lot.productName, style: t.subtitle.copyWith(color: p.textPrimary)),
                   Text(
-                    ['Lot ${lot.lotNumber}', if (lot.sku != null) lot.sku!, '${lot.remaining} left', if (lot.expiryDate != null) localDigits(DateFormat('d MMM y').format(lot.expiryDate!))].join(' · '),
+                    ['Lot ${lot.lotNumber}', if (lot.sku != null) lot.sku!, '${lot.remaining} left', if (lot.expiryDate != null) localDate(DateFormat('d MMM y').format(lot.expiryDate!))].join(' · '),
                     style: t.caption.copyWith(color: p.textSecondary),
                   ),
                   if (money != null && lot.valueMinor != null) Text('@a0 at cost'.trParams({'a0': money!(lot.valueMinor!)}), style: t.caption.copyWith(color: p.textMuted)),

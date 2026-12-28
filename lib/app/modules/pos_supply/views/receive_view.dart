@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/utils/money.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
@@ -102,7 +103,7 @@ class _ReceiveLineCardState extends State<ReceiveLineCard> {
                 const SizedBox(height: Space.s3),
                 AppTextField(
                   key: Key('recvCost_$key'),
-                  label: 'Unit cost${c.cur.value == null ? '' : ' (${c.cur.value!.code})'}',
+                  label: '${'Unit cost'.tr}${c.cur.value == null ? '' : ' (${Money.symbol(c.cur.value!.code)})'}',
                   controller: _cost,
                   mono: true,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),

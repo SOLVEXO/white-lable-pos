@@ -86,7 +86,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
         } else {
           await AppPreferences.clearPreference(wipeQueueKey: true);
         }
-        final when = r.scheduledFor == null ? '' : ' on ${localDigits(DateFormat('MMM d, y').format(r.scheduledFor!.toLocal()))}';
+        final when = r.scheduledFor == null ? '' : ' on ${localDate(DateFormat('MMM d, y').format(r.scheduledFor!.toLocal()))}';
         await Get.dialog<void>(
           Center(
             child: Padding(

@@ -88,7 +88,7 @@ class _Row extends StatelessWidget {
       leading: const Icon(Icons.verified_user_outlined),
       title: Text('Manager ${r['employeeId'] ?? ''}'.trim()),
       subtitle: Text('$what · till ${meta['deviceId'] ?? '—'}'),
-      trailing: Text(when == null ? '' : localDigits(DateFormat('d MMM, HH:mm').format(when)), style: context.type.caption),
+      trailing: Text(when == null ? '' : localDate(DateFormat('d MMM, HH:mm').format(when)), style: context.type.caption),
     );
   }
 }

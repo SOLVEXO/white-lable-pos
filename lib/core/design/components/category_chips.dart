@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
 
@@ -169,7 +170,7 @@ class _Chip extends StatelessWidget {
               color: selected ? p.onAccent : p.textSecondary,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             ),
-            child: Text(label),
+            child: Text(label.tr),
           ),
         ),
       ),

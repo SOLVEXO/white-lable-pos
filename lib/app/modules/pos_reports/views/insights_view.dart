@@ -188,6 +188,15 @@ class _InsightsViewState extends State<InsightsView> {
                           .tr,
                     ),
                   ),
+                if (_data!.reorder.isEmpty && !_data!.isEmpty)
+                  Padding(
+                    key: const Key('noReorderWhy'),
+                    padding: const EdgeInsets.symmetric(vertical: Space.s3),
+                    child: Text(
+                      'No reorder suggestions: nothing is at its reorder point or has less than @a0 days of stock left at its recent selling speed. Set a reorder point on a product to be warned earlier.'.trParams({'a0': '${_data!.leadDays}'}),
+                      style: context.type.body.copyWith(color: p.textSecondary),
+                    ),
+                  ),
                 if (_data!.reorder.isNotEmpty)
                   _Section(
                     title: 'Reorder soon'.tr,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
 import 'app_button.dart';
@@ -118,13 +119,13 @@ class AppDialogCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          title,
+                          title.tr,
                           style: context.type.title.copyWith(color: p.textPrimary),
                         ),
                         if (message != null) ...[
                           const SizedBox(height: Space.s2),
                           Text(
-                            message!,
+                            message!.tr,
                             style: context.type.body.copyWith(color: p.textSecondary),
                           ),
                         ],

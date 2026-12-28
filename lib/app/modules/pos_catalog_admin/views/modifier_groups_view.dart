@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/utils/money.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_catalog_admin_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_product_model.dart';
@@ -209,7 +210,7 @@ class _ModifierGroupEditorViewState extends State<ModifierGroupEditorView> {
             value: _active,
             onChanged: (v) => setState(() => _active = v),
           ),
-          InvSectionTitle('Options · ${c.cur.currency}'),
+          InvSectionTitle('${'Options'.tr} · ${Money.symbol(c.cur.currency)}'),
           for (var i = 0; i < _options.length; i++)
             Padding(
               key: Key('modOption_$i'),

@@ -87,7 +87,7 @@ class _ActivityTile extends StatelessWidget {
                 ),
                 const SizedBox(height: Space.s1),
                 Text(
-                  '${entry.actorName.isNotEmpty ? '${entry.actorName} · ' : ''}${localDigits(DateFormat('MMM d, h:mm a').format(entry.createdAt.toLocal()))}',
+                  '${entry.actorName.isNotEmpty ? '${entry.actorName} · ' : ''}${localDate(DateFormat('MMM d, h:mm a').format(entry.createdAt.toLocal()))}',
                   style: t.caption.copyWith(color: p.textMuted),
                 ),
               ]),

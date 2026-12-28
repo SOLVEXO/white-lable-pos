@@ -61,7 +61,7 @@ class DaybookLineTile extends StatelessWidget {
                 ),
                 if (line.at != null || line.employeeName != null)
                   Text(
-                    [if (line.at != null) localDigits(DateFormat('HH:mm').format(line.at!.toLocal())), if (line.employeeName != null) line.employeeName!].join(' · '),
+                    [if (line.at != null) localDate(DateFormat('HH:mm').format(line.at!.toLocal())), if (line.employeeName != null) line.employeeName!].join(' · '),
                     style: t.caption.copyWith(color: p.textMuted),
                   ),
               ],
@@ -153,7 +153,7 @@ class DaybookShiftSection extends StatelessWidget {
     }
 
     final when =
-        '${shift.openedAt == null ? '' : localDigits(DateFormat('HH:mm').format(shift.openedAt!.toLocal()))} - ${shift.closed && shift.closedAt != null ? localDigits(DateFormat('HH:mm').format(shift.closedAt!.toLocal())) : 'open'}';
+        '${shift.openedAt == null ? '' : localDate(DateFormat('HH:mm').format(shift.openedAt!.toLocal()))} - ${shift.closed && shift.closedAt != null ? localDate(DateFormat('HH:mm').format(shift.closedAt!.toLocal())) : 'open'}';
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s4),
       child: AppCard(
@@ -231,7 +231,7 @@ class DaybookView extends StatelessWidget {
       title: 'Daybook'.tr,
       maxWidth: 760,
       body: Obx(() {
-        final dayText = localDigits(DateFormat('EEE d MMM yyyy').format(c.day.value));
+        final dayText = localDate(DateFormat('EEE d MMM yyyy').format(c.day.value));
         final header = Padding(
           padding: const EdgeInsets.fromLTRB(Space.s2, 0, Space.s2, Space.s1),
           child: Row(

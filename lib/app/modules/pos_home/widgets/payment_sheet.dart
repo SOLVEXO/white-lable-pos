@@ -161,7 +161,7 @@ class _MethodTiles extends StatelessWidget {
                 children: [
                   Icon(qr.availability == QrAvailability.needsInternet ? Icons.cloud_off_rounded : Icons.lock_outline_rounded, size: 16, color: p.textMuted),
                   const SizedBox(width: Space.s2),
-                  Expanded(child: Text('Raast QR: @a0'.trParams({'a0': '${qr.message}'}), style: context.type.caption.copyWith(color: p.textSecondary))),
+                  Expanded(child: Text('Raast QR: @a0'.trParams({'a0': '${qr.message}'.tr}), style: context.type.caption.copyWith(color: p.textSecondary))),
                 ],
               ),
             ),
@@ -551,9 +551,9 @@ class _ChargeButton extends StatelessWidget {
   final Future<void> Function() onCharge;
 
   String _label() {
-    if (!c.hasItems) return 'Add items';
-    if (c.isDiscountInvalid) return 'Discount too large';
-    if (c.isCashUnderTendered) return c.isSplitPayment.value ? 'Payments short' : 'Enter full amount';
+    if (!c.hasItems) return 'Add items'.tr;
+    if (c.isDiscountInvalid) return 'Discount too large'.tr;
+    if (c.isCashUnderTendered) return c.isSplitPayment.value ? 'Payments short'.tr : 'Enter full amount'.tr;
     if (c.hasQrLine) return 'Show QR · ${Money.format(c.total)}';
     return 'Charge ${Money.format(c.total)}';
   }

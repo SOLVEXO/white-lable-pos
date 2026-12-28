@@ -1,5 +1,6 @@
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/utils/money.dart';
+import 'package:solvexo_pos/utils/receipt_data.dart' show displayReceiptRef;
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
 import 'package:solvexo_pos/app/modules/pos_orders/controllers/pos_orders_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_orders/widgets/pos_payment_badge.dart';
@@ -59,16 +60,30 @@ class PosTransactionCard extends StatelessWidget {
 
   Widget _topRow(BuildContext context) {
     final p = context.palette;
+    final other = sale.customerNumber;
     return Row(
       children: [
         Expanded(
-          child: Text(
-            sale.saleNumber.isNotEmpty
-                ? sale.saleNumber
-                : '#${sale.id.length > 8 ? sale.id.substring(sale.id.length - 8) : sale.id}',
-            style: context.type.subtitle.copyWith(color: p.accentFg, fontWeight: FontWeight.w700),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                sale.saleNumber.isNotEmpty
+                    ? sale.saleNumber
+                    : '#${sale.id.length > 8 ? sale.id.substring(sale.id.length - 8) : sale.id}',
+                style: context.type.subtitle.copyWith(color: p.accentFg, fontWeight: FontWeight.w700),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (other != null)
+                Text(
+                  '${'Receipt'.tr} ${displayReceiptRef(other)}',
+                  key: const Key('customerNumber'),
+                  style: context.type.caption.copyWith(color: p.textSecondary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
           ),
         ),
         const SizedBox(width: Space.s3),
@@ -87,7 +102,7 @@ class PosTransactionCard extends StatelessWidget {
 
   Widget _metaRow(BuildContext context) {
     final p = context.palette;
-    final timeStr = localDigits(DateFormat('h:mm a').format(sale.createdAt.toLocal()));
+    final timeStr = localDate(DateFormat('h:mm a').format(sale.createdAt.toLocal()));
     final who = sale.customerName.isEmpty || sale.customerName == 'Walk-in' ? 'Walk-in'.tr : sale.customerName;
     return Wrap(
       spacing: Space.s2,

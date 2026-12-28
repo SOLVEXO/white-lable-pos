@@ -97,7 +97,7 @@ class _SessionTile extends StatelessWidget {
     return AppListRow(
       icon: isOpen ? Icons.lock_open_rounded : Icons.lock_rounded,
       tone: isOpen ? StatusTone.success : StatusTone.neutral,
-      title: localDigits(DateFormat('MMM d, y  h:mm a').format(session.openedAt.toLocal())),
+      title: localDate(DateFormat('MMM d, y  h:mm a').format(session.openedAt.toLocal())),
       subtitle: session.isForceClosed ? 'Force closed'.tr : (isOpen ? 'Currently open'.tr : '${session.totalTransactions} transactions'),
       trailing: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 140),

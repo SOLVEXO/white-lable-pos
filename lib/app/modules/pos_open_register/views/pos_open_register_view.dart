@@ -157,7 +157,7 @@ class _LastCloseCard extends StatelessWidget {
     final l = c.lastClose.value!;
     String m(int? v) => v == null ? '—' : Money.format(Money.fromMinor(v, l.exponent), currency: l.currency, exponent: l.exponent);
     final v = l.varianceMinor ?? 0;
-    final when = l.closedAt == null ? '' : localDigits(DateFormat('d MMM, HH:mm').format(l.closedAt!));
+    final when = l.closedAt == null ? '' : localDate(DateFormat('d MMM, HH:mm').format(l.closedAt!));
     final tone = v == 0 ? p.successFg : (v < 0 ? p.dangerFg : p.warningFg);
     final figures = Text('Counted @a0  ·  Expected @a1'.trParams({'a0': m(l.countedMinor), 'a1': m(l.expectedMinor)}), style: t.bodySmall.copyWith(color: p.textPrimary));
     final variance = Text(

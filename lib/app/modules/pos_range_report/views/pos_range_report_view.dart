@@ -71,7 +71,7 @@ class _DateRangeBar extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Obx(
           () => AppPill(
-            label: '${localDigits(DateFormat('MMM d').format(c.from.value))} — ${localDigits(DateFormat('MMM d, y').format(c.to.value))}',
+            label: '${localDate(DateFormat('MMM d').format(c.from.value))} — ${localDate(DateFormat('MMM d, y').format(c.to.value))}',
             icon: Icons.calendar_today_outlined,
             trailingIcon: Icons.keyboard_arrow_down_rounded,
             selected: true,
@@ -164,7 +164,7 @@ class _DailyBreakdown extends StatelessWidget {
               for (final d in report.dailyBreakdown) ...[
                 Builder(
                   builder: (context) {
-                    final date = Text(localDigits(DateFormat('MMM d').format(DateTime.parse(d.date))), maxLines: 1, style: t.caption.copyWith(color: p.textSecondary));
+                    final date = Text(localDate(DateFormat('MMM d').format(DateTime.parse(d.date))), maxLines: 1, style: t.caption.copyWith(color: p.textSecondary));
                     final amount = AmountText(Money.format(d.total), style: t.amountSm, color: p.textPrimary, animate: false, alignment: MainAxisAlignment.end);
                     final bar = ClipRRect(
                       borderRadius: Radii.rFull,

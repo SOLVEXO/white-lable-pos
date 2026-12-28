@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/utils/money.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_supply_models.dart';
@@ -65,7 +66,7 @@ class _PoFormLineCardState extends State<_PoFormLineCard> {
                   Expanded(
                     child: AppTextField(
                       key: Key('poLineCost_${l.variantId}'),
-                      label: 'Unit cost${c.cur.value == null ? '' : ' (${c.cur.value!.code})'}',
+                      label: '${'Unit cost'.tr}${c.cur.value == null ? '' : ' (${Money.symbol(c.cur.value!.code)})'}',
                       controller: _cost,
                       mono: true,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),

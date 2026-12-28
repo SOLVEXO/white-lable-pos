@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart' show Trans;
 
 import '../theme/app_theme.dart';
 import '../tokens/tokens.dart';
@@ -76,8 +77,8 @@ class AppListRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: context.type.subtitle.copyWith(color: p.textPrimary)),
-                  if (subtitle != null) Text(subtitle!, style: context.type.bodySmall.copyWith(color: p.textSecondary)),
+                  Text(title.tr, style: context.type.subtitle.copyWith(color: p.textPrimary)),
+                  if (subtitle != null) Text(subtitle!.tr, style: context.type.bodySmall.copyWith(color: p.textSecondary)),
                 ],
               ),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/components/network_status_banner.dart' show kStatusPillClearance;
 import 'package:solvexo_pos/app/components/store_brand_logo.dart';
 import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:solvexo_pos/config/app_brand.dart';
@@ -28,7 +29,7 @@ class PosAppBar extends StatelessWidget {
       child: Container(
         color: p.background,
         padding: EdgeInsets.only(
-          top: MediaQuery.of(context).padding.top + Space.s3,
+          top: MediaQuery.of(context).padding.top + Space.s3 + kStatusPillClearance,
           left: Space.s5,
           right: Space.s5,
           bottom: Space.s2,

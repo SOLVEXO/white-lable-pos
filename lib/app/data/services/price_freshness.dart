@@ -29,13 +29,13 @@ class PriceFreshness {
 
   /// "Prices updated just now / 3 min ago / 2 h ago / 3 d ago"
   static String ageText(Duration age) {
-    if (age.inSeconds < 45) return 'Prices updated just now';
-    if (age.inMinutes < 60) return 'Prices updated ${age.inMinutes < 1 ? 1 : age.inMinutes} min ago';
-    if (age.inHours < 48) return 'Prices updated ${age.inHours} h ago';
-    return 'Prices updated ${age.inDays} d ago';
+    if (age.inSeconds < 45) return 'Prices updated just now'.tr;
+    if (age.inMinutes < 60) return 'Prices updated @a0 min ago'.trParams({'a0': '${age.inMinutes < 1 ? 1 : age.inMinutes}'});
+    if (age.inHours < 48) return 'Prices updated @a0 h ago'.trParams({'a0': '${age.inHours}'});
+    return 'Prices updated @a0 d ago'.trParams({'a0': '${age.inDays}'});
   }
 
   static bool isStale(Duration age, int hours) => age >= Duration(hours: hours);
 
-  static String hoursLabel(int h) => h % 24 == 0 ? '${h ~/ 24} day${h == 24 ? '' : 's'}' : '$h hours';
+  static String hoursLabel(int h) => h % 24 == 0 ? (h == 24 ? '@a0 day' : '@a0 days').trParams({'a0': '${h ~/ 24}'}) : '@a0 hours'.trParams({'a0': '$h'});
 }

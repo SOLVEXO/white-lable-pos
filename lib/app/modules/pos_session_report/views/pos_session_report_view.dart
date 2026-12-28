@@ -73,9 +73,9 @@ class _SessionHeader extends StatelessWidget {
             dot: true,
           ),
           const SizedBox(height: Space.s2),
-          Text('Opened ${localDigits(DateFormat('MMM d, h:mm a').format(session.openedAt.toLocal()))}', style: t.bodySmall.copyWith(color: p.textSecondary)),
+          Text('Opened ${localDate(DateFormat('MMM d, h:mm a').format(session.openedAt.toLocal()))}', style: t.bodySmall.copyWith(color: p.textSecondary)),
           if (session.closedAt != null)
-            Text('Closed ${localDigits(DateFormat('MMM d, h:mm a').format(session.closedAt!.toLocal()))}', style: t.bodySmall.copyWith(color: p.textSecondary)),
+            Text('Closed ${localDate(DateFormat('MMM d, h:mm a').format(session.closedAt!.toLocal()))}', style: t.bodySmall.copyWith(color: p.textSecondary)),
           if (session.isForceClosed && session.forceCloseReason != null) ...[
             const SizedBox(height: Space.s2),
             Text('Reason: @a0'.trParams({'a0': '${session.forceCloseReason}'}), style: t.bodySmall.copyWith(color: p.warningFg)),

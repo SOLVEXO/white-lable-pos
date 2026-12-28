@@ -61,11 +61,12 @@ class ProductPageController extends GetxController {
   );
 
   /// [costMinor]: null leaves cost unchanged; use [clearCost] to remove it.
-  Future<bool> saveVariant(String variantId, {String? sku, int? costMinor, bool clearCost = false, int? reorderPoint, bool clearReorder = false}) => _apply(
+  Future<bool> saveVariant(String variantId, {String? sku, int? costMinor, bool clearCost = false, int? reorderPoint, bool clearReorder = false, bool? soldByWeight}) => _apply(
     (sid) => _repo.updateProductVariant(sid, productId, variantId, {
       'sku': ?sku,
       if (costMinor != null || clearCost) 'costMinor': clearCost ? null : costMinor,
       if (reorderPoint != null || clearReorder) 'reorderPoint': clearReorder ? null : reorderPoint,
+      'soldByWeight': ?soldByWeight,
     }),
     'Saved.',
   );

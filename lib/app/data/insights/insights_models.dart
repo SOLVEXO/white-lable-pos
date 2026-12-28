@@ -20,11 +20,15 @@ class StockNote {
 }
 
 class Insights {
-  const Insights({this.days = 30, this.bestSellers = const [], this.reorder = const [], this.slowMovers = const [], this.deadStock = const [], this.marginAlerts = const [], this.costsHidden = false});
+  const Insights({this.days = 30, this.bestSellers = const [], this.reorder = const [], this.slowMovers = const [], this.deadStock = const [], this.marginAlerts = const [], this.costsHidden = false, this.leadDays = 7, this.itemsConsidered, this.withReorderPoint});
   final int days;
   final List<StockNote> bestSellers, slowMovers, deadStock, marginAlerts;
   final List<ReorderSuggestion> reorder;
   final bool costsHidden;
+
+  /// FIX-10: why the reorder list may be empty — the cover threshold (days) and how many items could have qualified. Null on an older server.
+  final int leadDays;
+  final int? itemsConsidered, withReorderPoint;
 
   bool get isEmpty => bestSellers.isEmpty && reorder.isEmpty && slowMovers.isEmpty && deadStock.isEmpty && marginAlerts.isEmpty;
 
@@ -42,6 +46,9 @@ class Insights {
       deadStock: [for (final x in list('deadStock')) note(x, 'no sales')],
       marginAlerts: [for (final x in list('marginAlerts')) note(x, x['belowCost'] == true ? 'sold below cost' : '${x['marginPercent']}% margin')],
       costsHidden: j['costsHidden'] == true,
+      leadDays: ((j['reorderInfo'] as Map?)?['leadDays'] as num?)?.toInt() ?? 7,
+      itemsConsidered: ((j['reorderInfo'] as Map?)?['considered'] as num?)?.toInt(),
+      withReorderPoint: ((j['reorderInfo'] as Map?)?['withReorderPoint'] as num?)?.toInt(),
     );
   }
 }

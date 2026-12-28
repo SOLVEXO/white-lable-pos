@@ -138,7 +138,7 @@ class DashboardPulse extends StatelessWidget {
                   children: [
                     Icon(Icons.schedule_rounded, color: p.textSecondary),
                     const SizedBox(width: Space.s3),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.employeeName ?? 'Till'.tr, style: t.subtitle.copyWith(color: p.textPrimary)), Text(s.openedAt == null ? 'Open'.tr : 'Open since ${localDigits(DateFormat('HH:mm').format(s.openedAt!.toLocal()))} · ${s.transactions} sales', style: t.caption.copyWith(color: p.textMuted))])),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.employeeName ?? 'Till'.tr, style: t.subtitle.copyWith(color: p.textPrimary)), Text(s.openedAt == null ? 'Open'.tr : 'Open since ${localDate(DateFormat('HH:mm').format(s.openedAt!.toLocal()))} · ${s.transactions} sales', style: t.caption.copyWith(color: p.textMuted))])),
                     AmountText(_m(s.totalSales), style: t.amountMd, color: p.textPrimary, animate: false),
                   ],
                 ),
