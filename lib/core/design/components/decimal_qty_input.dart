@@ -57,6 +57,15 @@ class _DecimalQtyInputState extends State<DecimalQtyInput> {
   final FocusNode _focus = FocusNode();
   bool _grams = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // tapping into the field selects what is there, so typing a weight replaces the "0" instead of landing next to it
+    _focus.addListener(() {
+      if (_focus.hasFocus) _text.selection = TextSelection(baseOffset: 0, extentOffset: _text.text.length);
+    });
+  }
+
   String _show(num kg) {
     if (_grams) return '${(kg * 1000).round()}';
     if (kg == 0) return '0';
@@ -152,6 +161,8 @@ class _DecimalQtyInputState extends State<DecimalQtyInput> {
                         ? RegExp(r'^\d{0,7}$')
                         : RegExp(r'^\d{0,6}(\.\d{0,3})?$'),
                   ),
+                  // "00.6" → "0.6", "06" → "6": a typed number never keeps stray leading zeros
+                  const _NoLeadingZeros(),
                 ],
                 onChanged: _typed,
                 onTapOutside: (_) => _focus.unfocus(),
@@ -183,6 +194,20 @@ class _DecimalQtyInputState extends State<DecimalQtyInput> {
         ),
       ),
     );
+  }
+}
+
+class _NoLeadingZeros extends TextInputFormatter {
+  const _NoLeadingZeros();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final t = newValue.text;
+    final fixed = t.replaceFirstMapped(RegExp(r'^0+(?=\d)'), (m) => '');
+    if (fixed == t) return newValue;
+    final removed = t.length - fixed.length;
+    final off = (newValue.selection.baseOffset - removed).clamp(0, fixed.length);
+    return TextEditingValue(text: fixed, selection: TextSelection.collapsed(offset: off));
   }
 }
 
