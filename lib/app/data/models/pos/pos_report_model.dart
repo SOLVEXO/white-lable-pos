@@ -58,7 +58,7 @@ class PosTopProduct {
   factory PosTopProduct.fromJson(Map<String, dynamic> json) => PosTopProduct(
         productId: json['productId'] as String? ?? '',
         name: json['name'] as String? ?? '',
-        qty: json['qty'] as int? ?? 0,
+        qty: (json['qty'] as num?)?.round() ?? 0, // a weighed line reports kg (0.75): never cast to int
         revenue: (json['revenue'] as num?)?.toDouble() ?? 0,
       );
 }
