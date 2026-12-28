@@ -8,6 +8,9 @@ import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_credit_note_model.dart' show FiscalLine;
 import 'package:solvexo_pos/utils/fiscal_print.dart';
 
+/// "0.600 kg × Rs200.00/kg = Rs120.00" — one format for a weighed line on every receipt (online, offline, thermal, PDF, screen).
+String weighedLine(num kg, num perKg, num total, String Function(num) m) => '${kg.toStringAsFixed(3)} kg × ${m(perKg)}/kg = ${m(total)}';
+
 class ReceiptLine {
   final String name;
   final String qtyAndPrice; // "2 × $5.00"
@@ -402,7 +405,7 @@ class ReceiptData {
         for (final i in sale.items)
           ReceiptLine(
             name: i.name,
-            qtyAndPrice: i.isWeighed ? '${i.qtyExact.toStringAsFixed(3)} kg × ${m(i.price)}' : '${i.qty} × ${m(i.price)}',
+            qtyAndPrice: i.isWeighed ? weighedLine(i.qtyExact, i.price, i.lineTotal, m) : '${i.qty} × ${m(i.price)}',
             total: m(i.lineTotal),
             note: i.refundedQty > 0 ? '${i.refundedQty} refunded' : null,
           ),
@@ -450,6 +453,8 @@ class ReceiptData {
     required String currency,
     required int exponent,
     required List<({String name, int qty, double unitPrice})> items,
+    /// parallel to [items]: a weighed line's weight (kg) and price per kg (null for a unit line) → "0.600 kg × Rs200.00/kg = Rs120.00"
+    List<({double kg, double perKg})?>? weighed,
     required double subtotal,
     required double discount,
     String? discountLabel,
@@ -484,7 +489,18 @@ class ReceiptData {
       dateText: DateFormat('yyyy-MM-dd HH:mm').format(madeAt.toLocal()),
       cashier: (settings?.receiptOptions.showCashierName ?? true) ? clean(cashier) : null,
       customer: (settings?.receiptOptions.showCustomerName ?? true) ? (customer.trim().isEmpty ? 'Walk-in' : customer.trim()) : null,
-      lines: [for (final i in items) ReceiptLine(name: i.name, qtyAndPrice: '${i.qty} × ${m(i.unitPrice)}', total: m(i.unitPrice * i.qty))],
+      lines: [
+        for (var n = 0; n < items.length; n++)
+          () {
+            final i = items[n];
+            final w = (weighed != null && n < weighed.length) ? weighed[n] : null;
+            return ReceiptLine(
+              name: i.name,
+              qtyAndPrice: w != null ? weighedLine(w.kg, w.perKg, i.unitPrice * i.qty, m) : '${i.qty} × ${m(i.unitPrice)}',
+              total: m(i.unitPrice * i.qty),
+            );
+          }(),
+      ],
       subtotal: m(subtotal),
       discountLabel: discount > 0 ? (discountLabel ?? 'Discount') : null,
       discount: discount > 0 ? '-${m(discount)}' : null,

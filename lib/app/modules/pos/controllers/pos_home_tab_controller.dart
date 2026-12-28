@@ -37,6 +37,9 @@ class PosHomeTabController extends GetxController {
   final Rx<PosRangeReportModel?> week = Rx(null);
   final RxBool pulseLocked = false.obs;
 
+  /// The signed-in session came from an offline PIN login (capped to cashier on the server): reports cannot run on it, whatever the network says.
+  final RxBool offlineSession = false.obs;
+
   /// The report could not be loaded for any reason OTHER than a missing manager PIN (parse / server error): shown as "Couldn't load the report".
   final RxBool pulseFailed = false.obs;
   final RxnInt lowStockCount = RxnInt();
@@ -76,6 +79,15 @@ class PosHomeTabController extends GetxController {
       access.value = _accessOverride ?? await PosAccess.current();
       employeeName.value = (await AppPreferences.getPosEmployeeName()) ?? '';
       final storeId = await AppPreferences.getStoreId() ?? '';
+      try {
+        try {
+        offlineSession.value = (await AppPreferences.getPosEmployeeToken() ?? '').startsWith('offlogin.');
+      } catch (_) {
+        offlineSession.value = false;
+      }
+      } catch (_) {
+        offlineSession.value = false;
+      }
       final sessionId = await AppPreferences.getPosSessionId();
       if (storeId.isEmpty) {
         failed.value = true;

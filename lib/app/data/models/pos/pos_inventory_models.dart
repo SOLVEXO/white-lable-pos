@@ -114,6 +114,7 @@ class InvRow {
     this.unlimited = false,
     this.trackLots = false,
     this.trackSerials = false,
+    this.soldByWeight = false,
     this.reorderPoint,
     this.out = false,
     this.low = false,
@@ -139,6 +140,9 @@ class InvRow {
 
   /// G5.2: serial-tracked (receiving asks one serial per unit)
   final bool trackSerials;
+
+  /// a kg item: stock, counts and adjustments take up to 3 decimals
+  final bool soldByWeight;
   final int? reorderPoint, costMinor, valueMinor;
   /// G3.2: units of lots already past their expiry date, and the nearest expiry among the lots still in stock
   final num expiredUnits;
@@ -167,6 +171,7 @@ class InvRow {
     unlimited: j['unlimited'] == true,
     trackLots: j['trackLots'] == true,
     trackSerials: j['trackSerials'] == true,
+    soldByWeight: j['soldByWeight'] == true,
     reorderPoint: _int(j['reorderPoint']),
     out: j['out'] == true,
     low: j['low'] == true,
@@ -314,8 +319,9 @@ class InvDetail {
 }
 
 class InvCountItem {
-  InvCountItem({required this.id, required this.variantId, required this.productName, this.sku = '', this.barcode, required this.systemQty, this.countedQty});
+  InvCountItem({required this.id, required this.variantId, required this.productName, this.sku = '', this.barcode, required this.systemQty, this.countedQty, this.soldByWeight = false});
   final String id, variantId, productName, sku;
+  final bool soldByWeight;
   final String? barcode;
   final num systemQty;
   final num? countedQty;
@@ -330,6 +336,7 @@ class InvCountItem {
     barcode: j['barcode'] as String?,
     systemQty: _numQ(j['systemQty']) ?? 0,
     countedQty: _numQ(j['countedQty']),
+    soldByWeight: j['soldByWeight'] == true,
   );
 }
 

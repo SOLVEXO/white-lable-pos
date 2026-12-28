@@ -288,15 +288,14 @@ class _InvCountViewState extends State<InvCountView> {
           Text([if (it.sku.isNotEmpty) it.sku, if ((it.barcode ?? '').isNotEmpty) it.barcode!].join(' · '), style: t.caption.copyWith(color: p.textMuted)),
           if (it.countedQty != null) Text('Counted before: @a0'.trParams({'a0': '${it.countedQty}'}), style: t.caption.copyWith(color: p.textSecondary)),
           const SizedBox(height: Space.s3),
-          Row(
-            children: [
-              Obx(() => QuantityStepper(key: const Key('invCountStepper'), value: c.qty.value, min: 0, max: 1000000, onChanged: c.setQty)),
-              const SizedBox(width: Space.s3),
-              Expanded(
-                child: Obx(() => AppButton(key: const Key('invCountSave'), label: 'Save count'.tr, loading: c.busy.value, onPressed: c.busy.value ? null : _save)),
-              ),
-            ],
-          ),
+          () {
+            final qty = Obx(() => QtyInput(key: const Key('invCountStepper'), weighed: it.soldByWeight, value: c.qty.value, min: 0, max: 1000000, onChanged: c.setQty));
+            final save = Obx(() => AppButton(key: const Key('invCountSave'), label: 'Save count'.tr, loading: c.busy.value, onPressed: c.busy.value ? null : _save));
+            // a kg item's input is wide: Save goes below it
+            return it.soldByWeight
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Align(alignment: AlignmentDirectional.centerStart, child: qty), const SizedBox(height: Space.s2), save])
+                : Row(children: [qty, const SizedBox(width: Space.s3), Expanded(child: save)]);
+          }(),
         ],
       ),
     );

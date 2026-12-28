@@ -115,7 +115,7 @@ class PosHomeTabView extends StatelessWidget {
               final attention = <Widget>[const SectionHeader('Needs attention'), _Attention(c: c, access: access, alerts: alerts)];
               final actions = <Widget>[const SectionHeader('Quick actions'), _Actions(access: access)];
               final details = <Widget>[
-                if (manager) ...[const SectionHeader('Last 7 days'), _Trend(week: c.week.value, locked: c.pulseLocked.value, failed: c.pulseFailed.value), const SizedBox(height: Space.s5)],
+                if (manager) ...[const SectionHeader('Last 7 days'), _Trend(week: c.week.value, locked: c.pulseLocked.value && !(!_isOnline() || c.offlineSession.value), failed: c.pulseFailed.value && !(!_isOnline() || c.offlineSession.value), needsNet: !_isOnline() || c.offlineSession.value), const SizedBox(height: Space.s5)],
                 if (c.dashboard.value != null) ...[
                   DashboardPulse(d: c.dashboard.value!, summary: false, attention: false, onAttention: () => Get.toNamed(Routes.posNeedsAttention)),
                   const SizedBox(height: Space.s5),
@@ -336,8 +336,10 @@ class _Hero extends StatelessWidget {
     final value = manager ? today?.netRevenue : shift?.totalSales;
     final online = !Get.isRegistered<NetworkStatusService>() || Get.find<NetworkStatusService>().isOnline.value;
     // offline, the reports simply could not be fetched: that is not a missing manager PIN
-    final locked = manager && c.pulseLocked.value && online;
-    final failed = manager && c.pulseFailed.value && online && !locked;
+    // an offline PIN session is capped to cashier: the report cannot run on it, and "Manager PIN needed" would be the wrong advice
+    final needsNet = manager && value == null && (!online || c.offlineSession.value);
+    final locked = manager && c.pulseLocked.value && online && !needsNet;
+    final failed = manager && c.pulseFailed.value && online && !locked && !needsNet;
     return KeyedSubtree(
       key: const Key('homeHero'),
       child: AppHero(
@@ -345,8 +347,8 @@ class _Hero extends StatelessWidget {
         semanticLabel: '$label ${value == null ? 'not available' : Money.format(value)}',
         figure: value != null
             ? AmountText(Money.format(value), style: context.type.amountXl, color: p.onHero)
-            : Text(locked ? 'Manager PIN needed'.tr : (failed ? 'Couldn\'t load the report'.tr : '—'), style: context.type.headline.copyWith(color: p.onHero)),
-        footnote: !online && value == null
+            : Text(needsNet ? 'Reports need an internet connection'.tr : locked ? 'Manager PIN needed'.tr : (failed ? 'Couldn\'t load the report'.tr : '—'), style: context.type.headline.copyWith(color: p.onHero)),
+        footnote: needsNet
             ? 'Today\'s figures need a connection.'.tr
             : failed
             ? 'Pull down to try again.'.tr
@@ -516,9 +518,9 @@ class _Action extends StatelessWidget {
 }
 
 class _Trend extends StatelessWidget {
-  const _Trend({required this.week, required this.locked, this.failed = false});
+  const _Trend({required this.week, required this.locked, this.failed = false, this.needsNet = false});
   final PosRangeReportModel? week;
-  final bool locked, failed;
+  final bool locked, failed, needsNet;
 
   @override
   Widget build(BuildContext context) {
@@ -527,7 +529,9 @@ class _Trend extends StatelessWidget {
     if (days.isEmpty) {
       return AppCard(
         child: Text(
-          (locked
+          (needsNet
+                  ? 'Reports need an internet connection'
+                  : locked
                   ? 'Sign in with a manager PIN to see sales history.'
                   : failed
                   ? 'Couldn\'t load the report.'
@@ -724,3 +728,5 @@ class _KybCard extends StatelessWidget {
     );
   }
 }
+
+bool _isOnline() => !Get.isRegistered<NetworkStatusService>() || Get.find<NetworkStatusService>().isOnline.value;

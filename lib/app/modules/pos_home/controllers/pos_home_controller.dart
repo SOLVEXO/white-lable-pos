@@ -1844,7 +1844,8 @@ class PosHomeController extends GetxController {
       remaining -= e.amount;
     }
     if (cashEntries.isNotEmpty) tenders.add((method: PosPaymentMethod.cash, amount: remaining < 0 ? 0 : remaining, reference: null));
-    final lines = [for (final c in cartItems) (name: c.receiptName, qty: c.byWeight ? 1 : c.quantity.value, unitPrice: c.byWeight ? c.lineTotal : c.unitPrice)];
+    final weighed = [for (final c in cartItems) c.byWeight ? (kg: c.quantity.value / 1000, perKg: c.unitPrice) : null];
+    final lines = [for (final c in cartItems) (name: c.displayName, qty: c.byWeight ? 1 : c.quantity.value, unitPrice: c.byWeight ? c.lineTotal : c.unitPrice)];
     final cashTendered = cashEntries.isEmpty ? null : cashEntries.fold<double>(0, (a, e) => a + e.amount);
     final cfg = settings.value;
     final promoLabel = promoLines.isEmpty ? null : 'Promo: ${promoLines.map((l) => l.name).join(', ')}';
@@ -1857,6 +1858,7 @@ class PosHomeController extends GetxController {
           currency: Money.currency,
           exponent: Money.exponent,
           items: lines,
+          weighed: weighed,
           subtotal: sub,
           discount: disc,
           discountLabel: promoLabel,
@@ -2082,7 +2084,8 @@ class PosHomeController extends GetxController {
         settings: settings.value,
         currency: Money.currency,
         exponent: Money.exponent,
-        items: [for (final c in cartItems) (name: c.receiptName, qty: c.byWeight ? 1 : c.quantity.value, unitPrice: c.byWeight ? c.lineTotal : c.unitPrice)],
+        items: [for (final c in cartItems) (name: c.displayName, qty: c.byWeight ? 1 : c.quantity.value, unitPrice: c.byWeight ? c.lineTotal : c.unitPrice)],
+        weighed: [for (final c in cartItems) c.byWeight ? (kg: c.quantity.value / 1000, perKg: c.unitPrice) : null],
         subtotal: subtotal,
         discount: discountValue,
         taxLabel: taxValue > 0 ? 'Tax ($taxLabel)' : null,

@@ -170,3 +170,12 @@ Profile-mode N9, Sunmi/iMin hardware, printers, push notifications, real network
 - **Offline PIN login:** killed the app with the API unreachable, relaunched, the owner typed email and PIN: `pin-login` failed (`reach=down`), the app fell back to the saved verifier and resumed on Home with the open shift ("Signed in offline"); the dashboard shows "Manager PIN needed" because an offline session is capped to cashier.
 - **Status pill:** one failed catalogue page no longer flips the pill to "Offline – selling locally" while the server answers its probe (a real probe now decides).
 - **Not possible on the simulator:** a soft keyboard (hardware keyboard only; no accessibility permission to toggle it) — the New PO "Add a product" sheet keeps its widget test. A real reorder suggestion list needs a product with a reorder point (covered by server + app unit tests).
+
+### W-FIX-10d (weighed items end to end)
+
+- **Decimal kg entry on the till:** PO create/edit, receiving, stock count, stock adjust and supplier returns use a decimal input for kg items (type up to 3 decimals, kg / g toggle, ±0.1 kg steps). Unit items keep whole-number steppers. Editing a PO with kg quantities no longer rounds them (the old `ordered.round()` is gone). The server now states `soldByWeight` on inventory rows, PO lines and count lines so the till knows which input to show.
+- **Server paths that rejected fractions:** write-off, stock transfers (ship, receive, cancel) and supplier returns accept up to 3 decimals for kg items and keep refusing fractions for unit items. Counters stay exact (10 − 0.3 − 0.4 = 9.3). Covered by `inventory.integration.spec.ts` (run against a replica-set Mongo) and `qty.util.spec.ts`.
+- **Receipts:** a weighed line reads "0.600 kg × Rs200.00/kg = Rs120.00" online and offline (thermal, PDF, screen), never "1 × Rs120.00".
+- **Home offline:** when the till is offline or the session is an offline-PIN session, the hero says "Reports need an internet connection", not "Manager PIN needed".
+- Not checked on a device: the soft keyboard on the kg field (see `REAL_DEVICE_CHECKLIST.md`).
+- Supplier-return entry decides "kg line" from the receipt quantity having a fraction (the receipt line carries no flag): a kg receipt of an exact whole number returns in whole kg only.

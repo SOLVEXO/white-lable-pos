@@ -2484,7 +2484,7 @@ class PosRepository {
 
   /// Manual stock change. [reason]: restocked | damaged | correction | other (note required for other). When the server answers
   /// `POS_APPROVAL_REQUIRED`, ask a manager and call again with [approverToken] (sent as `x-pos-approver-token`).
-  Future<({bool success, String? message, String? code, Map<String, dynamic>? data})> adjustInventory(String storeId, String variantId, {required int delta, required String reason, String? note, String? locationId, String? approverToken}) async {
+  Future<({bool success, String? message, String? code, Map<String, dynamic>? data})> adjustInventory(String storeId, String variantId, {required num delta, required String reason, String? note, String? locationId, String? approverToken}) async {
     lastErrorCode = null;
     lastErrorReasons = const [];
     final payload = {'delta': delta, 'reason': reason, if (note != null && note.trim().isNotEmpty) 'note': note.trim(), if (locationId != null) 'locationId': locationId};
@@ -2561,7 +2561,7 @@ class PosRepository {
     return (success: r.success, message: r.message, code: r.code, count: r.data == null ? null : InvCount.fromJson(r.data!));
   }
 
-  Future<({bool success, String? message, String? code, InvCount? count})> enterInventoryCount(String storeId, String countId, String itemId, int countedQty) async {
+  Future<({bool success, String? message, String? code, InvCount? count})> enterInventoryCount(String storeId, String countId, String itemId, num countedQty) async {
     final r = await _invCountPost('inventoryCountEnter', '${_inv(storeId, 'counts')}/$countId/items/$itemId', {'countedQty': countedQty}, intent: '$countedQty');
     return (success: r.success, message: r.message, code: r.code, count: r.data == null ? null : InvCount.fromJson(r.data!));
   }

@@ -21,6 +21,7 @@ export 'components/app_network_image.dart';
 export 'components/fly_to_cart.dart';
 export 'components/product_tile.dart';
 export 'components/quantity_stepper.dart';
+export 'components/decimal_qty_input.dart';
 export 'components/category_chips.dart';
 export 'components/pin_pad.dart';
 export 'components/app_bottom_sheet.dart';
