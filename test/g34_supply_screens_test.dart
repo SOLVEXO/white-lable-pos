@@ -847,6 +847,35 @@ void main() {
       expect(find.text(r'$7.50'), findsOneWidget);
     });
 
+    testWidgets('FIX-10e: a kg receipt line of an exact whole number (2 kg) is returned by decimal weight (0.75 kg)', (t) async {
+      final j = receiptJson();
+      (j['lines'] as List).single
+        ..['qtyGood'] = 2
+        ..['qtyDamaged'] = 0
+        ..['soldByWeight'] = true;
+      final c = SupplierReturnController(receipt: SupplyReceipt.fromJson(j), repository: repo, storeId: 'st1', requestIdFactory: () => 'ret-kg')..onInit();
+      expect(c.lines.single.weighed, isTrue);
+      await pump(t, Scaffold(body: SingleChildScrollView(child: SupplierReturnSheet(controller: c))));
+      expect(find.byKey(const Key('decQtyField')), findsOneWidget);
+      await t.enterText(find.byKey(const Key('decQtyField')), '0.75');
+      await t.pump();
+      expect(c.lines.single.qty.value, 0.75);
+      Map<String, dynamic>? sent;
+      when(() => repo.createSupplierReturn('st1', any())).thenAnswer((i) async {
+        sent = i.positionalArguments[1] as Map<String, dynamic>;
+        return (success: true, message: null, code: null, result: SupplierReturnResult(id: 'x', returnNumber: 'SR-1', supplierName: 'Dev Supplies', reason: 'other', creditMinor: 100, cur: usd));
+      });
+      expect(await c.submit(), isTrue);
+      expect(((sent!['items'] as List).single as Map)['quantity'], 0.75);
+    });
+
+    testWidgets('a unit receipt line (no flag, whole numbers) keeps the whole-number stepper', (t) async {
+      final c = SupplierReturnController(receipt: receipt(), repository: repo, storeId: 'st1')..onInit();
+      expect(c.lines.single.weighed, isFalse);
+      await pump(t, Scaffold(body: SingleChildScrollView(child: SupplierReturnSheet(controller: c))));
+      expect(find.byKey(const Key('decQtyField')), findsNothing);
+    });
+
     testWidgets('EXCEEDS_RECEIPT is shown on the sheet', (t) async {
       final c = SupplierReturnController(receipt: receipt(), repository: repo, storeId: 'st1')..onInit();
       c.lines.single.qty.value = 3;

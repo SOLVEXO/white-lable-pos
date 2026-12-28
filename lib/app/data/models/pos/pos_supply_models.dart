@@ -318,9 +318,13 @@ class ReceiptLine {
     this.expiryDate,
     this.unitCostMinor,
     this.lineTotalMinor,
+    this.soldByWeight = false,
   });
   final String id, variantId, name;
   final String? poItemId, sku, lotId, lotNumber;
+
+  /// a kg item (the server states it from the variant): returned by decimal weight, even when the received amount is a whole number
+  final bool soldByWeight;
   final num qtyGood, qtyDamaged;
   final DateTime? expiryDate;
   final int? unitCostMinor, lineTotalMinor;
@@ -341,6 +345,7 @@ class ReceiptLine {
     expiryDate: _date(j['expiryDate']),
     unitCostMinor: _int(j['unitCostMinor']),
     lineTotalMinor: _int(j['lineTotalMinor']),
+    soldByWeight: j['soldByWeight'] == true,
   );
 }
 
