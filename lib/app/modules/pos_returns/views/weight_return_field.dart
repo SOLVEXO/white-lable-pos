@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_sale_model.dart';
+import 'package:solvexo_pos/app/modules/pos_home/widgets/weight_sheet.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
 /// FIX-2: how much of a WEIGHED line comes back — kilograms typed in (up to 3 decimals), or the whole remaining weight. [units] are grams.
@@ -39,7 +40,8 @@ class _WeightReturnFieldState extends State<WeightReturnField> {
   @override
   Widget build(BuildContext context) {
     final id = widget.id;
-    return Row(
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         SizedBox(
           width: 170, // FIX-10: 120 clipped the label ("Ret…") and pushed the kg suffix out of line
@@ -55,6 +57,15 @@ class _WeightReturnFieldState extends State<WeightReturnField> {
         ),
         const SizedBox(width: Space.s2),
         TextButton(key: Key('${widget.idPrefix}All_$id'), onPressed: () => widget.onGrams(widget.maxGrams), child: Text('All'.tr)),
+        IconButton(
+          key: Key('${widget.idPrefix}Sheet_$id'),
+          tooltip: 'Weight'.tr,
+          icon: const Icon(Icons.scale_rounded),
+          onPressed: () async {
+            final g = await WeightSheet.openForReturn(heading: 'Up to @a0'.trParams({'a0': weightText(widget.maxGrams)}), maxGrams: widget.maxGrams, initialGrams: widget.grams > 0 ? widget.grams : null);
+            if (g != null) widget.onGrams(g);
+          },
+        ),
       ],
     );
   }

@@ -35,9 +35,10 @@ class SystemPermissionGateway implements PermissionGateway {
         return [Permission.camera];
       case AppPermission.bluetooth:
         return Platform.isAndroid ? [Permission.bluetoothScan, Permission.bluetoothConnect] : [Permission.bluetooth];
-      case AppPermission.localNetwork:
       case AppPermission.notifications:
-        return null; // no API (iOS Local Network) / not used by this version
+        return [Permission.notification]; // "New online order" pushes (Android 13+ / iOS ask at runtime)
+      case AppPermission.localNetwork:
+        return null; // no API (iOS Local Network)
     }
   }
 
@@ -124,8 +125,8 @@ class PosPermissionsController extends GetxController with WidgetsBindingObserve
     PermissionRow(
       permission: AppPermission.notifications,
       title: 'Notifications'.tr,
-      why: 'This version sends no notifications, so nothing is asked.',
-      without: 'Nothing changes. Sync status is always on the Offline mode screen.',
+      why: 'Tells this till when a new online order arrives, even when the app is in the background. No customer details are in the notification.',
+      without: 'New online orders still appear in Orders → Online orders when you open the app, but you will not be alerted.',
     ),
   ];
 
