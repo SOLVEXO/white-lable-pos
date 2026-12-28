@@ -43,8 +43,9 @@ class ThermalPrinterService extends GetxController {
     PrintDispatcher? dispatcher,
     PrinterProfileStore? store,
     PrintPlatform? platform,
+    Duration keepAlive = Duration.zero,
   })  : platform = platform ?? currentPrintPlatform(),
-        dispatcher = dispatcher ?? PrintDispatcher(bluetooth: transport, network: networkTransport, reconnectDelay: reconnectDelay, platform: platform),
+        dispatcher = dispatcher ?? PrintDispatcher(bluetooth: transport, network: networkTransport, reconnectDelay: reconnectDelay, platform: platform, keepAlive: keepAlive),
         _store = store ?? PrinterProfileStore(),
         _bluetooth = transport ?? BluetoothPrinterTransport();
 
@@ -105,6 +106,14 @@ class ThermalPrinterService extends GetxController {
       final p = profiles[i];
       if (platform == PrintPlatform.ios && p.route == PrinterRoute.bluetoothClassic) profiles[i] = p.copyWith(route: PrinterRoute.ble);
     }
+  }
+
+  /// Opens the Bluetooth link of the label printer (else the receipt printer) in the background — app start, after unlock — so the first label
+  /// prints in seconds instead of waiting for the connect. Silent: no prompt, no error.
+  Future<void> warmUpPrinter() async {
+    final p = profileFor(PrinterRole.label) ?? receiptProfile;
+    if (p == null) return;
+    await dispatcher.warmUp(p);
   }
 
   PrinterProfile? get receiptProfile {
