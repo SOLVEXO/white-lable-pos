@@ -140,3 +140,20 @@ Method: a temporary in-app stopwatch from the Charge `onPressed` to the first po
 ### Not done — needs your input
 - **Push (item 1):** the brief had blanks: "COD order is / is NOT in the dashboard, number …". I haven't checked FCM. Please fill it in. Also note the app's Permissions screen says "This version sends no notifications", so push may be intentionally off in this build. The "push configured yes/no" owner-only check is not built yet.
 - **Labels (item 5):** the alignment and Tomatoes label results were blank, so no printer offset change and no reprint.
+
+---
+
+## Round 4 (W-FIX-12b) — advanced Weight sheet + push investigation
+
+### Push: what was wrong
+1. **The Permissions screen copy was stale.** Push (FCM, "New online order") has existed since L3.2 (`PushService`, token registration, `tillPush` capability). The screen still said "This version sends no notifications" and treated Notifications as "not required", so Android 13+'s notification permission was never explained. Fixed: it is a real permission row now, with copy about "New online orders".
+2. **No notification channel.** Added a high-importance "New online orders" channel (created in `MainActivity`, named as FCM's default in the manifest) so pushes get a heads-up banner and sound.
+3. **Production cannot send push.** New manager-PIN endpoint `GET /api/pos/push/status` (no key contents). On the phone, Settings → Notifications shows **"Push: not configured"** (`push_not_configured.png`) and **"Send test notification"** returns `400 PUSH_NOT_CONFIGURED`. So `FIREBASE_SERVICE_ACCOUNT` is missing or unreadable on the production API host. That is why no push ever arrived. The till side is fine: POST_NOTIFICATIONS is granted and the token registers (HTTP 201 on every start).
+4. **Needed from you:** set `FIREBASE_SERVICE_ACCOUNT` (base64 of the service-account JSON for Firebase project `solvexo-cec1a`, the project the app is built for) on the production API host and restart. Then the status should read "Push: ready" and the test button should deliver.
+
+New: `POST /api/pos/push/test` (manager PIN; harmless test to this till only) and the Settings → Notifications section ("ready / not configured / another Firebase project / till not registered").
+
+Test push **not delivered**: the server cannot send, so foreground / background arrival is untested.
+
+### Weight sheet
+Presets (100 g – 5 kg; tap sets, second tap / long-press adds), kg ±1 and g ±50/±100 steppers (min 0.001 kg, max 999 kg), own keypad with kg/g toggle (750 g ↔ 0.750 kg), By amount (rounded to 1 g, exact amount shown), live "0.750 kg × Rs200.00/kg = Rs150.00" line (always left-to-right), last 3 weights per product, disabled "Read from scale" wired to `ScaleHardware`. Also opens from the return / exchange weight fields. 12 widget tests (RTL, 360×800, tablet). Not yet viewed on the phone.
