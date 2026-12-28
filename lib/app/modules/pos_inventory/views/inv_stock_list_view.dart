@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/components/costs_hidden_note.dart';
 import 'package:get/get.dart';
@@ -201,7 +202,7 @@ class InvStockRowTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(row.unlimited ? '∞' : '${row.locationStock ?? row.stock}', key: Key('invRowQty_${row.variantId}'), style: t.amountMd.copyWith(color: p.textPrimary)),
-                if (row.locationStock != null && !row.unlimited) Text('of @a0 in store'.trParams({'a0': '${row.stock}'}), style: t.caption.copyWith(color: p.textMuted)) else InvStockBadge(row),
+                if (row.locationStock != null && !row.unlimited) Text('of @a0 in store'.trParams({'a0': formatQty(row.stock)}), style: t.caption.copyWith(color: p.textMuted)) else InvStockBadge(row),
               ],
             ),
             if (!selecting) Icon(Icons.chevron_right_rounded, color: p.textMuted),

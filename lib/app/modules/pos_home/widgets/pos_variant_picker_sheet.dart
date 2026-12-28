@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_product_model.dart';
@@ -28,7 +29,7 @@ class PosVariantPickerSheet extends StatelessWidget {
               child: AppCard(
                 color: p.fill,
                 radius: Radii.rMd,
-                semanticLabel: '${v.label}, ${v.unlimitedStock ? 'unlimited stock' : (v.stock > 0 ? '${v.stock} in stock' : 'out of stock')}, ${Money.format(v.price)}',
+                semanticLabel: '${v.label}, ${v.unlimitedStock ? 'unlimited stock' : (v.stock > 0 ? '${formatQty(v.stock, unit: v.soldByWeight ? 'kg' : null)} in stock' : 'out of stock')}, ${Money.format(v.price)}',
                 onTap: () {
                   Get.back(); // close this sheet FIRST: addToCart may open the "sell anyway?" dialog, which Get.back() would otherwise close instead
                   controller.addToCart(product, v);
@@ -43,7 +44,7 @@ class PosVariantPickerSheet extends StatelessWidget {
                           children: [
                             Text(v.label, style: context.type.subtitle.copyWith(color: p.textPrimary)),
                             Text(
-                              v.unlimitedStock ? 'Unlimited stock' : (v.stock > 0 ? '${v.stock} in stock' : 'Out of stock'),
+                              v.unlimitedStock ? 'Unlimited stock' : (v.stock > 0 ? '${formatQty(v.stock, unit: v.soldByWeight ? 'kg' : null)} in stock' : 'Out of stock'),
                               style: context.type.caption.copyWith(color: v.isAvailable ? p.textMuted : p.dangerFg),
                             ),
                           ],

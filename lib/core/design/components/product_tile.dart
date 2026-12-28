@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +27,7 @@ class ProductTile extends StatelessWidget {
     this.unlimited = false,
     this.cartKey,
     this.inCartQty = 0,
+    this.inCartLabel,
     this.onLongPress,
     this.tapWhenSoldOut = false,
   });
@@ -37,7 +39,7 @@ class ProductTile extends StatelessWidget {
   /// Long-press: the product detail (variants, stock, SKU) instead of adding.
   final VoidCallback? onLongPress;
   final String? imageUrl;
-  final int? stock;
+  final num? stock; // decimal kg for a weighed item
   final int stockCapacity;
   final bool unlimited;
   final GlobalKey? cartKey;
@@ -47,6 +49,9 @@ class ProductTile extends StatelessWidget {
 
   /// Shows an accent count badge when > 0.
   final int inCartQty;
+
+  /// What the in-cart badge says when it is not the plain count — a weighed item shows its weight ("0.300 kg")
+  final String? inCartLabel;
 
   bool get _soldOut => !unlimited && stock != null && stock! <= 0;
 
@@ -58,7 +63,7 @@ class ProductTile extends StatelessWidget {
       button: true,
       enabled: enabled,
       label:
-          '$name, $priceText${_soldOut ? ', sold out' : ''}${inCartQty > 0 ? ', $inCartQty in cart' : ''}',
+          '$name, $priceText${_soldOut ? ', sold out' : ''}${inCartQty > 0 ? ', ${inCartLabel ?? inCartQty} in cart' : ''}',
       excludeSemantics: true,
       onTap: enabled ? onAdd : null,
       child: PressScale(
@@ -140,7 +145,7 @@ class ProductTile extends StatelessWidget {
                                       borderRadius: Radii.rFull,
                                     ),
                                     child: Text(
-                                      '$inCartQty',
+                                      inCartLabel ?? '$inCartQty',
                                       style: context.type.amountMd.copyWith(
                                         fontSize: 13,
                                         color: p.onAccent,
@@ -248,7 +253,7 @@ class _StockBadge extends StatelessWidget {
     required this.capacity,
     required this.unlimited,
   });
-  final int? stock;
+  final num? stock;
   final int capacity;
   final bool unlimited;
 
@@ -284,7 +289,7 @@ class _StockBadge extends StatelessWidget {
                   color: p.textSecondary,
                 )
               : Text(
-                  '${stock! > 99 ? '99+' : stock}',
+                  stock! > 99 ? '99+' : formatQty(stock!),
                   style: context.type.caption.copyWith(
                     fontSize: 10,
                     color: p.textPrimary,

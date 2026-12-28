@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -54,7 +55,7 @@ String minorPlain(int minor, int exponent) {
   return '${neg ? '-' : ''}$whole.${digits.substring(digits.length - exponent)}';
 }
 
-String _num(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+String _num(num v) => formatQty(v); // decimal kg keeps 3 decimals max, no float noise
 String _pct(double? v) => v == null ? '' : v.toStringAsFixed(1);
 
 String hourLabel(int h) => '${h.toString().padLeft(2, '0')}:00';

@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
@@ -386,7 +387,7 @@ class InvVarianceReview extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: t.subtitle.copyWith(color: p.textPrimary),
                               ),
-                              Text('System @a0  →  Counted @a1'.trParams({'a0': '${i.systemQty}', 'a1': '${i.countedQty}'}), style: t.caption.copyWith(color: p.textMuted)),
+                              Text('System @a0  →  Counted @a1'.trParams({'a0': formatQty(i.systemQty), 'a1': formatQty(i.countedQty ?? 0)}), style: t.caption.copyWith(color: p.textMuted)),
                             ],
                           ),
                         ),

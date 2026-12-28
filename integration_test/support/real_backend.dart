@@ -191,7 +191,7 @@ class Till {
     return {for (final p in page.items) for (final v in p.variants) v.sku: p.productId};
   }
 
-  Future<int> stockOf(String sku) async => (await variantsBySku())[sku]!.stock;
+  Future<int> stockOf(String sku) async => (await variantsBySku())[sku]!.stock.toInt();
 
   Future<Map<String, dynamic>> line(String sku, int qty) async {
     final v = (await variantsBySku())[sku]!;

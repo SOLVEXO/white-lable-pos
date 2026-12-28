@@ -208,7 +208,7 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
                                 final t = Motion.emphasized.transform(_paper.value);
                                 return FractionalTranslation(translation: Offset(0, 1 - t), child: Opacity(opacity: t.clamp(0.0, 1.0), child: child));
                               },
-                              child: _Paper(receipt: r, offline: offline, natural: short),
+                              child: _Paper(receipt: r, offline: offline, natural: true),
                             ),
                           ),
                   ),
@@ -254,8 +254,9 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
   }
 }
 
-/// The receipt's place on the page: all the free height on a normal screen, a fixed 300 on a short one (the page scrolls then).
-Widget _slot({required bool short, required Widget child}) => short ? child : Expanded(child: child);
+/// The receipt's place on the page. It always takes the height its lines need (no empty gap between the items and the totals on a tall screen);
+/// on a normal screen it sits at the top of the free height and scrolls only if it is longer than that, on a short one the whole page scrolls.
+Widget _slot({required bool short, required Widget child}) => short ? child : Expanded(child: Align(alignment: Alignment.topCenter, child: SingleChildScrollView(key: const Key('receiptScroll'), child: child)));
 
 class _Paper extends StatelessWidget {
   const _Paper({required this.receipt, required this.offline, this.natural = false});

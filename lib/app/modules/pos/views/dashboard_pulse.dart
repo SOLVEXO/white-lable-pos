@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
@@ -79,7 +80,7 @@ class DashboardPulse extends StatelessWidget {
                 for (final tp in d.topProducts)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: Space.s1),
-                    child: Row(children: [Expanded(child: Text(tp.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.body.copyWith(color: p.textPrimary))), Text('×${tp.qty}', style: t.caption.copyWith(color: p.textMuted)), const SizedBox(width: Space.s3), AmountText(_m(tp.revenue), style: t.amountMd, color: p.textPrimary, animate: false)]),
+                    child: Row(children: [Expanded(child: Text(tp.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.body.copyWith(color: p.textPrimary))), Text('×${formatQty(tp.qty, unit: tp.unit)}', style: t.caption.copyWith(color: p.textMuted)), const SizedBox(width: Space.s3), AmountText(_m(tp.revenue), style: t.amountMd, color: p.textPrimary, animate: false)]),
                   ),
               ],
             ),
@@ -118,7 +119,7 @@ class DashboardPulse extends StatelessWidget {
             child: Column(
               children: [
                 for (final ls in d.lowStock.take(5))
-                  Padding(padding: const EdgeInsets.symmetric(vertical: Space.s1), child: Row(children: [Expanded(child: Text(ls.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.body.copyWith(color: p.textPrimary))), StatusBadge('${ls.stock} left', tone: ls.stock <= 3 ? StatusTone.danger : StatusTone.warning)])),
+                  Padding(padding: const EdgeInsets.symmetric(vertical: Space.s1), child: Row(children: [Expanded(child: Text(ls.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.body.copyWith(color: p.textPrimary))), StatusBadge('${formatQty(ls.stock)} left', tone: ls.stock <= 3 ? StatusTone.danger : StatusTone.warning)])),
               ],
             ),
           ),

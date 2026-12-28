@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/components/costs_hidden_note.dart';
 import 'package:get/get.dart';
@@ -70,7 +71,7 @@ class InvDetailView extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      r.unlimited ? 'Unlimited stock' : '${r.stock} on hand',
+                      r.unlimited ? 'Unlimited stock' : '${formatQty(r.stock)} on hand',
                       key: const Key('invDetailStock'),
                       style: t.display.copyWith(color: p.textPrimary),
                     ),
@@ -79,8 +80,8 @@ class InvDetailView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: Space.s3),
-              _kv(context, 'Committed (held for orders)', '${r.committed}', key: const Key('invDetailCommitted')),
-              _kv(context, 'Damaged', '${r.damaged}', key: const Key('invDetailDamaged')),
+              _kv(context, 'Committed (held for orders)', formatQty(r.committed), key: const Key('invDetailCommitted')),
+              _kv(context, 'Damaged', formatQty(r.damaged), key: const Key('invDetailDamaged')),
               if (r.reorderPoint != null) _kv(context, 'Reorder point', '${r.reorderPoint}'),
               if (r.trackLots) _kv(context, 'Expired units', '${r.expiredUnits}', key: const Key('invDetailExpired')),
               if (r.trackLots && r.nextExpiryAt != null) _kv(context, 'Next expiry', invDate(r.nextExpiryAt), key: const Key('invDetailNextExpiry')),
@@ -108,7 +109,7 @@ class InvDetailView extends StatelessWidget {
                     Expanded(
                       child: Text(l.name, style: t.body.copyWith(color: p.textPrimary)),
                     ),
-                    Text('${l.stock}', style: t.amountMd.copyWith(color: p.textPrimary)),
+                    Text(formatQty(l.stock), style: t.amountMd.copyWith(color: p.textPrimary)),
                   ],
                 ),
               ),
@@ -211,7 +212,7 @@ class _LotTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.s3),
-            Text('${lot.remaining}', style: t.amountMd.copyWith(color: p.textPrimary)),
+            Text(formatQty(lot.remaining), style: t.amountMd.copyWith(color: p.textPrimary)),
           ],
         ),
       ),

@@ -1,5 +1,6 @@
 // G3.2 elsewhere on the till: the Home "Expiring soon" row (managers / owners only), the lot flags in Needs attention in plain words,
 // the lots on an order's lines, and the "Store credit" tender label on the documents.
+import 'package:solvexo_pos/app/data/models/pos/pos_report_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -88,7 +89,10 @@ void main() {
         final inv = _MockInventoryRepository();
         when(() => pos.getDashboard(any())).thenAnswer((_) async => dashboard);
         when(() => pos.getSessionReport(any())).thenAnswer((_) async => null);
-        when(() => pos.getDailyReport(any())).thenAnswer((_) async => null);
+        when(() => pos.getDailyReport(any())).thenAnswer((_) async {
+      ReportFailureLog.last = ReportFailure.pinRequired; // these tests are about other cards: keep the one-line "Manager PIN needed" hero
+      return null;
+    });
         when(
           () => pos.getRangeReport(
             any(),

@@ -85,7 +85,7 @@ class PoFormController extends GetxController {
       final ex = cur.value?.exponent ?? 2;
       lines.assignAll([
         for (final i in o.items)
-          PoFormLine(variantId: i.variantId, name: i.name, sku: i.sku, optionsLabel: i.optionsLabel, qty: i.ordered, costText: i.unitCostMinor == null ? '' : supplyMinorToText(i.unitCostMinor!, ex)),
+          PoFormLine(variantId: i.variantId, name: i.name, sku: i.sku, optionsLabel: i.optionsLabel, qty: i.ordered.round(), costText: i.unitCostMinor == null ? '' : supplyMinorToText(i.unitCostMinor!, ex)),
       ]);
     } else if (presetSupplierId != null && supplier.value == null) {
       supplier.value = suppliers.firstWhereOrNull((s) => s.id == presetSupplierId);

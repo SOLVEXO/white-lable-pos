@@ -15,7 +15,7 @@ class InvAdjustController extends GetxController {
       _storeIdOverride = storeId,
       _approval = approval ?? ManagerApproval.request;
   final String variantId;
-  final int currentStock;
+  final num currentStock;
   final String? locationId;
   final PosRepository _repo;
   final String? _storeIdOverride;

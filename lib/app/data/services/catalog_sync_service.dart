@@ -112,7 +112,9 @@ class CatalogSyncService extends GetxController with WidgetsBindingObserver {
       for (var guard = 0; guard < 400; guard++) {
         final page = await _repo.getCatalogDelta(storeId, updatedSince: since, cursor: cursor, limit: pageSize);
         if (page == null) {
-          reach?.reportFailure();
+          // a null page is any failure (a parse problem, a 4xx/5xx on this one route, no connection): only a REAL probe says whether the server is
+          // unreachable, so one bad answer never flips the status pill to "Offline" while the server is up
+          if (reach != null) await reach.check(force: true);
           if (changed > 0) revision.value++;
           return; // keep what we have; try again next time
         }

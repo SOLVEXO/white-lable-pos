@@ -3,6 +3,8 @@
 library;
 
 int _int(dynamic v) => v is num ? v.toInt() : 0;
+/// A quantity: whole units, or decimal kg for a weighed item.
+num _q(dynamic v) => v is num ? v : 0;
 String? _str(dynamic v) {
   if (v == null) return null;
   final s = '$v';
@@ -36,10 +38,10 @@ class StockTransfer {
   });
   final String id, productName, fromLocationName, toLocationName, status;
   final String? variantLabel, sku, note, transferredByName, receivedByName;
-  final int quantity, receivedQuantity;
+  final num quantity, receivedQuantity;
   final DateTime? createdAt, receivedAt;
 
-  int get outstanding => (quantity - receivedQuantity).clamp(0, quantity);
+  num get outstanding => (quantity - receivedQuantity).clamp(0, quantity);
   bool get open => status == 'in_transit' || status == 'partially_received';
 
   /// cancel only before anything arrived (the server decides)
@@ -62,8 +64,8 @@ class StockTransfer {
     sku: _str(j['sku']),
     fromLocationName: '${j['fromLocationName'] ?? ''}',
     toLocationName: '${j['toLocationName'] ?? ''}',
-    quantity: _int(j['quantity']),
-    receivedQuantity: _int(j['receivedQuantity']),
+    quantity: _q(j['quantity']),
+    receivedQuantity: _q(j['receivedQuantity']),
     status: '${j['status'] ?? 'in_transit'}',
     createdAt: _date(j['createdAt']),
     receivedAt: _date(j['receivedAt']),
@@ -80,7 +82,8 @@ class ExpiringLot {
   final String lotId, lotNumber, variantId, productName;
   final String? sku;
   final DateTime? expiryDate;
-  final int remaining, daysLeft;
+  final num remaining;
+  final int daysLeft;
 
   /// at cost; only for roles that see cost
   final int? valueMinor;
@@ -99,7 +102,7 @@ class ExpiringLot {
     sku: _str(j['sku']),
     productName: '${j['productName'] ?? ''}',
     expiryDate: _date(j['expiryDate']),
-    remaining: _int(j['remaining']),
+    remaining: _q(j['remaining']),
     daysLeft: _int(j['daysLeft']),
     valueMinor: j['valueMinor'] is num ? (j['valueMinor'] as num).toInt() : null,
   );

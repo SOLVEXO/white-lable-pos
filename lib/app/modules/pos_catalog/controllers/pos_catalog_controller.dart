@@ -87,7 +87,7 @@ class PosCatalogItemController extends GetxController {
   final RxBool saving = false.obs;
   final RxnString error = RxnString();
   final RxnString info = RxnString();
-  final RxInt stock = 0.obs;
+  final Rx<num> stock = Rx<num>(0); // decimal kg for a weighed item
   final RxBool isManager = false.obs;
 
   /// P2: the server's verdict on the typed barcode (null = fine / not checked) and the generate button's state.

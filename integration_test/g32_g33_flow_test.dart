@@ -229,7 +229,7 @@ void main() {
       sold = c.lastSale.value;
       expect(sold, isNotNull, reason: 'the manager-approved sale of the expired lot went through');
       expect(sold!.items.single.soldExpired, isTrue);
-      final expiredPart = sold.items.single.lots.where((l) => l.expired).fold<int>(0, (a, l) => a + l.qty);
+      final expiredPart = sold.items.single.lots.where((l) => l.expired).fold<int>(0, (a, l) => a + l.qty.toInt());
       expect(expiredPart, 2, reason: 'only the 2 units the sellable lots could not cover come from the expired lot');
       final afterOverride = await detailOf(t, vid);
       expect({for (final l in afterOverride.lots) l.lotNumber: l.remaining}['LOT-OLD'], 2, reason: 'LOT-OLD fell from 4 to 2');

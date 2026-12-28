@@ -6,6 +6,8 @@ import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 /// (`...Minor`) next to the response's own currency and exponent ([InvCur]). A field the server leaves out (a cashier never gets costs)
 /// stays null and nothing is rendered for it; there is no fallback currency.
 int? _int(dynamic v) => v is num ? v.toInt() : null;
+/// A quantity: whole units, or decimal kg for a weighed item (JSON keeps 19 an int and 19.25 a double, so a `num` prints right either way).
+num? _numQ(dynamic v) => v is num ? v : null;
 String? _str(dynamic v) {
   final s = v is String ? v.trim() : null;
   return s == null || s.isEmpty ? null : s;
@@ -171,7 +173,7 @@ class PoLine {
   final String id, variantId, productId, name;
   final String? sku;
   final List<String> options;
-  final int ordered, received, damaged, returned, remaining;
+  final num ordered, received, damaged, returned, remaining;
 
   /// absent for a cashier (the server hides costs)
   final int? unitCostMinor, lineTotalMinor;
@@ -194,11 +196,11 @@ class PoLine {
       for (final o in (j['options'] as List? ?? const []))
         if (o is Map) '${o['value'] ?? o['name'] ?? ''}' else '$o',
     ].where((e) => e.isNotEmpty).toList(),
-    ordered: _int(j['quantityOrdered']) ?? 0,
-    received: _int(j['quantityReceived']) ?? 0,
-    damaged: _int(j['quantityDamaged']) ?? 0,
-    returned: _int(j['quantityReturned']) ?? 0,
-    remaining: _int(j['quantityRemaining']) ?? 0,
+    ordered: _numQ(j['quantityOrdered']) ?? 0,
+    received: _numQ(j['quantityReceived']) ?? 0,
+    damaged: _numQ(j['quantityDamaged']) ?? 0,
+    returned: _numQ(j['quantityReturned']) ?? 0,
+    remaining: _numQ(j['quantityRemaining']) ?? 0,
     unitCostMinor: _int(j['unitCostMinor']),
     lineTotalMinor: _int(j['lineTotalMinor']),
     trackLots: j['trackLots'] == true,
@@ -241,7 +243,7 @@ class PurchaseOrder {
   bool get hasCosts => totalMinor != null;
   bool get receivable => PoStatus.receivable(status);
   bool get partlyReceived => status == PoStatus.partiallyReceived;
-  int get remainingUnits => items.fold(0, (s, i) => s + i.remaining);
+  num get remainingUnits => items.fold<num>(0, (s, i) => s + i.remaining);
 
   factory PurchaseOrder.fromJson(Map<String, dynamic> j) => PurchaseOrder(
     id: _id(j),
@@ -314,12 +316,12 @@ class ReceiptLine {
   });
   final String id, variantId, name;
   final String? poItemId, sku, lotId, lotNumber;
-  final int qtyGood, qtyDamaged;
+  final num qtyGood, qtyDamaged;
   final DateTime? expiryDate;
   final int? unitCostMinor, lineTotalMinor;
 
   /// good + damaged: what can still go back to the supplier (before earlier returns)
-  int get qtyTotal => qtyGood + qtyDamaged;
+  num get qtyTotal => qtyGood + qtyDamaged;
 
   factory ReceiptLine.fromJson(Map<String, dynamic> j) => ReceiptLine(
     id: _id(j),
@@ -327,8 +329,8 @@ class ReceiptLine {
     name: j['name'] as String? ?? '',
     poItemId: _str(j['poItemId']),
     sku: _str(j['sku']),
-    qtyGood: _int(j['qtyGood']) ?? 0,
-    qtyDamaged: _int(j['qtyDamaged']) ?? 0,
+    qtyGood: _numQ(j['qtyGood']) ?? 0,
+    qtyDamaged: _numQ(j['qtyDamaged']) ?? 0,
     lotId: _str(j['lotId']),
     lotNumber: _str(j['lotNumber']),
     expiryDate: _date(j['expiryDate']),
@@ -417,7 +419,8 @@ class SuppliedProduct {
   final String variantId, name;
   final String? sku;
   final List<String> options;
-  final int orderedQty, receivedQty, orders;
+  final num orderedQty, receivedQty;
+  final int orders;
   final DateTime? lastOrderedAt;
   final int? lastUnitCostMinor;
   factory SuppliedProduct.fromJson(Map<String, dynamic> j) => SuppliedProduct(
@@ -425,8 +428,8 @@ class SuppliedProduct {
     name: j['name'] as String? ?? '',
     sku: j['sku'] as String?,
     options: [for (final o in (j['options'] as List? ?? const [])) if (o is Map) '${o['value'] ?? ''}'].where((e) => e.isNotEmpty).toList(),
-    orderedQty: _int(j['orderedQty']) ?? 0,
-    receivedQty: _int(j['receivedQty']) ?? 0,
+    orderedQty: _numQ(j['orderedQty']) ?? 0,
+    receivedQty: _numQ(j['receivedQty']) ?? 0,
     orders: _int(j['orders']) ?? 0,
     lastOrderedAt: _date(j['lastOrderedAt']),
     lastUnitCostMinor: _int(j['lastUnitCostMinor']),
@@ -462,7 +465,7 @@ class SupplierReturnResult {
   final int? creditMinor;
   final bool duplicate;
   final InvCur? cur;
-  final List<({String name, int quantity})> items;
+  final List<({String name, num quantity})> items;
   factory SupplierReturnResult.fromJson(Map<String, dynamic> j) {
     final r = _map(j['return']);
     return SupplierReturnResult(
@@ -473,7 +476,7 @@ class SupplierReturnResult {
       creditMinor: _int(r['creditMinor']),
       duplicate: j['duplicate'] == true,
       cur: InvCur.fromJson(j),
-      items: [for (final i in _maps(r['items'])) (name: i['name'] as String? ?? '', quantity: _int(i['quantity']) ?? 0)],
+      items: [for (final i in _maps(r['items'])) (name: i['name'] as String? ?? '', quantity: _numQ(i['quantity']) ?? 0)],
     );
   }
 }

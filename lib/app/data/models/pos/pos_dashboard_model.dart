@@ -10,9 +10,9 @@ class PosDashboard {
   final double average;
   final double refunds;
   final int refundsCount;
-  final List<({String name, int qty, double revenue})> topProducts;
+  final List<({String name, num qty, String? unit, double revenue})> topProducts;
   final List<({String method, int count, double total})> paymentMix;
-  final List<({String name, int stock})> lowStock;
+  final List<({String name, num stock})> lowStock;
   final int lowStockCount;
   final List<({String? employeeName, DateTime? openedAt, double totalSales, int transactions})> shifts;
   final int salesNeedingReview;
@@ -64,12 +64,12 @@ class PosDashboard {
       average: d(s['avgTransactionValue']),
       refunds: d(s['refundsTotal']),
       refundsCount: (s['refundsCount'] as num?)?.toInt() ?? 0,
-      topProducts: [for (final p in (j['topProducts'] as List? ?? const [])) (name: (p as Map)['name'] as String? ?? '', qty: (p['qty'] as num?)?.toInt() ?? 0, revenue: d(p['revenue']))],
+      topProducts: [for (final p in (j['topProducts'] as List? ?? const [])) (name: (p as Map)['name'] as String? ?? '', qty: (p['qty'] as num?) ?? 0, unit: p['unit'] as String?, revenue: d(p['revenue']))],
       paymentMix: [
         for (final e in pay.entries)
           if (((e.value as Map)['count'] as num? ?? 0) > 0) (method: e.key, count: ((e.value as Map)['count'] as num).toInt(), total: d((e.value as Map)['total'])),
       ],
-      lowStock: [for (final p in (low?['items'] as List? ?? const [])) (name: (p as Map)['name'] as String? ?? '', stock: (p['stock'] as num?)?.toInt() ?? 0)],
+      lowStock: [for (final p in (low?['items'] as List? ?? const [])) (name: (p as Map)['name'] as String? ?? '', stock: (p['stock'] as num?) ?? 0)],
       lowStockCount: (low?['count'] as num?)?.toInt() ?? ((low?['items'] as List?)?.length ?? 0),
       shifts: [
         for (final x in (j['shifts'] as List? ?? const []))

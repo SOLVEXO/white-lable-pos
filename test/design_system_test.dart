@@ -267,6 +267,13 @@ void main() {
       expect(find.text('Sold out'), findsOneWidget);
     });
 
+    testWidgets('FIX-10c ProductTile: a weighed item shows its weight and kg stock, not grams / a truncated count', (tester) async {
+      await tester.pumpWidget(_host(SizedBox(height: 220, width: 180, child: ProductTile(name: 'Tomatoes', priceText: 'Rs200.00', stock: 19.5, inCartQty: 300, inCartLabel: '0.300 kg', onAdd: () {}))));
+      expect(find.text('0.300 kg'), findsOneWidget);
+      expect(find.text('300'), findsNothing);
+      expect(find.text('19.5'), findsOneWidget);
+    });
+
     testWidgets('CategoryChips reports selection', (tester) async {
       var sel = 0;
       await tester.pumpWidget(_host(StatefulBuilder(builder: (c, set) => CategoryChips(labels: const ['All', 'Dairy', 'Drinks'], selectedIndex: sel, onSelected: (i) => set(() => sel = i)))));

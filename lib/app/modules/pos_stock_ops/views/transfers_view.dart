@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'dart:async';
 
@@ -87,7 +88,7 @@ class _TransferCard extends StatelessWidget {
     final ok = await Get.dialog<bool>(
       AlertDialog(
         title: Text('Cancel this transfer?'.tr),
-        content: Text('@a0 × @a1 go back to @a2.'.trParams({'a0': '${t.quantity}', 'a1': t.itemName, 'a2': t.fromLocationName})),
+        content: Text('@a0 × @a1 go back to @a2.'.trParams({'a0': formatQty(t.quantity), 'a1': t.itemName, 'a2': t.fromLocationName})),
         actions: [
           TextButton(onPressed: () => Get.back(result: false), child: Text('Keep it'.tr)),
           TextButton(key: const Key('transferCancelConfirm'), onPressed: () => Get.back(result: true), child: Text('Cancel transfer'.tr)),

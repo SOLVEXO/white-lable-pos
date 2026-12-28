@@ -145,7 +145,7 @@ class InventoryRepository {
   Future<({bool success, String? message})> adjustVariantStock({
     required String storeId,
     required String variantId,
-    required int delta,
+    required num delta,
     required String reason,
     String? note,
   }) async {

@@ -55,7 +55,7 @@ class PosCreditNoteLine {
   final String name;
   final String sku;
   final String? hsCode;
-  final int qty;
+  final num qty;
   final int netMinor;
   final int taxMinor;
   final int totalMinor;
@@ -67,7 +67,7 @@ class PosCreditNoteLine {
         name: j['name'] as String? ?? '',
         sku: j['sku'] as String? ?? '',
         hsCode: j['hsCode'] as String?,
-        qty: (j['qty'] as num?)?.toInt() ?? 0,
+        qty: (j['qty'] as num?) ?? 0,
         netMinor: (j['netMinor'] as num?)?.toInt() ?? 0,
         taxMinor: (j['taxMinor'] as num?)?.toInt() ?? 0,
         totalMinor: (j['totalMinor'] as num?)?.toInt() ?? 0,

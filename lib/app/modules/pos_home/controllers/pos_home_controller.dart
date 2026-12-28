@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:solvexo_pos/core/design/components/app_dialog.dart' show AppDialog;
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:solvexo_pos/app/data/services/online_gate.dart';
@@ -826,6 +827,14 @@ class PosHomeController extends GetxController {
 
   bool get canCharge =>
       hasItems && paymentCheck.covered && !isDiscountBlocked && !isDiscountInvalid && !PosEntitlementService.isRestricted && customerSaleIssue == null;
+
+  /// A weighed product in the cart shows its weight on the grid tile ("0.300 kg"), not the grams as a count. Null for a unit item.
+  String? cartWeightLabelFor(PosProductModel p) {
+    final lines = cartItems.where((c) => c.product.productId == p.productId && c.byWeight);
+    if (lines.isEmpty) return null;
+    final grams = lines.fold<int>(0, (n, c) => n + c.quantity.value);
+    return formatQty(grams / 1000, unit: 'kg');
+  }
 
   int cartQtyFor(PosProductModel p, [PosProductVariant? v]) {
     // every line of this product / variant (G4.5: different options are different lines)

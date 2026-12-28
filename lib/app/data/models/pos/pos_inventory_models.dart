@@ -32,6 +32,8 @@ class InvCur {
 }
 
 int? _int(dynamic v) => v is num ? v.toInt() : null;
+/// A quantity: whole units, or decimal kg for a weighed item (JSON keeps 19 an int and 19.25 a double, so a `num` prints right either way).
+num? _numQ(dynamic v) => v is num ? v : null;
 List<Map<String, dynamic>> _maps(dynamic v) => v is List
     ? [
         for (final e in v)
@@ -124,7 +126,7 @@ class InvRow {
   });
 
   /// G5.1: the quantity at the location the list is filtered by (null = the list is not filtered by a location)
-  final int? locationStock;
+  final num? locationStock;
 
   final String variantId, productId, productName, sku;
   final String? image, barcode;
@@ -132,14 +134,14 @@ class InvRow {
   /// the selling price in minor units (P3 labels); null from an older server that does not send it
   final int? priceMinor;
   final List<String> options;
-  final int stock, committed, damaged;
+  final num stock, committed, damaged;
   final bool unlimited, trackLots, out, low;
 
   /// G5.2: serial-tracked (receiving asks one serial per unit)
   final bool trackSerials;
   final int? reorderPoint, costMinor, valueMinor;
   /// G3.2: units of lots already past their expiry date, and the nearest expiry among the lots still in stock
-  final int expiredUnits;
+  final num expiredUnits;
   final DateTime? nextExpiryAt;
   /// set when the row itself states its currency (the barcode lookup); list rows use the page's
   final InvCur? cur;
@@ -159,9 +161,9 @@ class InvRow {
       for (final o in (j['options'] as List? ?? const []))
         if (o is Map) '${o['value'] ?? o['name'] ?? ''}' else '$o',
     ].where((e) => e.isNotEmpty).toList(),
-    stock: _int(j['stock']) ?? 0,
-    committed: _int(j['committed']) ?? 0,
-    damaged: _int(j['damaged']) ?? 0,
+    stock: _numQ(j['stock']) ?? 0,
+    committed: _numQ(j['committed']) ?? 0,
+    damaged: _numQ(j['damaged']) ?? 0,
     unlimited: j['unlimited'] == true,
     trackLots: j['trackLots'] == true,
     trackSerials: j['trackSerials'] == true,
@@ -170,10 +172,10 @@ class InvRow {
     low: j['low'] == true,
     costMinor: _int(j['costMinor']),
     valueMinor: _int(j['valueMinor']),
-    expiredUnits: _int(j['expiredUnits']) ?? 0,
+    expiredUnits: _numQ(j['expiredUnits']) ?? 0,
     nextExpiryAt: DateTime.tryParse('${j['nextExpiryAt'] ?? ''}')?.toLocal(),
     cur: InvCur.fromJson(j),
-    locationStock: _int(j['locationStock']),
+    locationStock: _numQ(j['locationStock']),
   );
 }
 
@@ -191,14 +193,14 @@ class InvPage<T> {
 class InvLocationStock {
   const InvLocationStock(this.locationId, this.name, this.stock);
   final String locationId, name;
-  final int stock;
+  final num stock;
 }
 
 class InvLot {
   const InvLot({required this.lotId, required this.lotNumber, this.expiryDate, required this.remaining, this.costMinor});
   final String lotId, lotNumber;
   final DateTime? expiryDate;
-  final int remaining;
+  final num remaining;
   final int? costMinor;
 
   /// Days until expiry counted from [now] (negative = already expired); null when the lot has no expiry.
@@ -213,7 +215,7 @@ class InvLot {
     lotId: '${j['lotId'] ?? ''}',
     lotNumber: '${j['lotNumber'] ?? ''}',
     expiryDate: DateTime.tryParse('${j['expiryDate'] ?? ''}')?.toLocal(),
-    remaining: _int(j['remaining']) ?? 0,
+    remaining: _numQ(j['remaining']) ?? 0,
     costMinor: _int(j['costMinor']),
   );
 }
@@ -235,7 +237,7 @@ class InvMovement {
 
   final String id, type;
   final DateTime? at;
-  final int qtyDelta, damagedDelta;
+  final num qtyDelta, damagedDelta;
   final String? reason, note, productName, sku, variantId;
   final int? unitCostMinor;
 
@@ -248,8 +250,8 @@ class InvMovement {
     id: '${j['id'] ?? j['_id'] ?? ''}',
     at: DateTime.tryParse('${j['at'] ?? ''}')?.toLocal(),
     type: j['type'] as String? ?? '',
-    qtyDelta: _int(j['qtyDelta']) ?? 0,
-    damagedDelta: _int(j['damagedDelta']) ?? 0,
+    qtyDelta: _numQ(j['qtyDelta']) ?? 0,
+    damagedDelta: _numQ(j['damagedDelta']) ?? 0,
     reason: j['reason'] as String?,
     note: j['note'] as String?,
     productName: j['productName'] as String?,
@@ -302,7 +304,7 @@ class InvDetail {
 
   factory InvDetail.fromJson(Map<String, dynamic> j) => InvDetail(
     row: InvRow.fromJson(j),
-    locations: [for (final l in _maps(j['locations'])) InvLocationStock('${l['locationId'] ?? ''}', l['name'] as String? ?? '', _int(l['stock']) ?? 0)],
+    locations: [for (final l in _maps(j['locations'])) InvLocationStock('${l['locationId'] ?? ''}', l['name'] as String? ?? '', _numQ(l['stock']) ?? 0)],
     lots: [for (final l in _maps(j['lots'])) InvLot.fromJson(l)],
     recentMovements: [for (final m in _maps(j['recentMovements'])) InvMovement.fromJson(m)],
     ledgerStartsAt: DateTime.tryParse('${j['ledgerStartsAt'] ?? ''}')?.toLocal(),
@@ -315,10 +317,10 @@ class InvCountItem {
   InvCountItem({required this.id, required this.variantId, required this.productName, this.sku = '', this.barcode, required this.systemQty, this.countedQty});
   final String id, variantId, productName, sku;
   final String? barcode;
-  final int systemQty;
-  final int? countedQty;
+  final num systemQty;
+  final num? countedQty;
 
-  int? get variance => countedQty == null ? null : countedQty! - systemQty;
+  num? get variance => countedQty == null ? null : countedQty! - systemQty;
 
   factory InvCountItem.fromJson(Map<String, dynamic> j) => InvCountItem(
     id: '${j['_id'] ?? j['id'] ?? ''}',
@@ -326,8 +328,8 @@ class InvCountItem {
     productName: j['productName'] as String? ?? '',
     sku: j['sku'] as String? ?? '',
     barcode: j['barcode'] as String?,
-    systemQty: _int(j['systemQty']) ?? 0,
-    countedQty: _int(j['countedQty']),
+    systemQty: _numQ(j['systemQty']) ?? 0,
+    countedQty: _numQ(j['countedQty']),
   );
 }
 

@@ -123,3 +123,50 @@ The summary tile reads "Sales (loaded) Rs9,000.00 · 18 txns · 20 of 45 loaded"
 
 ## Left as found
 App signed in, register open, English language, on More. Cart cleared. Wi-Fi and mobile data re-enabled. Test data above remains on the Jami store (PO-000001 draft, gift card Rs300, one extra Rs500 sale).
+
+## Simulator check 2026-12-28 (iPhone 17 Pro Max simulator, prod API, Jami store, debug build)
+
+No real phone was available, so everything below ran on the iOS simulator. All PINs were typed by the owner.
+
+### N9 (PIN gate)
+- **Cold start after install** (keychain kept): PIN screen, email empty, no sign-in for 70 s. Pass.
+- **`simctl terminate` + relaunch:** PIN screen. Pass.
+- **Idle auto-lock:** after 5.5 min idle the lock overlay showed ("Locked – … enter your PIN to continue. Your cart and unsynced sales are kept."). Pass.
+- **Short background/foreground (~10 s):** resumes without a PIN (within the timeout, by design).
+- **Root cause:** no code path signs in without a typed email plus 4 PIN digits. The sign-in seen on the phone was a real `POST /api/pos/pin-login`. The real gap was that the stored employee JWT survived a cold start and was sent as `x-pos-employee-token`, so a killed app kept acting as the previous employee at API level. Fix: `warmCache()` locks and deletes the token. Covered by `fix10_cold_start_test` and `shared_device_security_test`.
+- **Role finding:** More → Business → "Products & pricing" is visible and works for a manager (gated by `canManage`). Cashiers don't see it. Hiding it for cashiers is correct.
+
+### Weighed product, N7, receipt
+- Created "Test Weighed Tomatoes" (Rs200/kg). **Bug found and fixed:** the backend `createProduct` dropped `soldByWeight`. Fixed in W-FIX-10b.
+- 0.750 kg sale = Rs150.00. Receipt shows "0.750 kg", "Rs" everywhere, no clipping. Part return of 0.250 kg = Rs50.00 (CN-000004), badge "Partial return". Sale detail and receipt preview are complete.
+- N7: card shows `POS-00046` / `Receipt IIT75-000001`. Search finds either number. Sale detail shows "Original no.".
+
+### Urdu
+Dates and times are in the right word order. Badges, "N لین دین", "ذیلی کل", Cash/Card/Raast QR and the Gift card chip are OK. Switched back to English afterwards.
+
+### Insights
+The "No reorder suggestions…" note shows. A real suggestion list was not exercised (covered by unit tests).
+
+### Offline PIN login (W-FIX-10b)
+- Online sign-in stored the verifier. The build was then pointed at an unreachable API (`127.0.0.1:9`), killed and relaunched. The PIN screen showed the "Offline – selling locally" pill. After the owner typed email and PIN, `pin-login` failed with `reach=down` and the app fell back to the local verifier. It resumed on Home with the shift open. The dashboard says "Manager PIN needed" (session capped to cashier, as designed).
+- Server re-validates on sync: the proof is capped to cashier, valid for 36 h, and checked against active status and pinVersion. An invalid proof parks the sale (`offline_login_invalid`).
+
+### Bugs / polish still open
+- Insights shows the weighed product as "×0" best seller and "19 / 780 days of stock" (server rounds the weighed qty).
+- Sale-complete receipt panel has a blank gap between the item and Subtotal.
+- Untranslated in Urdu: Settings "RECEIPT" header, "Not set", cart "Discount (Rs)".
+- The "Offline – selling locally" pill appeared once while the API was reachable and stayed. Cause not investigated.
+- New catalog products only appear after a background/foreground resume.
+- Not verified on the simulator: New PO "Add a product" sheet with a soft keyboard (hardware keyboard only; widget-tested).
+
+### Still needs the real Android phone
+Profile-mode N9, Sunmi/iMin hardware, printers, push notifications, real network drops.
+
+### Simulator check 2026-12-28 — round 2 (W-FIX-10c, on the iPhone 17 Pro Max simulator, prod API after deploy)
+
+- **Cause of "Manager PIN needed" on a real manager:** the daily report crashed while parsing a top product whose quantity was fractional (0.75 kg weighed), and the repository returned `null`, which the Home screen read as "needs a manager PIN". Now only a real `403 POS_PIN_REQUIRED` gives that message; any other failure shows "Couldn't load the report" (details logged in debug only).
+- **Decimal quantities (weighed items):** the server sums weighed quantity exactly (3 decimals) and stamps `unit: 'kg'` on top products, insights (best sellers, slow movers, dead stock, reorder, margin alerts) and the product report. Stock changes for kg items stay exact (10 − 0.3 − 0.4 = 9.3). The app parses every quantity as `num`, shows weighed quantities as "0.750 kg" and whole units as "3". Entry steppers (PO form, receiving, stock count) are still whole-number on the till; the server accepts up to 3 decimals for kg items only.
+- **Verified on the simulator:** Home shows Net sales Rs220.00 / 2 orders / refunds Rs50.00 (no PIN note); the sell grid tile shows stock "19.5" and an in-cart badge "0.600 kg" (two 0.300 kg adds sum exactly); 0.600 kg sale = Rs120.00; the sale-complete receipt is compact (no blank gap) and shows "0.600 kg"; Insights shows "Test Weighed Tomatoes ×1.350 kg" (0.750 + 0.600) and slow mover "18.900 kg" (no ×0); idle auto-lock → PIN screen after ~5 min, unlock returns to the same screen; More → Products & pricing visible and opens for the manager.
+- **Offline PIN login:** killed the app with the API unreachable, relaunched, the owner typed email and PIN: `pin-login` failed (`reach=down`), the app fell back to the saved verifier and resumed on Home with the open shift ("Signed in offline"); the dashboard shows "Manager PIN needed" because an offline session is capped to cashier.
+- **Status pill:** one failed catalogue page no longer flips the pill to "Offline – selling locally" while the server answers its probe (a real probe now decides).
+- **Not possible on the simulator:** a soft keyboard (hardware keyboard only; no accessibility permission to toggle it) — the New PO "Add a product" sheet keeps its widget test. A real reorder suggestion list needs a product with a reorder point (covered by server + app unit tests).
