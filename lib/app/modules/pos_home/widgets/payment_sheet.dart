@@ -40,7 +40,7 @@ class PaymentSheet extends StatelessWidget {
     await c.completeSale();
     // Only a sale that was accepted (or saved offline) sets lastOutcome — a failure leaves it null and shows nothing.
     if (c.lastOutcome.value != null) {
-      Get.to<void>(() => SaleSuccessView(c: c), transition: Transition.fadeIn, duration: const Duration(milliseconds: 280));
+      Get.to<void>(() => SaleSuccessView(c: c), transition: Transition.fadeIn, duration: const Duration(milliseconds: 100));
     }
   }
 

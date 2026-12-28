@@ -525,4 +525,5 @@ const Map<String, String> urduPart6 = {
   'Reports need an internet connection': 'رپورٹس کے لیے انٹرنیٹ کنکشن درکار ہے',
   '@a0 good': '@a0 اچھے',
   '@a0 damaged': '@a0 خراب',
+  'Place the barcode inside the box': 'بار کوڈ کو باکس کے اندر رکھیں',
 };
