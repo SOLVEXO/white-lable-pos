@@ -269,6 +269,8 @@ class ApiConstants {
   static String get sellerAccountDeletion => "$apiPrefix/seller/account-deletion";
   static String get posDevices => "$apiPrefix/pos/devices";
   static String get posDeviceMe => "$apiPrefix/pos/devices/me";
+  static String get posPushStatus => "$apiPrefix/pos/push/status";
+  static String get posPushTest => "$apiPrefix/pos/push/test";
   static String get posDevicePushToken => "$apiPrefix/pos/devices/me/push-token";
   static String get posDeviceSignOut => "$apiPrefix/pos/devices/me/sign-out";
   static String posDevicesOfStore(String storeId) => "$apiPrefix/pos/devices/$storeId";

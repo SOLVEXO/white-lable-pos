@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_device_model.dart';
 import 'package:solvexo_pos/app/network/api_constaints.dart';
+import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:solvexo_pos/app/network/base_client.dart';
 import 'package:solvexo_pos/app/network/dio_exception_handler.dart';
 
@@ -78,4 +79,55 @@ class PosDeviceRepository {
       return false;
     }
   }
+
+  Future<Map<String, dynamic>> _managerHeaders() async {
+    final t = await AppPreferences.getPosEmployeeToken();
+    return t == null ? {} : {'x-pos-employee-token': t};
+  }
+
+  /// Owner / manager: can the server send push, and has THIS till registered? (No key material comes back.) Null when it could not be read.
+  Future<PushStatus?> pushStatus() async {
+    try {
+      final r = await _client.get(ApiConstants.posPushStatus, requiresAuth: true, headers: await _managerHeaders());
+      final d = r.data is Map ? (r.data as Map)['data'] : null;
+      return d is Map ? PushStatus.fromJson(Map<String, dynamic>.from(d)) : null;
+    } catch (e) {
+      debugPrint('⚠️ push status: $e');
+      return null;
+    }
+  }
+
+  /// Owner / manager: a harmless test push to this till. `error` is a short reason when it was not sent.
+  Future<({bool sent, String? error})> sendTestPush() async {
+    try {
+      final r = await _client.post(ApiConstants.posPushTest, data: const {}, requiresAuth: true, headers: await _managerHeaders());
+      final d = r.data is Map ? (r.data as Map)['data'] : null;
+      final sent = d is Map && d['sent'] == true;
+      return (sent: sent, error: sent ? null : (d is Map ? d['code']?.toString() : null) ?? 'send_failed');
+    } on DioException catch (e) {
+      final body = e.response?.data;
+      final code = body is Map ? (body['code'] ?? (body['message'] is Map ? (body['message'] as Map)['code'] : null)) : null;
+      return (sent: false, error: code?.toString() ?? 'request_failed');
+    } catch (_) {
+      return (sent: false, error: 'request_failed');
+    }
+  }
+}
+
+/// What the server says about push. `ready` = credentials parsed and name a project. Never carries key contents.
+class PushStatus {
+  const PushStatus({required this.configured, required this.ready, this.projectId, this.problem, this.deviceRegistered = false});
+  final bool configured;
+  final bool ready;
+  final String? projectId;
+  final String? problem;
+  final bool deviceRegistered;
+
+  factory PushStatus.fromJson(Map<String, dynamic> j) => PushStatus(
+    configured: j['configured'] == true,
+    ready: j['ready'] == true,
+    projectId: j['projectId']?.toString(),
+    problem: j['problem']?.toString(),
+    deviceRegistered: j['deviceRegistered'] == true,
+  );
 }

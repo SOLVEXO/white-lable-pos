@@ -154,3 +154,10 @@ Future<int?> stableWeight(ScaleHardware scale, {int attempts = 6, int toleranceG
   }
   return null;
 }
+
+/// The scale adapter the till uses. None is bundled, so it is [NoScale] until a vendor adapter sets [current] (the Weight sheet's
+/// "Read from scale" button enables itself when `current.available`).
+class ScaleHardwareHolder {
+  ScaleHardwareHolder._();
+  static ScaleHardware current = const NoScale();
+}

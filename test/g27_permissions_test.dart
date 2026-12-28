@@ -21,7 +21,7 @@ class FakeGateway implements PermissionGateway {
   @override
   Future<PermState> status(AppPermission p) async {
     if (throwOnStatus) throw Exception('plugin');
-    return state[p] ?? (p == AppPermission.notifications ? PermState.notRequired : p == AppPermission.localNetwork ? PermState.unknown : PermState.denied);
+    return state[p] ?? (p == AppPermission.localNetwork ? PermState.unknown : p == AppPermission.notifications ? PermState.granted : PermState.denied);
   }
 
   @override
@@ -49,14 +49,16 @@ Future<PosPermissionsController> pump(WidgetTester t, FakeGateway g, {bool ios =
 }
 
 void main() {
-  testWidgets('every item says why and what still works without it; notifications are honestly "not used"', (t) async {
-    await pump(t, FakeGateway({AppPermission.camera: PermState.denied, AppPermission.bluetooth: PermState.denied, AppPermission.localNetwork: PermState.unknown, AppPermission.notifications: PermState.notRequired}));
+  testWidgets('every item says why and what still works without it; notifications are a REAL permission (New online orders), asked like the others', (t) async {
+    await pump(t, FakeGateway({AppPermission.camera: PermState.denied, AppPermission.bluetooth: PermState.denied, AppPermission.localNetwork: PermState.unknown, AppPermission.notifications: PermState.denied}));
     for (final k in ['camera', 'bluetooth', 'localNetwork', 'notifications']) {
       expect(find.byKey(Key('perm_$k')), findsOneWidget);
       expect(find.byKey(Key('permWithout_$k')), findsOneWidget);
     }
-    expect(find.text('Not used'), findsOneWidget);
-    expect(find.byKey(const Key('permAct_notifications')), findsNothing);
+    expect(find.text('Not used'), findsNothing);
+    expect(find.textContaining('sends no notifications'), findsNothing, reason: 'the stale copy is gone');
+    expect(find.textContaining('new online order'), findsWidgets);
+    expect(find.byKey(const Key('permAct_notifications')), findsOneWidget);
     expect(find.byKey(const Key('permAct_localNetwork')), findsNothing, reason: 'iOS asks by itself, there is nothing to press');
   });
 

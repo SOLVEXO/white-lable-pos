@@ -1,5 +1,8 @@
 import 'package:solvexo_pos/app/modules/pos_settings/controllers/pos_settings_controller.dart';
 import 'package:solvexo_pos/app/modules/pos_settings/widgets/appearance_section.dart';
+import 'package:solvexo_pos/app/modules/pos_settings/widgets/notifications_section.dart';
+import 'package:solvexo_pos/app/data/services/push_service.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:solvexo_pos/app/modules/pos_settings/widgets/pos_close_shift_button.dart';
 import 'package:solvexo_pos/app/modules/pos_settings/widgets/pos_settings_profile_card.dart';
 import 'package:solvexo_pos/app/modules/pos_settings/widgets/pos_settings_section.dart';
@@ -42,6 +45,7 @@ class PosSettingsView extends StatelessWidget {
                         const AppearanceSection(), // G6.4: every role, this device only
                         const LanguageSection(), // L10
                         const PriceFreshnessSection(), // L1.1: when the sale screen's price age turns amber
+                        if (PushService.supported) NotificationsSection(canManage: controller.isManager, appProjectId: Firebase.app().options.projectId),
                         ...controller.sections.map((s) => PosSettingsSectionWidget(section: s)),
                         const SizedBox(height: Space.s2),
                         PosCloseShiftButton(onTap: controller.showCloseShiftDialog),

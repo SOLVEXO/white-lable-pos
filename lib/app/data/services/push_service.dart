@@ -101,6 +101,9 @@ class PushService extends GetxService {
   Future<void> Function(TillPush push)? onOpenOrder;
 
   final RxBool enabled = false.obs;
+
+  /// Counts the test pushes that arrived while the app was open (Settings → Notifications → Send test notification).
+  final RxInt testReceived = 0.obs;
   String? _token;
   final _subs = <StreamSubscription<dynamic>>[];
   bool _started = false;
@@ -143,6 +146,10 @@ class PushService extends GetxService {
 
   void _foreground(Map<String, dynamic> d) {
     final p = TillPush.fromData(d);
+    if (p?.type == 'pos_test') {
+      testReceived.value++;
+      return;
+    }
     if (p == null || !p.isOnlineOrder) return;
     unawaited(_syncOrders());
   }
