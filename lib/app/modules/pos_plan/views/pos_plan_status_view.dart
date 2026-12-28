@@ -39,7 +39,7 @@ class _PosPlanStatusViewState extends State<PosPlanStatusView> {
     });
   }
 
-  String _date(DateTime? d) => d == null ? '—' : localDigits(DateFormat('MMM d, y').format(d.toLocal()));
+  String _date(DateTime? d) => d == null ? '—' : localDate(DateFormat('MMM d, y').format(d.toLocal()));
 
   @override
   Widget build(BuildContext context) {

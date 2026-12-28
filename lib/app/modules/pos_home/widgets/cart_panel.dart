@@ -45,7 +45,7 @@ class CartPanel extends StatelessWidget {
         }
         final n = c.cartItems.length;
         return ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: Space.s4),
+          padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s3), // bottom gap: the last chip is never flush with the viewport edge
           itemCount: compact ? n + 1 : n,
           separatorBuilder: (_, __) => Divider(height: 1, color: context.palette.border),
           itemBuilder: (_, i) {

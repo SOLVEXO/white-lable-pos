@@ -2,6 +2,7 @@ import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/app/components/network_status_banner.dart' show kStatusPillClearance;
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:solvexo_pos/app/data/services/price_freshness.dart';
@@ -68,7 +69,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3, Space.s2, Space.s2),
+      padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3 + kStatusPillClearance, Space.s2, Space.s2),
       child: Row(
         children: [
           Expanded(
@@ -112,7 +113,7 @@ class _StaleDataBar extends StatelessWidget {
     return Obx(() {
       if (!c.isDataStale) return const SizedBox.shrink();
       final at = c.catalogFromCache.value ? c.catalogUpdatedAt.value : c.settingsUpdatedAt.value;
-      final when = at == null ? 'earlier' : localDigits(DateFormat('d MMM, HH:mm').format(at.toLocal()));
+      final when = at == null ? 'earlier' : localDate(DateFormat('d MMM, HH:mm').format(at.toLocal()));
       return Container(
         key: const Key('staleDataBar'),
         width: double.infinity,

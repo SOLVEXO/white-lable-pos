@@ -8,8 +8,8 @@ import 'package:solvexo_pos/core/design/design.dart';
 /// "+3" / "−2" (a real minus sign, never a hyphen that wraps away from its digit).
 String invSigned(int v) => v > 0 ? '+$v' : (v < 0 ? '−${v.abs()}' : '0');
 
-String invDate(DateTime? d) => d == null ? '' : localDigits(DateFormat('d MMM yyyy').format(d));
-String invDateTime(DateTime? d) => d == null ? '' : localDigits(DateFormat('d MMM, HH:mm').format(d));
+String invDate(DateTime? d) => d == null ? '' : localDate(DateFormat('d MMM yyyy').format(d));
+String invDateTime(DateTime? d) => d == null ? '' : localDate(DateFormat('d MMM, HH:mm').format(d));
 
 /// Page frame of the inventory screens — the design system's [AppPage] (G6.3).
 class InvScaffold extends StatelessWidget {

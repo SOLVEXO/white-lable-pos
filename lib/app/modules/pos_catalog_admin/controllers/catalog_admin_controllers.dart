@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/controllers/csv_file_picker.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_catalog_admin_models.dart';
+import 'package:solvexo_pos/app/data/scale/scale_barcode.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_customer_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_catalog_admin/controllers/catalog_admin_common.dart';
@@ -149,6 +150,9 @@ class NewProductController extends CatalogAdminController {
   final Rxn<CatalogProduct> product = Rxn<CatalogProduct>();
   final Rxn<CatCur> storeCur = Rxn<CatCur>();
 
+  /// the store's weight-mode scale label rule (default: prefix 22)
+  ScaleRule weightRule = ScaleRule.defaults.firstWhere((r) => r.mode == ScaleMode.weight);
+
   /// The store's currency + exponent, for typing prices BEFORE the product exists: the categories read does not carry it, so it comes from
   /// the modifier-groups read (same gate); after the create, the product's own response.
   CatCur get cur => product.value?.cur ?? storeCur.value ?? const CatCur('USD', 2);
@@ -166,6 +170,13 @@ class NewProductController extends CatalogAdminController {
     if (money == null) return false;
     categories.assignAll(list);
     storeCur.value = money.cur;
+    // FIX-10: the store's weighing-scale label rule (for the optional scale item code); best effort — the default rule applies when it can't be read
+    try {
+      final sc = await repo.getScale(storeId);
+      final rules = [for (final m in (sc?.rules ?? const <Map<String, dynamic>>[])) ScaleRule.fromJson(m)];
+      final w = rules.where((r) => r.mode == ScaleMode.weight);
+      if (w.isNotEmpty) weightRule = w.first;
+    } catch (_) {}
     _loaded.value = true;
     return true;
   }

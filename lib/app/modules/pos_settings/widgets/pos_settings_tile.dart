@@ -56,7 +56,7 @@ class PosSettingsTileWidget extends StatelessWidget {
                 child: AmountText(value, style: context.type.amountSm, color: valueColor, animate: false),
               )
             : Text(
-                value,
+                value.tr,
                 textAlign: TextAlign.end,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

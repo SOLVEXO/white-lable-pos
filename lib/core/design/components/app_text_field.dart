@@ -142,8 +142,8 @@ class _AppTextFieldState extends State<AppTextField>
       style: style,
       cursorColor: p.accent,
       decoration: InputDecoration(
-        labelText: widget.label,
-        hintText: widget.hint,
+        labelText: widget.label.tr,
+        hintText: widget.hint?.tr,
         helperText: widget.helperText,
         errorText: widget.errorText,
         errorMaxLines: 3,

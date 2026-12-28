@@ -32,12 +32,13 @@ class ProductPage {
 }
 
 class ProductPageVariant {
-  const ProductPageVariant({required this.id, this.sku, this.barcode, this.options = const [], this.priceMinor = 0, this.costMinor, this.stock = 0, this.unlimitedStock = false, this.reorderPoint, this.status = 'active', this.isDefault = false});
+  const ProductPageVariant({required this.id, this.sku, this.barcode, this.options = const [], this.priceMinor = 0, this.costMinor, this.stock = 0, this.unlimitedStock = false, this.reorderPoint, this.status = 'active', this.isDefault = false, this.soldByWeight = false});
   final String id;
   final String? sku, barcode;
   final List<String> options;
   final int priceMinor, stock;
   final int? costMinor, reorderPoint;
+  final bool soldByWeight;
   final bool unlimitedStock, isDefault;
   final String status;
   String get label => options.isEmpty ? (sku ?? 'Default') : options.join(' · ');
@@ -52,6 +53,7 @@ class ProductPageVariant {
     stock: (v['stock'] as num?)?.toInt() ?? 0,
     unlimitedStock: v['unlimitedStock'] == true,
     reorderPoint: (v['reorderPoint'] as num?)?.toInt(),
+    soldByWeight: v['soldByWeight'] == true,
     status: v['status'] as String? ?? 'active',
     isDefault: v['isDefault'] == true,
   );

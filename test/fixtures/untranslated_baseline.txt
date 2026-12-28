@@ -50,14 +50,14 @@ lib/app/modules/pos_offline_return/views/offline_return_view.dart|${l.name}\n${l
 lib/app/modules/pos_offline_return/views/offline_return_view.dart|${prod.name}${v.options.isEmpty ? 
 lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|${i.qty} × ${i.name}${i.returnedQty > 0 ? 
 lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|${o.currency ?? 
-lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|Placed ${localDigits(DateFormat(
-lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|Shipped ${localDigits(DateFormat(
+lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|Placed ${localDate(DateFormat(
+lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|Shipped ${localDate(DateFormat(
 lib/app/modules/pos_online_orders/views/online_order_detail_view.dart|This order is not paid yet. Collect ${o.currency ?? 
 lib/app/modules/pos_online_orders/views/online_orders_view.dart|${(o.shipping!.carrier ?? 
 lib/app/modules/pos_online_orders/views/online_orders_view.dart|${o.currency ?? 
 lib/app/modules/pos_online_orders/views/online_orders_view.dart|${o.customerName ?? 
 lib/app/modules/pos_open_register/views/pos_open_register_view.dart|Last close${l.forced ? 
-lib/app/modules/pos_range_report/views/pos_range_report_view.dart|${localDigits(DateFormat(
+lib/app/modules/pos_range_report/views/pos_range_report_view.dart|${localDate(DateFormat(
 lib/app/modules/pos_reports/views/day_orders_view.dart|${c.total.value} sale${c.total.value == 1 ? 
 lib/app/modules/pos_reports/views/pulse_home_card.dart|${p.today.transactions} sale${p.today.transactions == 1 ? 
 lib/app/modules/pos_reports/views/pulse_home_card.dart|Today so far vs last ${p.comparedDay == null ? 
@@ -72,8 +72,8 @@ lib/app/modules/pos_reports/views/time_zone_view.dart|Not set yet: this is the d
 lib/app/modules/pos_returns/views/pos_return_view.dart|Sold ${item.qty}${item.refundedQty > 0 ? 
 lib/app/modules/pos_sale_detail/views/pos_sale_detail_view.dart|Voided${sale.voidedAt != null ? 
 lib/app/modules/pos_session_report/views/pos_session_report_view.dart|  Approval codes: ${report.cardTerminalApprovalCodes.join(
-lib/app/modules/pos_session_report/views/pos_session_report_view.dart|Closed ${localDigits(DateFormat(
-lib/app/modules/pos_session_report/views/pos_session_report_view.dart|Opened ${localDigits(DateFormat(
+lib/app/modules/pos_session_report/views/pos_session_report_view.dart|Closed ${localDate(DateFormat(
+lib/app/modules/pos_session_report/views/pos_session_report_view.dart|Opened ${localDate(DateFormat(
 lib/app/modules/pos_stock_activity/views/pos_stock_activity_view.dart|${entry.actorName.isNotEmpty ? 
 lib/app/modules/pos_stock_ops/views/transfers_view.dart|${pr.variants.length} variant${pr.variants.length == 1 ? 
 lib/app/modules/pos_supply/views/po_form_view.dart|Unit cost${c.cur.value == null ? 

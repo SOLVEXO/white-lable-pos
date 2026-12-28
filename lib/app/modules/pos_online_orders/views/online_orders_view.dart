@@ -155,7 +155,7 @@ class _Status extends StatelessWidget {
       final waiting = c.sync.waiting.value;
       final fails = c.sync.failures.toList();
       final parts = [
-        at == null ? (AppPreferences.pinRequired ? 'Waiting for a PIN' : 'Not synced yet') : 'As of ${localDigits(DateFormat('d MMM HH:mm').format(at.toLocal()))}',
+        at == null ? (AppPreferences.pinRequired ? 'Waiting for a PIN' : 'Not synced yet') : 'As of ${localDate(DateFormat('d MMM HH:mm').format(at.toLocal()))}',
         if (waiting > 0) '$waiting change${waiting == 1 ? '' : 's'} waiting to sync',
       ];
       return Padding(

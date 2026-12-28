@@ -51,7 +51,7 @@ class _ClockHomeCardState extends State<ClockHomeCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      shift == null ? 'No shift today or tomorrow' : 'Next shift ${c.dayWord(shift.startAt)}: ${shift.range}',
+                      shift == null ? 'No shift today or tomorrow'.tr : 'Next shift @a0: @a1'.trParams({'a0': c.dayWord(shift.startAt), 'a1': shift.range}),
                       key: const Key('clockHomeShift'),
                       style: t.body.copyWith(color: p.textPrimary),
                     ),

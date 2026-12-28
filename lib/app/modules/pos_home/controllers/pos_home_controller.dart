@@ -169,13 +169,13 @@ class PosPaymentMethod {
   static String label(String method) {
     switch (method) {
       case cash:
-        return 'Cash';
+        return 'Cash'.tr;
       case card:
-        return 'Card';
+        return 'Card'.tr;
       case raastQr:
-        return 'Raast QR';
+        return 'Raast QR'.tr;
       case storeCredit:
-        return 'Store credit';
+        return 'Store credit'.tr;
       case other:
         // The backend only has cash|card|other — bank transfer and any
         // other non-card electronic payment are recorded as 'other' with an
@@ -628,12 +628,12 @@ class PosHomeController extends GetxController {
 
   /// Sells a new card ([code] null → the server makes one) or activates a pre-printed one, or tops one up ([topUp]). [requestId] makes a retry
   /// of the same tap safe. Returns the card or an error message.
-  Future<({Map<String, dynamic>? card, String? error})> giftCardWrite({required double amount, String? code, required bool topUp, required String requestId}) async {
+  Future<({Map<String, dynamic>? card, String? error})> giftCardWrite({required double amount, String? code, required bool topUp, required String requestId, String method = 'cash'}) async {
     if (amount <= 0) return (card: null, error: 'Enter an amount.');
     if (!ServerCapabilities.advertises('giftCards')) return (card: null, error: 'Gift cards are not available on this server yet.');
     if (!await OnlineGate.available()) return (card: null, error: OnlineRequiredException('Gift cards').message);
     final c = (code ?? '').trim().toUpperCase();
-    final r = topUp ? await _posRepo.giftCardTopUp(storeId.value, code: c, amount: amount, requestId: requestId, sessionId: sessionId.value) : await _posRepo.giftCardSell(storeId.value, amount: amount, code: c.isEmpty ? null : c, requestId: requestId, sessionId: sessionId.value);
+    final r = topUp ? await _posRepo.giftCardTopUp(storeId.value, code: c, amount: amount, requestId: requestId, sessionId: sessionId.value, method: method) : await _posRepo.giftCardSell(storeId.value, amount: amount, code: c.isEmpty ? null : c, requestId: requestId, sessionId: sessionId.value, method: method);
     if (r.success) return (card: r.data, error: null);
     return (card: null, error: r.connectivityError ? 'Could not reach the server. Try again.' : (r.message ?? 'The gift card could not be saved.'));
   }

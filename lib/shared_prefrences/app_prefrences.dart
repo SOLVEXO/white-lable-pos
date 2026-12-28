@@ -97,6 +97,11 @@ class AppPreferences {
     final sessionId = prefs.getString(_posSessionIdKey);
     _cachedHasPosSession = sessionId != null && sessionId.isNotEmpty;
     _cachedDeviceMode = prefs.getBool(_deviceModeKey) ?? false;
+    // N9: an employee session never survives a cold start / app kill. The unlocked flag is memory-only (so false here), and the signed
+    // employee token is dropped too, so nothing keeps acting as the previous employee until a PIN is entered. (The idle-lock overlay,
+    // which resumes in the same run, never goes through here.)
+    _pinUnlocked = false;
+    await _secureStorage.delete(key: _posEmployeeTokenKey);
   }
 
   // Save access token

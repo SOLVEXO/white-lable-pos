@@ -21,7 +21,7 @@ class PlanExpiryBanner extends StatelessWidget {
     final s = status;
     if (!shouldShow(s)) return const SizedBox.shrink();
     final days = s!.daysRemaining!;
-    final when = localDigits(DateFormat('MMM d, y').format(s.expiresAt!.toLocal()));
+    final when = localDate(DateFormat('MMM d, y').format(s.expiresAt!.toLocal()));
     final text = days <= 1 ? "This store's POS plan ends $when (today or tomorrow)." : "This store's POS plan ends $when ($days days left).";
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s4),

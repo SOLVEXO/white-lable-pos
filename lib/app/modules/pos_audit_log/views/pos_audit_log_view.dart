@@ -238,6 +238,6 @@ class _LogRow extends StatelessWidget {
     key: Key('audit_${log.id}'),
     title: log.actionLabel,
     subtitle: [who, if (auditTypes[log.targetType] != null) auditTypes[log.targetType]!].join(' · '),
-    value: localDigits(DateFormat('d MMM, HH:mm').format(log.createdAt.toLocal())),
+    value: localDate(DateFormat('d MMM, HH:mm').format(log.createdAt.toLocal())),
   );
 }

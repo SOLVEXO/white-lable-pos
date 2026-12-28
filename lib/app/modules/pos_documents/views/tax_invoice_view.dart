@@ -53,7 +53,7 @@ class TaxInvoiceView extends StatelessWidget {
                           runSpacing: Space.s1,
                           children: [
                             StatusBadge(inv?.number ?? 'No invoice number'.tr, key: const Key('invoiceNumber'), tone: inv == null ? StatusTone.neutral : StatusTone.accent, icon: Icons.receipt_long_rounded),
-                            Text(localDigits(DateFormat('d MMM yyyy, HH:mm').format((inv?.issuedAt ?? s.createdAt).toLocal())), style: t.caption.copyWith(color: p.textMuted)),
+                            Text(localDate(DateFormat('d MMM yyyy, HH:mm').format((inv?.issuedAt ?? s.createdAt).toLocal())), style: t.caption.copyWith(color: p.textMuted)),
                           ],
                         ),
                         if (inv == null) Padding(padding: const EdgeInsets.only(top: Space.s2), child: Text('This sale was made before tax invoices were numbered (receipt @a0).'.trParams({'a0': s.saleNumber}), key: const Key('invoiceLegacy'), style: t.caption.copyWith(color: p.textMuted))),
@@ -162,7 +162,7 @@ class _NoteRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(n.number, style: context.type.subtitle.copyWith(color: p.textPrimary)),
-                    Text('${n.kind == 'void' ? 'Void'.tr : (n.scope == 'full' ? 'Full return'.tr : 'Partial return'.tr)}${n.createdAt != null ? ' · ${localDigits(DateFormat('d MMM').format(n.createdAt!.toLocal()))}' : ''}', style: context.type.caption.copyWith(color: p.textMuted)),
+                    Text('${n.kind == 'void' ? 'Void'.tr : (n.scope == 'full' ? 'Full return'.tr : 'Partial return'.tr)}${n.createdAt != null ? ' · ${localDate(DateFormat('d MMM').format(n.createdAt!.toLocal()))}' : ''}', style: context.type.caption.copyWith(color: p.textMuted)),
                   ],
                 ),
               ),

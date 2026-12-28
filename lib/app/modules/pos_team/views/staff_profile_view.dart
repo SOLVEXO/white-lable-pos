@@ -98,7 +98,7 @@ class _StaffProfileViewState extends State<StaffProfileView> {
     });
   }
 
-  String _when(DateTime? d) => d == null ? 'Never' : localDigits(DateFormat('d MMM yyyy, HH:mm').format(d));
+  String _when(DateTime? d) => d == null ? 'Never' : localDate(DateFormat('d MMM yyyy, HH:mm').format(d));
 
   @override
   Widget build(BuildContext context) {

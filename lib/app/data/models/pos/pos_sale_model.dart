@@ -253,6 +253,18 @@ class PosSaleModel {
   /// receipt QR, buildable offline. Null on sales rung up without one.
   final String? clientKey;
 
+  /// The number the till printed/showed when the sale was rung up (e.g. ATWY-000039), kept next to the server's [saleNumber] (POS-00045).
+  final String? provisionalNumber;
+
+  /// FIX-10 / N7: the number the CUSTOMER holds when it differs from the server's [saleNumber]; null when there is nothing else to show.
+  String? get customerNumber {
+    final p = provisionalNumber?.trim() ?? '';
+    if (p.isNotEmpty && p != saleNumber) return p;
+    final i = invoice?.offlineRef?.trim() ?? '';
+    if (i.isNotEmpty && i != saleNumber) return i;
+    return null;
+  }
+
   /// G4.9: the customer's points balance right after this sale, when the server stored it (online customer sales); else the receipt prints earned / redeemed.
   final int? loyaltyBalanceAfterPoints;
 
@@ -296,6 +308,7 @@ class PosSaleModel {
     this.heldCouponCode,
     this.loyalty,
     this.clientKey,
+    this.provisionalNumber,
     this.loyaltyBalanceAfterPoints,
   });
 
@@ -370,6 +383,7 @@ class PosSaleModel {
         heldCouponCode: json['heldCouponCode'] as String?,
         loyalty: json['loyalty'] is Map ? SaleLoyalty.fromJson((json['loyalty'] as Map).cast<String, dynamic>()) : null,
         clientKey: json['idempotencyKey'] as String?,
+        provisionalNumber: json['provisionalNumber'] as String?,
         loyaltyBalanceAfterPoints: (json['loyaltyBalanceAfterPoints'] as num?)?.toInt(),
     );
   }

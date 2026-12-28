@@ -86,3 +86,21 @@ String toEasternDigits(String s) {
 
 /// Digits as the user chose them (Western by default).
 String localDigits(String s, {bool? eastern}) => (eastern ?? AppLocalePreference.useEasternDigits) ? toEasternDigits(s) : s;
+
+/// A date / time already formatted by `DateFormat` (English names, "4:26 PM") as the device language wants it: Western digits by default,
+/// and in Urdu the month, weekday and AM/PM words in Urdu so the order reads naturally ("4:26 شام", not "PM 4:26"). English is unchanged.
+String localDate(String s, {bool? eastern, AppLanguage? language}) {
+  var out = s;
+  if ((language ?? AppLocalePreference.current) == AppLanguage.ur) {
+    const words = <String, String>{
+      'January': 'جنوری', 'February': 'فروری', 'March': 'مارچ', 'April': 'اپریل', 'June': 'جون', 'July': 'جولائی', 'August': 'اگست', 'September': 'ستمبر',
+      'October': 'اکتوبر', 'November': 'نومبر', 'December': 'دسمبر', 'Jan': 'جنوری', 'Feb': 'فروری', 'Mar': 'مارچ', 'Apr': 'اپریل', 'May': 'مئی',
+      'Jun': 'جون', 'Jul': 'جولائی', 'Aug': 'اگست', 'Sep': 'ستمبر', 'Sept': 'ستمبر', 'Oct': 'اکتوبر', 'Nov': 'نومبر', 'Dec': 'دسمبر',
+      'Monday': 'پیر', 'Tuesday': 'منگل', 'Wednesday': 'بدھ', 'Thursday': 'جمعرات', 'Friday': 'جمعہ', 'Saturday': 'ہفتہ', 'Sunday': 'اتوار',
+      'Mon': 'پیر', 'Tue': 'منگل', 'Wed': 'بدھ', 'Thu': 'جمعرات', 'Fri': 'جمعہ', 'Sat': 'ہفتہ', 'Sun': 'اتوار',
+      'AM': 'صبح', 'PM': 'شام',
+    };
+    out = out.replaceAllMapped(RegExp('\\b(${words.keys.join('|')})\\b'), (m) => words[m.group(1)]!);
+  }
+  return localDigits(out, eastern: eastern);
+}

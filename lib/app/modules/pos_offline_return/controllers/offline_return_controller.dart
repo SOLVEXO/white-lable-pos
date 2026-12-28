@@ -423,7 +423,7 @@ class OfflineReturnController extends GetxController {
       address: clean(st?.businessAddress),
       taxId: clean(st?.businessTaxId),
       receiptNumber: number,
-      dateText: localDigits(DateFormat('yyyy-MM-dd HH:mm').format(now.toLocal())),
+      dateText: localDate(DateFormat('yyyy-MM-dd HH:mm').format(now.toLocal())),
       cashier: clean(c.cashier),
       customer: s.customerName,
       lines: [...fresh, ...returned],

@@ -61,7 +61,7 @@ class PosOfflineView extends StatelessWidget {
                   ),
                   const SizedBox(height: Space.s3),
                   Text(
-                    last == null ? 'Last sync: not yet on this device' : 'Last sync: ${localDigits(DateFormat('d MMM, HH:mm').format(last.toLocal()))}',
+                    last == null ? 'Last sync: not yet on this device' : 'Last sync: ${localDate(DateFormat('d MMM, HH:mm').format(last.toLocal()))}',
                     key: const Key('lastSync'),
                     style: t.body.copyWith(color: p.textSecondary),
                   ),

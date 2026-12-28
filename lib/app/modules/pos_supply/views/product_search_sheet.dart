@@ -15,8 +15,14 @@ class SupplyProductSearchSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = context.type;
+    // FIX-10 / N4: keyboard-aware — the list gets what is left above the keyboard (the sheet already lifts by the keyboard height), never
+    // a fixed 60% of the screen that overflows once the keyboard is up.
+    final screen = MediaQuery.sizeOf(context).height;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final room = (screen * 0.94 - keyboard - 150).clamp(120.0, screen * 0.6);
     return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.6,
+      key: const Key('supplySearchBox'),
+      height: room,
       child: Column(
         children: [
           AppSearchBar(hint: 'Search name, SKU or barcode'.tr, autofocus: true, onChanged: search.onChanged),

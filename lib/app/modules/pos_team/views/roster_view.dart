@@ -53,7 +53,7 @@ class RosterView extends StatelessWidget {
         if (c.needsInternet.value) return const TeamNeedsInternet(subject: 'The roster');
         if (c.error.value != null && c.shifts.isEmpty) return InvErrorState(message: c.error.value!, onRetry: c.load);
         final ws = c.weekStart.value;
-        final label = '${localDigits(DateFormat('d MMM').format(ws))} - ${localDigits(DateFormat('d MMM yyyy').format(ws.add(const Duration(days: 6))))}';
+        final label = '${localDate(DateFormat('d MMM').format(ws))} - ${localDate(DateFormat('d MMM yyyy').format(ws.add(const Duration(days: 6))))}';
         return Column(
           children: [
             Padding(
@@ -142,7 +142,7 @@ class _Day extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(localDigits(DateFormat('EEEE d MMM').format(day)), style: t.subtitle.copyWith(color: isToday ? p.accentFg : p.textPrimary)),
+                  child: Text(localDate(DateFormat('EEEE d MMM').format(day)), style: t.subtitle.copyWith(color: isToday ? p.accentFg : p.textPrimary)),
                 ),
                 if (c.canEdit)
                   IconButton(key: Key('rosterAddDay_${teamWeekKey(day)}'), tooltip: 'Add shift on this day'.tr, icon: const Icon(Icons.add_circle_outline_rounded, size: 20), onPressed: onAdd),

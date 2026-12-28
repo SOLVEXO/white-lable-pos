@@ -1369,7 +1369,7 @@ class _SessionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final isOpen = session.isOpen;
-    final dateStr = localDigits(DateFormat(
+    final dateStr = localDate(DateFormat(
       'MMM d, h:mm a',
     ).format(session.openedAt.toLocal()));
 

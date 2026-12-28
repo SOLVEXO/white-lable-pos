@@ -129,7 +129,7 @@ class _TransferCard extends StatelessWidget {
             Text(
               [
                 t.receivedQuantity > 0 && t.open ? '${t.receivedQuantity} of ${t.quantity} arrived' : '${t.quantity} unit${t.quantity == 1 ? '' : 's'}',
-                if (t.createdAt != null) 'sent ${localDigits(DateFormat('d MMM, HH:mm').format(t.createdAt!))}',
+                if (t.createdAt != null) 'sent ${localDate(DateFormat('d MMM, HH:mm').format(t.createdAt!))}',
                 if (t.transferredByName != null) 'by ${t.transferredByName}',
               ].join(' · '),
               style: tt.caption.copyWith(color: p.textMuted),

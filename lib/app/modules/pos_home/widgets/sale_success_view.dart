@@ -189,6 +189,12 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
                       tone: offline ? StatusTone.warning : StatusTone.success,
                       icon: offline ? Icons.schedule_rounded : Icons.receipt_long_rounded,
                     ),
+                    // FIX-10 / N7: both numbers — the one the customer holds and the server's — so either finds the sale in Orders.
+                    for (final other in {if (_sale != null) ...[_sale.saleNumber, _sale.customerNumber ?? '']}.where((n) => n.isNotEmpty && n != r.receiptNumber))
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.s1),
+                        child: Text('${'Also'.tr} $other', key: const Key('otherReceiptNumber'), style: context.type.caption.copyWith(color: p.textSecondary)),
+                      ),
                   ],
                   const SizedBox(height: Space.s5),
                   _slot(
@@ -202,7 +208,7 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
                                 final t = Motion.emphasized.transform(_paper.value);
                                 return FractionalTranslation(translation: Offset(0, 1 - t), child: Opacity(opacity: t.clamp(0.0, 1.0), child: child));
                               },
-                              child: _Paper(receipt: r, offline: offline),
+                              child: _Paper(receipt: r, offline: offline, natural: short),
                             ),
                           ),
                   ),
@@ -249,18 +255,43 @@ class _SaleSuccessViewState extends State<SaleSuccessView> with SingleTickerProv
 }
 
 /// The receipt's place on the page: all the free height on a normal screen, a fixed 300 on a short one (the page scrolls then).
-Widget _slot({required bool short, required Widget child}) => short ? SizedBox(height: 300, child: child) : Expanded(child: child);
+Widget _slot({required bool short, required Widget child}) => short ? child : Expanded(child: child);
 
 class _Paper extends StatelessWidget {
-  const _Paper({required this.receipt, required this.offline});
+  const _Paper({required this.receipt, required this.offline, this.natural = false});
   final ReceiptData receipt;
   final bool offline;
+
+  /// a short screen: the receipt takes the height it needs (the page scrolls) instead of a fixed box that clips lines
+  final bool natural;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = context.type;
+    final lines = [
+      for (final l in receipt.lines)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.s1),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.name, style: t.body.copyWith(color: p.textPrimary)),
+                    Text(l.qtyAndPrice, style: t.amountSm.copyWith(color: p.textMuted)),
+                  ],
+                ),
+              ),
+              Text(l.total, style: t.amountMd.copyWith(color: p.textPrimary)),
+            ],
+          ),
+        ),
+    ];
     return ReceiptPanel(
+      natural: natural,
       header: Padding(
         padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3, Space.s4, Space.s2),
         child: Row(
@@ -270,30 +301,9 @@ class _Paper extends StatelessWidget {
           ],
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: Space.s4),
-        children: [
-          for (final l in receipt.lines)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.s1),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l.name, style: t.body.copyWith(color: p.textPrimary)),
-                        Text(l.qtyAndPrice, style: t.amountSm.copyWith(color: p.textMuted)),
-                      ],
-                    ),
-                  ),
-                  Text(l.total, style: t.amountMd.copyWith(color: p.textPrimary)),
-                ],
-              ),
-            ),
-        ],
-      ),
+      body: natural
+          ? Padding(padding: const EdgeInsets.symmetric(horizontal: Space.s4), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: lines))
+          : ListView(padding: const EdgeInsets.symmetric(horizontal: Space.s4), children: lines),
       footer: Padding(
         padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s3),
         child: Column(
@@ -311,7 +321,10 @@ class _Paper extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Space.s2),
-            for (final pay in receipt.payments) ReceiptRow(pay.label, pay.amount),
+            for (final pay in receipt.payments) ...[
+              ReceiptRow(pay.label, pay.amount),
+              if (pay.detail != null) Align(alignment: AlignmentDirectional.centerStart, child: Text(pay.detail!.startsWith('Tendered ') ? '${'Tendered'.tr} ${pay.detail!.substring(9)}' : pay.detail!, key: const Key('tenderDetail'), style: t.caption.copyWith(color: p.textMuted))),
+            ],
             if (receipt.change != null) ReceiptRow('Change', receipt.change!, strong: true, valueColor: p.successFg),
           ],
         ),

@@ -11,7 +11,7 @@ import 'package:solvexo_pos/app/modules/pos_sale_detail/controllers/pos_sale_det
 import 'package:solvexo_pos/app/modules/pos_sale_detail/widgets/pos_sale_detail_shimmer.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:flutter/material.dart';
-import 'package:solvexo_pos/utils/receipt_data.dart' show receiptRefLine;
+import 'package:solvexo_pos/utils/receipt_data.dart' show receiptRefLine, displayReceiptRef;
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
@@ -123,10 +123,13 @@ class _HeaderCard extends StatelessWidget {
           PosStatusBadge(status: sale.status),
         ]),
         const SizedBox(height: Space.s2),
-        Text(localDigits(DateFormat('MMM d, y  h:mm a').format(sale.createdAt.toLocal())), style: meta),
+        Text(localDate(DateFormat('MMM d, y  h:mm a').format(sale.createdAt.toLocal())), style: meta),
         if (offlineRef != null) ...[
           const SizedBox(height: Space.s1),
           Text(receiptRefLine(offlineRef!), style: meta),
+        ] else if (sale.customerNumber != null) ...[
+          const SizedBox(height: Space.s1),
+          Text('${'Receipt'.tr} ${displayReceiptRef(sale.customerNumber!)}', key: const Key('customerNumber'), style: meta),
         ],
         const SizedBox(height: Space.s3),
         Wrap(
@@ -148,7 +151,7 @@ class _HeaderCard extends StatelessWidget {
         if (sale.isVoided) ...[
           const SizedBox(height: Space.s2),
           Text(
-            'Voided${sale.voidedAt != null ? ' on ${localDigits(DateFormat('MMM d, h:mm a').format(sale.voidedAt!.toLocal()))}' : ''}',
+            'Voided${sale.voidedAt != null ? ' on ${localDate(DateFormat('MMM d, h:mm a').format(sale.voidedAt!.toLocal()))}' : ''}',
             style: meta,
           ),
         ],

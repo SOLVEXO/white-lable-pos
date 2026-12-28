@@ -101,7 +101,7 @@ class CatEmpty extends StatelessWidget {
 }
 
 /// The decoration of the editors' text fields.
-InputDecoration catField(String label, {String? hint, String? error, String? prefix}) => InputDecoration(labelText: label, hintText: hint, errorText: error, prefixText: prefix);
+InputDecoration catField(String label, {String? hint, String? error, String? prefix}) => InputDecoration(labelText: label.tr, hintText: hint, errorText: error, prefixText: prefix);
 
 /// A search-and-pick sheet (products, variants, customers): debounced, the newest search wins, offline it says so.
 class CatSearchSheet<T> extends StatefulWidget {

@@ -29,6 +29,9 @@ enum SyncTone { calm, working, local, attention }
   return (text: '', tone: SyncTone.calm, visible: false);
 }
 
+/// Space the screen headers keep free under the status bar so the pill (an overlay) never sits on a title (FIX-10).
+const double kStatusPillClearance = Space.s3;
+
 /// Slim, app-wide status pill — wired into `MyApp`'s `builder:` in main.dart so every screen gets it with one change. A Stack overlay (not a
 /// Column) so it never resizes or repositions `child`. Selling never depends on what it says.
 class NetworkStatusBanner extends StatelessWidget {
@@ -73,8 +76,8 @@ class NetworkStatusBanner extends StatelessWidget {
                   liveRegion: true,
                   child: Container(
                     key: const Key('syncStatusPill'),
-                    margin: const EdgeInsets.only(top: 2),
-                    padding: const EdgeInsets.symmetric(vertical: 3, horizontal: Space.s3),
+                    margin: EdgeInsets.zero, // FIX-10: hugs the status bar; screen headers keep kStatusPillClearance below it
+                    padding: const EdgeInsets.symmetric(vertical: 1, horizontal: Space.s3),
                     decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: Border.all(color: fg.withValues(alpha: 0.25))),
                     child: Text(s.text, style: context.type.caption.copyWith(fontWeight: FontWeight.w600, color: fg)),
                   ),

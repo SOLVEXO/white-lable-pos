@@ -465,7 +465,7 @@ class ReceiptData {
     bool fiscalPending = false, // G5.5: the store fiscalises → an offline receipt is always "Fiscal pending"
     bool showOfflineNote = true, // L1.1: a normal (local-first) receipt does not say "OFFLINE" — every sale is written on the till first
   }) {
-    String m(num v) => '$currency ${NumberFormat.decimalPatternDigits(locale: 'en_US', decimalDigits: exponent).format(Money.round(v, exponent))}';
+    String m(num v) => Money.formatAscii(v, currency: currency, exponent: exponent); // FIX-10 / N5: the store's currency format (Rs500.00), not 'PKR 500.00'
     String? clean(String? x) => (x ?? '').trim().isEmpty ? null : x!.trim();
     String? detailOf(({String method, double amount, String? reference}) p) {
       final d = [

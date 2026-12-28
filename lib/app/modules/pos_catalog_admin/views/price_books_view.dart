@@ -12,7 +12,7 @@ import 'package:solvexo_pos/app/modules/pos_inventory/views/inv_widgets.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/utils/money.dart';
 
-String _day(DateTime d) => localDigits(DateFormat('d MMM yyyy').format(d));
+String _day(DateTime d) => localDate(DateFormat('d MMM yyyy').format(d));
 
 /// G4.8: a store day ("2026-11-12") as "12 Nov 2026" (no time zone conversion — it IS the store's day)
 String _storeDay(String key) => parseDayKey(key) == null ? key : _day(parseDayKey(key)!);
@@ -251,7 +251,7 @@ class _PriceBookEditorViewState extends State<PriceBookEditorView> {
           _dateRow('Starts', _fromDay, true, _fromDay == null ? '' : 'From ${_storeDay(_fromDay!)}'),
           _dateRow('Ends', _toDay, false, _toDay == null ? '' : 'Until the end of ${_storeDay(_toDay!)}'),
           TextField(key: const Key('bookNote'), controller: _note, maxLength: 300, decoration: catField('Note (optional)')),
-          InvSectionTitle('Prices · ${c.cur.currency}'),
+          InvSectionTitle('${'Prices'.tr} · ${Money.symbol(c.cur.currency)}'),
           if (_entries.isEmpty) const CatHint('No prices yet. Items not in the book sell at their normal price.'),
           Obx(
             // reads the names map even with no entry yet, so the Obx always has an observable

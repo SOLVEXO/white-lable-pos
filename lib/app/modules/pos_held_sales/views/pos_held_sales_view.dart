@@ -70,7 +70,7 @@ class _HeldSaleTile extends StatelessWidget {
   final PosSaleModel sale;
   final PosHeldSalesController c;
 
-  String _formatDate(DateTime? dt) => dt == null ? '' : localDigits(DateFormat('MMM d, h:mm a').format(dt.toLocal()));
+  String _formatDate(DateTime? dt) => dt == null ? '' : localDate(DateFormat('MMM d, h:mm a').format(dt.toLocal()));
 
   @override
   Widget build(BuildContext context) {
