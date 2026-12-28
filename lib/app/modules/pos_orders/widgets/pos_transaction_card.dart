@@ -124,7 +124,7 @@ class PosTransactionCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: Space.s1),
       child: Row(children: [
-        Expanded(child: Text('${first.name} ×${first.qty}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.caption.copyWith(color: p.textMuted))),
+        Expanded(child: Text(first.isWeighed ? '${first.name} ${first.qtyExact.toStringAsFixed(3)} kg' : '${first.name} ×${first.qty}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.type.caption.copyWith(color: p.textMuted))),
         if (more > 0) Text('+@a0 more'.trParams({'a0': '$more'}), style: context.type.caption.copyWith(color: p.textMuted)),
       ]),
     );

@@ -397,6 +397,7 @@ void main() {
       now = DateTime(2026, 1, 1, 9);
       signedIn = true;
       repo = MockPosRepo();
+      when(() => repo.lastPinLoginUnreachable).thenReturn(false); // FIX-10: the server answers in these tests (no offline fallback)
       SharedPreferences.setMockInitialValues({'pos_sound_effects': false, 'pos_auto_lock_minutes': 5, 'store_id': 's1', 'pos_employee_id': 'e1', 'pos_employee_name': 'Cal', 'pos_employee_email': 'c@x.com'});
       lock = IdleLockService(posRepository: repo, clock: () => now, employeeSignedIn: () => signedIn, checkEvery: const Duration(days: 1));
       lock.onInit();

@@ -173,7 +173,7 @@ class PosRepository {
   /// L2.3: a manager signed in online → keep a slow salted verifier of their PIN (sealed, Keychain/Keystore key) and refresh the approver list.
   Future<void> _rememberManager(String storeId, PosEmployeeModel m, String email, String pin) async {
     try {
-      await OfflineApprovalService.shared.rememberManager(storeId: storeId, employeeId: m.id, email: email, name: m.name, pin: pin);
+      await OfflineApprovalService.shared.rememberEmployee(storeId: storeId, employeeId: m.id, email: email, name: m.name, pin: pin, role: m.role);
       await refreshOfflineApprovers(storeId);
     } catch (e) {
       debugPrint('offline approval verifier not stored: $e');
@@ -356,7 +356,7 @@ class PosRepository {
       // backend can verify who's actually authorizing it, instead of
       // trusting a client-supplied id string.
       final employeeToken = data['employeeToken'] as String?;
-      if (employee.role == 'manager') unawaited(_rememberManager(storeId, employee, email, pin));
+      unawaited(_rememberManager(storeId, employee, email, pin)); // FIX-10: every role (a cashier can sign in offline too; only a manager's verifier can approve)
       return (success: true, employee: employee, activeSession: activeSession, employeeToken: employeeToken, message: null);
     } on DioException catch (e) {
       lastPinLoginUnreachable = _isConnectivityError(e);
@@ -1118,11 +1118,14 @@ class PosRepository {
       if (notes != null && notes.isNotEmpty) 'notes': notes,
       'status': status,
     };
+    // FIX-10: rung up after an offline PIN sign-in: the sale carries that proof; the server re-judges it when the sale syncs
+    final signInProof = await AppPreferences.getPosEmployeeToken();
+    if (signInProof != null && signInProof.startsWith('offlogin.')) payload['offlineLogin'] = signInProof;
     // The key belongs to this checkout *intent*: the same cart retried after a
     // timeout (or after an app restart) reuses it; the caller no longer mints
     // one per tap. See IdempotencyIntentStore.
     // `clientCreatedAt` is excluded: it is the retry-stable moment of the sale, not part of WHAT is being sold
-    final fp = IdempotencyIntentStore.fingerprint('createSale', {...payload}..remove('clientCreatedAt'));
+    final fp = IdempotencyIntentStore.fingerprint('createSale', {...payload}..remove('clientCreatedAt')..remove('offlineLogin'));
     final key = idempotencyKey ?? await _intents.keyFor(fp);
     payload['idempotencyKey'] = key;
     // G1b: the integer minor-unit twins ride next to the decimals (added AFTER the fingerprint, so a checkout intent started by an

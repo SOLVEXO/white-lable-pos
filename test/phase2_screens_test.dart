@@ -575,6 +575,7 @@ void main() {
       'PIN pad drives the same unlock flow; wrong PIN shakes and says so; physical keyboard works too',
       (t) async {
         _tall(t);
+        when(() => repo.lastPinLoginUnreachable).thenReturn(false); // FIX-10: the server answered (no offline fallback)
         when(
           () => repo.pinLogin(storeId: 's1', email: 'c@x.com', pin: '9999'),
         ).thenAnswer(

@@ -108,7 +108,10 @@ void main() {
       expect(await s2.hasVerifiers('st1'), isFalse);
 
       final s3 = await _ready(DateTime.now);
-      expect(await s3.applyApproverList(storeId: 'st1', deviceKey: _key, approvers: [{'employeeId': 'm1', 'role': 'cashier', 'active': true, 'pinVersion': 'pv1'}]), 1);
+      // FIX-10: a demoted manager keeps their offline SIGN-IN but can no longer approve anything
+      expect(await s3.applyApproverList(storeId: 'st1', deviceKey: _key, approvers: [{'employeeId': 'm1', 'role': 'cashier', 'active': true, 'pinVersion': 'pv1'}]), 0);
+      expect((await s3.approve(storeId: 'st1', email: 'mia@x.com', pin: '4321')).kind, 'none');
+      expect((await s3.login(storeId: 'st1', email: 'mia@x.com', pin: '4321')).ok, isTrue);
       final s4 = await _ready(DateTime.now);
       expect(await s4.applyApproverList(storeId: 'st1', deviceKey: _key, approvers: const []), 1);
       expect((await s4.approve(storeId: 'st1', email: 'nobody@x.com', pin: '1')).kind, 'none');

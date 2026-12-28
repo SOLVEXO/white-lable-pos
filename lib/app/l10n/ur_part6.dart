@@ -507,4 +507,11 @@ const Map<String, String> urduPart6 = {
   'Value': 'قدر',
   'Unit cost': 'فی یونٹ لاگت',
   'No reorder suggestions: nothing is at its reorder point or has less than @a0 days of stock left at its recent selling speed. Set a reorder point on a product to be warned earlier.': 'دوبارہ آرڈر کی کوئی تجویز نہیں: کوئی چیز اپنے ری آرڈر پوائنٹ پر نہیں اور حالیہ فروخت کی رفتار سے @a0 دن سے کم کا اسٹاک بھی کسی کا نہیں بچا۔ پہلے سے خبردار ہونے کے لیے پروڈکٹ پر ری آرڈر پوائنٹ مقرر کریں۔',
+  '@a0 kg refunded': '@a0 کلو واپس',
+  '@a0 tries left': '@a0 کوششیں باقی ہیں',
+  'Too many wrong PINs. Try again in about @a0 min.': 'بہت زیادہ غلط پن۔ تقریباً @a0 منٹ بعد دوبارہ کوشش کریں۔',
+  'No internet, and this employee has not signed in on this till while online yet. Connect once and sign in.': 'انٹرنیٹ نہیں ہے، اور یہ ملازم اس ٹل پر پہلے آن لائن سائن ان نہیں ہوا۔ ایک بار انٹرنیٹ سے جڑ کر سائن ان کریں۔',
+  'No open shift of yours on this till. Connect to the internet to open one.': 'اس ٹل پر آپ کی کوئی کھلی شفٹ نہیں۔ شفٹ کھولنے کے لیے انٹرنیٹ سے جڑیں۔',
+  'Signed in offline. Sales are checked by the server when they sync.': 'آف لائن سائن ان ہوا۔ سیلز سنک ہونے پر سرور انہیں جانچے گا۔',
+  'Wrong PIN.': 'غلط پن۔',
 };
