@@ -1349,6 +1349,15 @@ class PosHomeController extends GetxController {
 
   /// A scale label was scanned: finds the item by its scale code and puts the weighed amount on the sale. False = not ours (the normal
   /// barcode lookup carries on); true = handled (added, or the cashier was told why not).
+  /// A weighed item was identified without a usable weight (a shelf label's 0 weight, or a plain item code): ASK the cashier — never 0 kg, never a silent 1 kg.
+  Future<void> _askWeightAndAdd(PosProductModel p, PosProductVariant v) async {
+    final g = await askWeight(p, v);
+    if (g != null && g > 0) {
+      addWeighed(p, v, g);
+      _scanFeedback();
+    }
+  }
+
   bool _handleScaleLabel(String code) {
     final scan = ScaleRulesCache.shared.parser.parse(code);
     if (scan == null) return false;
@@ -1364,7 +1373,11 @@ class PosHomeController extends GetxController {
         // a price label: the weight is what that price buys at the shelf price per kg (the server prices by weight; it can differ by a minor unit)
         grams = (scan.priceMinor! * 1000 / Money.toMinor(v.price)).round();
       }
-      if (grams == null || grams <= 0) return false;
+      if (grams == null || grams <= 0) {
+        // a 0-weight label (the shelf / product label prints the item code with no weight): ask for the weight
+        pendingWeightPrompt = _askWeightAndAdd(p, v);
+        return true;
+      }
       addWeighed(p, v, grams);
       _scanFeedback();
       return true;
@@ -2424,17 +2437,27 @@ class PosHomeController extends GetxController {
   /// How long the last scan took from the scanner's event to the line being in the cart (ms) — measured, shown by the acceptance test.
   int? lastScanMs;
 
+  /// The weight question opened by the last scan of a weighed item without a weight (tests / keep-scanning await it).
+  Future<void>? pendingWeightPrompt;
+
   Future<void> addProductByBarcode(String barcode) async {
     if (storeId.value.isEmpty || barcode.trim().isEmpty) return;
     final watch = Stopwatch()..start();
     final code = barcode.trim();
     if (_handleScaleLabel(code)) {
       lastScanMs = watch.elapsedMilliseconds;
+      await pendingWeightPrompt;
+      pendingWeightPrompt = null;
       return;
     }
     // 1) the catalogue already on this device: no network, so the line is added (and the feedback given) at once
     for (final p in (_usingLocalCatalog ? _localAll : allProducts)) {
       final v = p.variants.firstWhereOrNull((v) => (v.barcode ?? '') == code);
+      if (v != null && v.soldByWeight) {
+        await _askWeightAndAdd(p, v); // a weighed item's plain item code: ask the weight
+        lastScanMs = watch.elapsedMilliseconds;
+        return;
+      }
       if (v != null) {
         addToCart(p, v); // sold out? addToCart warns / refuses as the store decided
         _scanFeedback();
