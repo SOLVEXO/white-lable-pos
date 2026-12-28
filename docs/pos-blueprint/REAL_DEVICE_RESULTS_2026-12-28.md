@@ -114,3 +114,29 @@ No S1/crash-level bugs found. Money, stock and sync were consistent in every sce
 3. **Mobile-data test:** a SIM with working data (the Zong SIM has none).
 4. **Owner password** if you want the stock-movement ledger checked for B-5(b).
 5. **Decimal stock count:** OK to cancel the open count and start a new one that includes the weighed product?
+
+---
+
+## Round 3 (W-FIX-12) — results on the phone, 2026-12-28
+
+Profile build with an in-app timing probe (probe removed before commit).
+
+| Item | Result |
+|---|---|
+| Camera scan window | Scan screen shows the landscape orange box and the hint "Place the barcode inside the box" (`cam.png`). **Not physically verified**: the phone lay face-down and I can't hold a barcode. Needs you: one barcode outside the box (ignored), one inside (read + beep). |
+| Tomatoes label scan | Typing `2200101000000` opens the Weight sheet ("Rs200.00 per kg", empty field, Add disabled). It asks for the weight and never adds 0 or 1 kg. |
+| Bluetooth "Nearby devices" prompt | System dialog appears when adding a printer. Deny → "Bluetooth permission needed" + Allow. Second deny → "Bluetooth permission is off" + Open Settings (fixed this round: Android reports a double denial as plain denied). After granting, the list shows only the DT-150LP + "Show all devices (5)" (`bt_filter.png`). Reconnect and printing: **not done** (needs you for paper). |
+| Settings bottom bar | Visible, More highlighted, last rows clear the Android nav bar. |
+| Change due above Charge | **Not viewed on the device this round**; covered by a widget test only. |
+| Stock on hand row tap | Failed with "Could not load stock details" for a PIN session. Fixed: opens from the local catalogue. |
+| Tomatoes stock | Stock count to 20.000 kg finished ("1 item adjusted", +0.95). Raw on-hand is 20.000 kg. The Sell grid shows 19.85 because 0.15 kg is in the damaged bucket (sellable = stock − damaged). Grid refreshed immediately after the count. |
+
+### Speed (Charge → receipt first frame)
+Method: a temporary in-app stopwatch from the Charge `onPressed` to the first post-frame of the receipt screen (plus the 100 ms fade). Not a screen recording.
+
+- Online, 10 cash sales: 122 138 133 128 131 152 124 118 140 139 ms. **Median ≈ 132 ms, max 152 ms.**
+- Offline, 4 sales measured: 139 151 140 124 ms. **Median ≈ 140 ms, max 151 ms.** The 5th offline run didn't produce a reading (the script drifted to another tab), so this is 4 of 5.
+
+### Not done — needs your input
+- **Push (item 1):** the brief had blanks: "COD order is / is NOT in the dashboard, number …". I haven't checked FCM. Please fill it in. Also note the app's Permissions screen says "This version sends no notifications", so push may be intentionally off in this build. The "push configured yes/no" owner-only check is not built yet.
+- **Labels (item 5):** the alignment and Tomatoes label results were blank, so no printer offset change and no reprint.
