@@ -1,21 +1,27 @@
 /// L11 — the server's insights, parsed defensively (missing lists = empty; cost fields may be absent when the owner hides costs).
 class ReorderSuggestion {
-  const ReorderSuggestion({required this.variantId, required this.productId, required this.name, required this.stock, required this.suggestedQty, this.daysOfCover, this.estimatedCostMinor, this.unitCostMinor});
+  const ReorderSuggestion({required this.variantId, required this.productId, required this.name, required this.stock, required this.suggestedQty, this.unit, this.daysOfCover, this.estimatedCostMinor, this.unitCostMinor});
   final String variantId, productId, name;
-  final int stock, suggestedQty;
+
+  /// 'kg' for a weighed item (then [stock] and [suggestedQty] are decimal kg)
+  final String? unit;
+  final num stock, suggestedQty;
   final double? daysOfCover;
   final int? estimatedCostMinor, unitCostMinor;
   factory ReorderSuggestion.fromJson(Map<String, dynamic> j) => ReorderSuggestion(
         variantId: '${j['variantId']}', productId: '${j['productId']}', name: '${j['name'] ?? j['sku'] ?? ''}',
-        stock: (j['stock'] as num?)?.toInt() ?? 0, suggestedQty: (j['suggestedQty'] as num?)?.toInt() ?? 0,
+        stock: (j['stock'] as num?) ?? 0, suggestedQty: (j['suggestedQty'] as num?) ?? 0, unit: j['unit'] as String?,
         daysOfCover: (j['daysOfCover'] as num?)?.toDouble(), estimatedCostMinor: (j['estimatedCostMinor'] as num?)?.toInt(), unitCostMinor: (j['unitCostMinor'] as num?)?.toInt(),
       );
 }
 
 class StockNote {
-  const StockNote({required this.name, required this.variantId, this.qty = 0, this.detail});
+  const StockNote({required this.name, required this.variantId, this.qty = 0, this.unit, this.detail});
   final String name, variantId;
-  final int qty;
+
+  /// Whole units, or decimal kg when [unit] is 'kg'
+  final num qty;
+  final String? unit;
   final String? detail;
 }
 
@@ -33,11 +39,11 @@ class Insights {
   bool get isEmpty => bestSellers.isEmpty && reorder.isEmpty && slowMovers.isEmpty && deadStock.isEmpty && marginAlerts.isEmpty;
 
   /// Draft purchase-order lines from the suggestions (one per variant, quantity as suggested); the manager reviews before anything is ordered.
-  List<({String variantId, int qty})> draftPoLines() => [for (final r in reorder) if (r.suggestedQty > 0) (variantId: r.variantId, qty: r.suggestedQty)];
+  List<({String variantId, num qty})> draftPoLines() => [for (final r in reorder) if (r.suggestedQty > 0) (variantId: r.variantId, qty: r.suggestedQty)];
 
   factory Insights.fromJson(Map<String, dynamic> j) {
     List<Map<String, dynamic>> list(String k) => [for (final x in (j[k] as List? ?? const [])) if (x is Map) x.cast<String, dynamic>()];
-    StockNote note(Map<String, dynamic> x, String? detail) => StockNote(name: '${x['name'] ?? ''}', variantId: '${x['variantId']}', qty: (x['qty'] as num?)?.toInt() ?? (x['stock'] as num?)?.toInt() ?? 0, detail: detail);
+    StockNote note(Map<String, dynamic> x, String? detail) => StockNote(name: '${x['name'] ?? ''}', variantId: '${x['variantId']}', qty: (x['qty'] as num?) ?? (x['stock'] as num?) ?? 0, unit: x['unit'] as String?, detail: detail);
     return Insights(
       days: (j['days'] as num?)?.toInt() ?? 30,
       bestSellers: [for (final x in list('bestSellers')) note(x, null)],

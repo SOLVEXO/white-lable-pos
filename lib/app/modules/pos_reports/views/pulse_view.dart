@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/components/costs_hidden_note.dart';
 import 'package:get/get.dart';
@@ -135,7 +136,7 @@ class _PulseBody extends StatelessWidget {
   }
 }
 
-String _n(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+String _n(num v) => formatQty(v);
 
 class _Count extends StatelessWidget {
   const _Count({required this.icon, required this.count, required this.label, this.warn = false});

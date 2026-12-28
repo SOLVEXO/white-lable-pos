@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/utils/money.dart';
 import 'package:flutter/services.dart';
@@ -73,7 +74,7 @@ class _ReceiveLineCardState extends State<ReceiveLineCard> {
                 ],
               ),
               Text(
-                [if (l.sku != null) l.sku!, if (l.optionsLabel.isNotEmpty) l.optionsLabel, if (l.remaining != null) '${l.remaining} still due'].join(' · '),
+                [if (l.sku != null) l.sku!, if (l.optionsLabel.isNotEmpty) l.optionsLabel, if (l.remaining != null) '${formatQty(l.remaining!)} still due'].join(' · '),
                 style: t.caption.copyWith(color: p.textMuted),
               ),
               const SizedBox(height: Space.s2),

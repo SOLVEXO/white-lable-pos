@@ -1,6 +1,7 @@
 // Home: the read-only business-verification card and the "digital payments need attention" row (managers / owners only).
 // Needs attention: the Raast items and the manager actions (attach to a sale / refund / resolve with a note) — each behind a
 // manager PIN session, each with a confirmation or a required note.
+import 'package:solvexo_pos/app/data/models/pos/pos_report_model.dart';
 import 'package:flutter/material.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,7 +45,10 @@ void main() {
     pos = MockPosRepository();
     inv = MockInventoryRepository();
     when(() => pos.getSessionReport(any())).thenAnswer((_) async => null);
-    when(() => pos.getDailyReport(any())).thenAnswer((_) async => null);
+    when(() => pos.getDailyReport(any())).thenAnswer((_) async {
+      ReportFailureLog.last = ReportFailure.pinRequired; // these tests are about other cards: keep the one-line "Manager PIN needed" hero
+      return null;
+    });
     when(() => pos.getRangeReport(any(), from: any(named: 'from'), to: any(named: 'to'))).thenAnswer((_) async => null);
     when(() => inv.getLowStockSummary(any())).thenAnswer((_) async => null);
   });

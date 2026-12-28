@@ -36,6 +36,9 @@ class PosHomeTabController extends GetxController {
   final Rx<PosDailyReportModel?> today = Rx(null);
   final Rx<PosRangeReportModel?> week = Rx(null);
   final RxBool pulseLocked = false.obs;
+
+  /// The report could not be loaded for any reason OTHER than a missing manager PIN (parse / server error): shown as "Couldn't load the report".
+  final RxBool pulseFailed = false.obs;
   final RxnInt lowStockCount = RxnInt();
 
   /// Business verification (KYB) status for digital payments — read-only, managers / owners only (null = not loaded / not allowed).
@@ -89,7 +92,8 @@ class PosHomeTabController extends GetxController {
         jobs.addAll([
           _pos.getDailyReport(storeId).then((r) {
             today.value = r;
-            pulseLocked.value = r == null;
+            pulseLocked.value = r == null && ReportFailureLog.last == ReportFailure.pinRequired;
+            pulseFailed.value = r == null && ReportFailureLog.last != ReportFailure.pinRequired;
           }),
           _pos.getRangeReport(storeId, from: day(now.subtract(const Duration(days: 6))), to: day(now)).then((r) => week.value = r),
           _inventory.getLowStockSummary(storeId).then((r) => lowStockCount.value = r?.count),

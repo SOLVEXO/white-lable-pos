@@ -115,7 +115,7 @@ class PosHomeTabView extends StatelessWidget {
               final attention = <Widget>[const SectionHeader('Needs attention'), _Attention(c: c, access: access, alerts: alerts)];
               final actions = <Widget>[const SectionHeader('Quick actions'), _Actions(access: access)];
               final details = <Widget>[
-                if (manager) ...[const SectionHeader('Last 7 days'), _Trend(week: c.week.value, locked: c.pulseLocked.value), const SizedBox(height: Space.s5)],
+                if (manager) ...[const SectionHeader('Last 7 days'), _Trend(week: c.week.value, locked: c.pulseLocked.value, failed: c.pulseFailed.value), const SizedBox(height: Space.s5)],
                 if (c.dashboard.value != null) ...[
                   DashboardPulse(d: c.dashboard.value!, summary: false, attention: false, onAttention: () => Get.toNamed(Routes.posNeedsAttention)),
                   const SizedBox(height: Space.s5),
@@ -337,6 +337,7 @@ class _Hero extends StatelessWidget {
     final online = !Get.isRegistered<NetworkStatusService>() || Get.find<NetworkStatusService>().isOnline.value;
     // offline, the reports simply could not be fetched: that is not a missing manager PIN
     final locked = manager && c.pulseLocked.value && online;
+    final failed = manager && c.pulseFailed.value && online && !locked;
     return KeyedSubtree(
       key: const Key('homeHero'),
       child: AppHero(
@@ -344,9 +345,11 @@ class _Hero extends StatelessWidget {
         semanticLabel: '$label ${value == null ? 'not available' : Money.format(value)}',
         figure: value != null
             ? AmountText(Money.format(value), style: context.type.amountXl, color: p.onHero)
-            : Text(locked ? 'Manager PIN needed'.tr : '—', style: context.type.headline.copyWith(color: p.onHero)),
+            : Text(locked ? 'Manager PIN needed'.tr : (failed ? 'Couldn\'t load the report'.tr : '—'), style: context.type.headline.copyWith(color: p.onHero)),
         footnote: !online && value == null
             ? 'Today\'s figures need a connection.'.tr
+            : failed
+            ? 'Pull down to try again.'.tr
             : locked
             ? 'Sign in with a manager PIN to see business numbers.'.tr
             : (manager ? '@a0 sales today'.trParams({'a0': '${today?.totalTransactions ?? 0}'}) : '@a0 sales · @a1 on hold'.trParams({'a0': '${shift?.completedSales ?? 0}', 'a1': '${shift?.heldSales ?? 0}'})),
@@ -513,9 +516,9 @@ class _Action extends StatelessWidget {
 }
 
 class _Trend extends StatelessWidget {
-  const _Trend({required this.week, required this.locked});
+  const _Trend({required this.week, required this.locked, this.failed = false});
   final PosRangeReportModel? week;
-  final bool locked;
+  final bool locked, failed;
 
   @override
   Widget build(BuildContext context) {
@@ -524,9 +527,12 @@ class _Trend extends StatelessWidget {
     if (days.isEmpty) {
       return AppCard(
         child: Text(
-          locked
-              ? 'Sign in with a manager PIN to see sales history.'
-              : 'No sales in the last 7 days yet.',
+          (locked
+                  ? 'Sign in with a manager PIN to see sales history.'
+                  : failed
+                  ? 'Couldn\'t load the report.'
+                  : 'No sales in the last 7 days yet.')
+              .tr,
           style: context.type.bodySmall.copyWith(color: p.textSecondary),
         ),
       );

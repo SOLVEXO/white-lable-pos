@@ -218,12 +218,16 @@ class ProductRow {
     this.sku,
     this.qtySold = 0,
     this.qtyReturned = 0,
+    this.unit,
     this.netSalesMinor = 0,
     this.costMinor = 0,
     this.grossMarginMinor = 0,
     this.marginPercent,
     this.costCoveragePercent,
   });
+
+  /// 'kg' for a weighed item (then the quantities are decimal kg)
+  final String? unit;
   final String? variantId, productId, sku;
   final String name;
   final num qtySold, qtyReturned;
@@ -237,6 +241,7 @@ class ProductRow {
     sku: _str(j['sku']),
     qtySold: j['qtySold'] is num ? j['qtySold'] as num : 0,
     qtyReturned: j['qtyReturned'] is num ? j['qtyReturned'] as num : 0,
+    unit: j['unit'] as String?,
     netSalesMinor: _int(j['netSalesMinor']),
     costMinor: _int(j['costMinor']),
     grossMarginMinor: _int(j['grossMarginMinor']),

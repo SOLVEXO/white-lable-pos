@@ -9,7 +9,7 @@ import 'package:solvexo_pos/core/design/design.dart';
 class InvAdjustSheet extends StatefulWidget {
   const InvAdjustSheet({super.key, required this.variantId, required this.currentStock, this.productName, this.controller});
   final String variantId;
-  final int currentStock;
+  final num currentStock;
   final String? productName;
   final InvAdjustController? controller;
 

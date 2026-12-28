@@ -203,7 +203,7 @@ void main() {
     expect(await cc.find(_latteBarcode), isTrue, reason: 'DEV-LATTE found by its barcode');
     final line = cc.current.value!;
     expect(line.sku, 'DEV-LATTE');
-    final counted = line.systemQty - 4;
+    final counted = (line.systemQty - 4).toInt();
     cc.setQty(counted);
     expect(await cc.saveCurrent(), isTrue, reason: cc.error.value ?? '');
     expect(cc.count.value!.variances.map((v) => v.sku), ['DEV-LATTE']);

@@ -310,7 +310,7 @@ class CartFooter extends StatelessWidget {
                 ignoring: !c.isManager.value || c.appliedCoupon.value != null, // a coupon and a discount cannot be combined
                 child: AppTextField(
                   key: const Key('discountField'),
-                  label: c.isManager.value ? (c.isPercentDiscount.value ? 'Discount (%)'.tr : 'Discount (${c.currencySymbol.value})') : 'Discount (managers only)'.tr,
+                  label: c.isManager.value ? (c.isPercentDiscount.value ? 'Discount (%)'.tr : 'Discount (@a0)'.trParams({'a0': c.currencySymbol.value})) : 'Discount (managers only)'.tr,
                   controller: c.discountController,
                   mono: true,
                   prefixIcon: Icons.sell_outlined,

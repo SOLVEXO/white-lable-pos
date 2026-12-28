@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
@@ -205,8 +206,8 @@ class _InsightsViewState extends State<InsightsView> {
                         _Row(
                           title: r.name,
                           detail:
-                              '${'In stock'.tr}: ${r.stock}${r.daysOfCover == null ? '' : ' · ${'@a0 days left'.trParams({'a0': '${r.daysOfCover}'})}'}',
-                          trailing: '+${r.suggestedQty}',
+                              '${'In stock'.tr}: ${formatQty(r.stock, unit: r.unit)}${r.daysOfCover == null ? '' : ' · ${'@a0 days left'.trParams({'a0': '${r.daysOfCover}'})}'}',
+                          trailing: '+${formatQty(r.suggestedQty, unit: r.unit)}',
                         ),
                       const SizedBox(height: Space.s2),
                       AppButton(
@@ -223,7 +224,7 @@ class _InsightsViewState extends State<InsightsView> {
                     title: 'Best sellers'.tr,
                     children: [
                       for (final n in _data!.bestSellers)
-                        _Row(title: n.name, trailing: '×${n.qty}'),
+                        _Row(title: n.name, trailing: '×${formatQty(n.qty, unit: n.unit)}'),
                     ],
                   ),
                 if (_data!.slowMovers.isNotEmpty)
@@ -234,7 +235,7 @@ class _InsightsViewState extends State<InsightsView> {
                         _Row(
                           title: n.name,
                           detail: n.detail?.tr,
-                          trailing: '${n.qty}',
+                          trailing: formatQty(n.qty, unit: n.unit),
                         ),
                     ],
                   ),
@@ -246,7 +247,7 @@ class _InsightsViewState extends State<InsightsView> {
                         _Row(
                           title: n.name,
                           detail: 'No sales'.tr,
-                          trailing: '${n.qty}',
+                          trailing: formatQty(n.qty, unit: n.unit),
                         ),
                     ],
                   ),

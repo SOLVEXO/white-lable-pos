@@ -29,7 +29,7 @@ class InventoryProductSummary {
   final String productId;
   final String sku;
   final String name;
-  final int stock;
+  final num stock;
   /// True for digital products and any product with an unlimited-stock variant
   /// (`stock` is then not a count — the list endpoint historically sent the
   /// display string '∞ Unlimited' in that field).
@@ -63,7 +63,7 @@ class InventoryProductSummary {
         // legacy `stock` may be a number OR the string '∞ Unlimited', so it is
         // only ever read defensively — a bad type must never blank the list.
         isUnlimited: json['isUnlimited'] as bool? ?? json['stock'] is String,
-        stock: (json['stockQuantity'] as num?)?.toInt() ?? (json['stock'] is num ? (json['stock'] as num).toInt() : 0),
+        stock: (json['stockQuantity'] as num?) ?? (json['stock'] is num ? json['stock'] as num : 0),
         stockStatus: json['stockStatus'] as String? ?? '',
         price: (json['price'] as num?)?.toDouble(),
         minPrice: (json['minPrice'] as num?)?.toDouble(),
@@ -76,14 +76,14 @@ class InventoryProductSummary {
 class LowStockItem {
   final String productId;
   final String name;
-  final int stock;
+  final num stock;
 
   const LowStockItem({required this.productId, required this.name, required this.stock});
 
   factory LowStockItem.fromJson(Map<String, dynamic> json) => LowStockItem(
         productId: json['productId'] as String? ?? json['_id'] as String? ?? '',
         name: json['name'] as String? ?? '',
-        stock: json['stock'] as int? ?? 0,
+        stock: json['stock'] as num? ?? 0,
       );
 }
 
@@ -115,7 +115,7 @@ class InventoryVariant {
   final String variantId;
   final String sku;
   final String? barcode;
-  final int stock;
+  final num stock;
   final bool unlimitedStock;
   final bool isDefault;
   final String label;
@@ -139,7 +139,7 @@ class InventoryVariant {
       variantId: json['_id'] as String? ?? json['variantId'] as String? ?? '',
       sku: json['sku'] as String? ?? '',
       barcode: json['barcode'] as String?,
-      stock: (json['stock'] as num?)?.toInt() ?? 0,
+      stock: (json['stock'] as num?) ?? 0,
       unlimitedStock: json['unlimitedStock'] as bool? ?? false,
       isDefault: json['isDefault'] as bool? ?? false,
       label: options.isNotEmpty ? options : (json['sku'] as String? ?? ''),

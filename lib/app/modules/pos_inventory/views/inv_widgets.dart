@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
@@ -6,7 +7,7 @@ import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
 /// "+3" / "−2" (a real minus sign, never a hyphen that wraps away from its digit).
-String invSigned(int v) => v > 0 ? '+$v' : (v < 0 ? '−${v.abs()}' : '0');
+String invSigned(num v) => v > 0 ? '+${formatQty(v)}' : (v < 0 ? '−${formatQty(v.abs())}' : '0');
 
 String invDate(DateTime? d) => d == null ? '' : localDate(DateFormat('d MMM yyyy').format(d));
 String invDateTime(DateTime? d) => d == null ? '' : localDate(DateFormat('d MMM, HH:mm').format(d));
@@ -71,7 +72,7 @@ class InvMovementTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final t = context.type;
-    final qtyText = m.isMarkedDamaged ? '${m.damagedDelta} damaged' : invSigned(m.qtyDelta);
+    final qtyText = m.isMarkedDamaged ? '${formatQty(m.damagedDelta)} damaged' : invSigned(m.qtyDelta);
     final qtyColor = m.isMarkedDamaged ? p.warningFg : (m.qtyDelta < 0 ? p.dangerFg : p.successFg);
     final why = [if ((m.reason ?? '').isNotEmpty) invReasonLabel(m.reason), if ((m.note ?? '').isNotEmpty) m.note!].join(' · ');
     return Padding(

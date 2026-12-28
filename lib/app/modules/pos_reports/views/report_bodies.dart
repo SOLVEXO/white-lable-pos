@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_biz_report_models.dart';
@@ -242,7 +243,7 @@ class _Products extends StatelessWidget {
             ReportRow(
               key: Key('product_${x.variantId ?? 'custom'}'),
               title: x.name,
-              subtitle: [if (x.sku != null) x.sku!, '${_q(x.qtySold)} sold', if (x.qtyReturned != 0) '${_q(x.qtyReturned)} returned'].join(' · '),
+              subtitle: [if (x.sku != null) x.sku!, '${_q(x.qtySold, unit: x.unit)} sold', if (x.qtyReturned != 0) '${_q(x.qtyReturned, unit: x.unit)} returned'].join(' · '),
               value: m(x.netSalesMinor),
               detail: r.head.costsHidden ? null : (x.marginPercent == null ? 'Margin unknown (no cost)' : 'Margin ${m(x.grossMarginMinor)} · ${x.marginPercent!.toStringAsFixed(1)} %'),
               onTap: x.variantId == null ? null : () => Get.toNamed(Routes.posStockDetail, arguments: {'variantId': x.variantId, 'role': c.canManage.value ? 'manager' : null}),
@@ -253,7 +254,7 @@ class _Products extends StatelessWidget {
   }
 }
 
-String _q(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+String _q(num v, {String? unit}) => formatQty(v, unit: unit);
 
 // ── categories ────────────────────────────────────────────────────────────────
 class _Categories extends StatelessWidget {

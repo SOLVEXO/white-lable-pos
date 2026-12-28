@@ -11,7 +11,7 @@ class PosProductVariant {
   final String? hsCode; // PCT / HS code (G2.5/G2.6)
   final double price;
   final double? compareAtPrice;
-  final int stock;
+  final num stock; // decimal kg for a weighed item
   /// Sold without tracking stock (the server skips the stock check/decrement
   /// for these). `stock` is meaningless when this is true.
   final bool unlimitedStock;
@@ -47,7 +47,7 @@ class PosProductVariant {
       );
 
   /// A copy with a different on-hand count (the till's stock after its own unsynced sales).
-  PosProductVariant withStock(int newStock) => PosProductVariant(
+  PosProductVariant withStock(num newStock) => PosProductVariant(
         variantId: variantId, sku: sku, barcode: barcode, hsCode: hsCode, price: price, compareAtPrice: compareAtPrice, stock: newStock,
         unlimitedStock: unlimitedStock, soldByWeight: soldByWeight, options: options, isDefault: isDefault, images: images,
       );
@@ -82,7 +82,7 @@ class PosProductVariant {
         hsCode: json['hsCode'] as String?,
         price: (json['price'] as num?)?.toDouble() ?? 0,
         compareAtPrice: (json['compareAtPrice'] as num?)?.toDouble(),
-        stock: (json['stock'] as num?)?.toInt() ?? 0,
+        stock: (json['stock'] as num?) ?? 0,
         unlimitedStock: json['unlimitedStock'] as bool? ?? false,
         soldByWeight: json['soldByWeight'] as bool? ?? false,
         options: (json['options'] as List? ?? [])
@@ -130,7 +130,7 @@ class PosProductModel {
   bool get hasMultipleVariants => variants.length > 1;
   double get price => defaultVariant?.price ?? 0;
   String get sku => defaultVariant?.sku ?? '';
-  int get totalStock => variants.fold(0, (sum, v) => sum + v.stock);
+  num get totalStock => variants.fold<num>(0, (sum, v) => sum + v.stock);
   bool get hasUnlimitedStock => variants.any((v) => v.unlimitedStock);
   bool get inStock => variants.any((v) => v.isAvailable);
   bool get isOutOfStock => !inStock;

@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -37,7 +38,7 @@ class ProductTile extends StatelessWidget {
   /// Long-press: the product detail (variants, stock, SKU) instead of adding.
   final VoidCallback? onLongPress;
   final String? imageUrl;
-  final int? stock;
+  final num? stock; // decimal kg for a weighed item
   final int stockCapacity;
   final bool unlimited;
   final GlobalKey? cartKey;
@@ -248,7 +249,7 @@ class _StockBadge extends StatelessWidget {
     required this.capacity,
     required this.unlimited,
   });
-  final int? stock;
+  final num? stock;
   final int capacity;
   final bool unlimited;
 
@@ -284,7 +285,7 @@ class _StockBadge extends StatelessWidget {
                   color: p.textSecondary,
                 )
               : Text(
-                  '${stock! > 99 ? '99+' : stock}',
+                  stock! > 99 ? '99+' : formatQty(stock!),
                   style: context.type.caption.copyWith(
                     fontSize: 10,
                     color: p.textPrimary,

@@ -514,4 +514,12 @@ const Map<String, String> urduPart6 = {
   'No open shift of yours on this till. Connect to the internet to open one.': 'اس ٹل پر آپ کی کوئی کھلی شفٹ نہیں۔ شفٹ کھولنے کے لیے انٹرنیٹ سے جڑیں۔',
   'Signed in offline. Sales are checked by the server when they sync.': 'آف لائن سائن ان ہوا۔ سیلز سنک ہونے پر سرور انہیں جانچے گا۔',
   'Wrong PIN.': 'غلط پن۔',
+  'RECEIPT': 'رسید',
+  'Not set': 'مقرر نہیں',
+  'Discount (@a0)': 'رعایت (@a0)',
+  'Sign in with a manager PIN to see sales history.': 'سیلز کی تاریخ دیکھنے کے لیے مینیجر پن سے سائن ان کریں۔',
+  'No sales in the last 7 days yet.': 'پچھلے 7 دنوں میں ابھی کوئی فروخت نہیں۔',
+  'Couldn\'t load the report': 'رپورٹ لوڈ نہیں ہو سکی',
+  'Couldn\'t load the report.': 'رپورٹ لوڈ نہیں ہو سکی۔',
+  'Pull down to try again.': 'دوبارہ کوشش کے لیے نیچے کھینچیں۔',
 };

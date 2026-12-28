@@ -1,9 +1,10 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
 /// Stock pill for a product row: the count (or ∞ / Out) as a [StatusBadge], with a caption under it.
 class PosStockBadge extends StatelessWidget {
-  final int stockCount;
+  final num stockCount;
   final bool unlimited;
 
   const PosStockBadge({super.key, required this.stockCount, this.unlimited = false});
@@ -18,7 +19,7 @@ class PosStockBadge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         StatusBadge(
-          unlimited ? '∞' : (_inStock ? stockCount.toString() : 'Out'),
+          unlimited ? '∞' : (_inStock ? formatQty(stockCount) : 'Out'),
           tone: _inStock ? StatusTone.success : StatusTone.danger,
         ),
         const SizedBox(height: Space.s1),

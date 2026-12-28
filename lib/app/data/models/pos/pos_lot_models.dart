@@ -1,6 +1,8 @@
 /// G3.2 lot sale rules: the first-expiry-first-out (FEFO) preview the server answers for a lot-tracked item, and the lots a sold
 /// line was taken from. The server allocates for real when the sale is saved; this is only what the till shows beforehand.
 int? _int(dynamic v) => v is num ? v.toInt() : null;
+/// A quantity: whole units, or decimal kg for a weighed item (JSON keeps 19 an int and 19.25 a double, so a `num` prints right either way).
+num? _numQ(dynamic v) => v is num ? v : null;
 
 class LotAllocation {
   const LotAllocation({required this.lotId, required this.lotNumber, required this.take, this.expiryDate, this.daysLeft});
@@ -34,7 +36,7 @@ class LotPreview {
   const LotPreview({required this.variantId, required this.trackLots, required this.qty, this.shortBy = 0, this.expiredUnits = 0, this.allocations = const [], this.serverTime, this.asOf});
   final String variantId;
   final bool trackLots;
-  final int qty, shortBy, expiredUnits;
+  final num qty, shortBy, expiredUnits;
   final List<LotAllocation> allocations;
   final DateTime? serverTime;
 
@@ -65,9 +67,9 @@ class LotPreview {
   factory LotPreview.fromJson(Map<String, dynamic> j, {DateTime? asOf}) => LotPreview(
     variantId: '${j['variantId'] ?? ''}',
     trackLots: j['trackLots'] == true,
-    qty: _int(j['qty']) ?? 0,
-    shortBy: _int(j['shortBy']) ?? 0,
-    expiredUnits: _int(j['expiredUnits']) ?? 0,
+    qty: _numQ(j['qty']) ?? 0,
+    shortBy: _numQ(j['shortBy']) ?? 0,
+    expiredUnits: _numQ(j['expiredUnits']) ?? 0,
     allocations: [
       for (final a in (j['allocations'] as List? ?? const []))
         if (a is Map) LotAllocation.fromJson(a.cast<String, dynamic>()),
@@ -92,14 +94,14 @@ class LotPreview {
 class SaleLot {
   const SaleLot({required this.lotId, required this.lotNumber, required this.qty, this.expiryDate, this.expired = false});
   final String lotId, lotNumber;
-  final int qty;
+  final num qty;
   final DateTime? expiryDate;
   final bool expired;
 
   factory SaleLot.fromJson(Map<String, dynamic> j) => SaleLot(
     lotId: '${j['lotId'] ?? ''}',
     lotNumber: '${j['lotNumber'] ?? ''}',
-    qty: _int(j['qty']) ?? 0,
+    qty: _numQ(j['qty']) ?? 0,
     expiryDate: DateTime.tryParse('${j['expiryDate'] ?? ''}')?.toLocal(),
     expired: j['expired'] == true,
   );

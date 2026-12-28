@@ -78,7 +78,7 @@ class SupplierReturnController extends GetxController {
 
   void pick(SupplyReceipt r) {
     picked.value = r;
-    lines.assignAll([for (final l in r.lines) ReturnLine(variantId: l.variantId, name: l.name, max: l.qtyTotal, lotId: l.lotId, lotNumber: l.lotNumber, sku: l.sku)]);
+    lines.assignAll([for (final l in r.lines) ReturnLine(variantId: l.variantId, name: l.name, max: l.qtyTotal.floor(), lotId: l.lotId, lotNumber: l.lotNumber, sku: l.sku)]);
   }
 
   void back() {

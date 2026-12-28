@@ -42,23 +42,42 @@ class PosPaymentBreakdown {
       );
 }
 
+/// Why the last report fetch gave nothing. ONLY a real 403 `POS_PIN_REQUIRED` means "sign in with a manager PIN"; a parse or server error is [other]
+/// and must never be shown as a PIN prompt.
+enum ReportFailure { none, pinRequired, other }
+
+class ReportFailureLog {
+  static ReportFailure last = ReportFailure.none;
+
+  /// True for exactly a 403 whose body says `code: POS_PIN_REQUIRED` (flat, or under `message`)
+  static bool isPinRequired(int? status, dynamic body) {
+    if (status != 403 || body is! Map) return false;
+    final m = body['message'];
+    return body['code'] == 'POS_PIN_REQUIRED' || (m is Map && m['code'] == 'POS_PIN_REQUIRED');
+  }
+}
+
 class PosTopProduct {
   final String productId;
   final String name;
-  final int qty;
+  /// Whole units, or decimal kg for a weighed item (then [unit] is 'kg')
+  final num qty;
+  final String? unit;
   final double revenue;
 
   const PosTopProduct({
     required this.productId,
     required this.name,
     required this.qty,
+    this.unit,
     required this.revenue,
   });
 
   factory PosTopProduct.fromJson(Map<String, dynamic> json) => PosTopProduct(
         productId: json['productId'] as String? ?? '',
         name: json['name'] as String? ?? '',
-        qty: (json['qty'] as num?)?.round() ?? 0, // a weighed line reports kg (0.75): never cast to int
+        qty: (json['qty'] as num?) ?? 0, // a weighed line reports kg (0.75): never cast to int
+        unit: json['unit'] as String?,
         revenue: (json['revenue'] as num?)?.toDouble() ?? 0,
       );
 }

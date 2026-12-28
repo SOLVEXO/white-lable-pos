@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:solvexo_pos/utils/money.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_report_model.dart';
@@ -251,7 +252,7 @@ class _TopProducts extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: t.subtitle.copyWith(color: p.textPrimary),
                             ),
-                            Text('@a0 sold'.trParams({'a0': '${report.topProducts[i].qty}'}), style: t.caption.copyWith(color: p.textSecondary)),
+                            Text('@a0 sold'.trParams({'a0': formatQty(report.topProducts[i].qty, unit: report.topProducts[i].unit)}), style: t.caption.copyWith(color: p.textSecondary)),
                           ],
                         ),
                       ),

@@ -23,7 +23,7 @@ class InvCountController extends GetxController {
 
   /// The line being counted (from a scan / typed code / a tap on the list) and the quantity typed for it.
   final Rxn<InvCountItem> current = Rxn<InvCountItem>();
-  final RxInt qty = 0.obs;
+  final RxInt qty = 0.obs; // the stepper counts whole units
   final RxBool notOnCount = false.obs;
   final RxnString lastSaved = RxnString();
 
@@ -90,7 +90,7 @@ class InvCountController extends GetxController {
     notOnCount.value = false;
     lastSaved.value = null;
     current.value = item;
-    qty.value = item.countedQty ?? 0;
+    qty.value = (item.countedQty ?? 0).round();
   }
 
   void clearCurrent() {

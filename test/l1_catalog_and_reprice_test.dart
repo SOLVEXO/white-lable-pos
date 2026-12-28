@@ -147,6 +147,29 @@ void main() {
       verifyNever(() => repo.getCatalogDelta(any(), updatedSince: any(named: 'updatedSince'), cursor: any(named: 'cursor'), limit: any(named: 'limit')));
     });
 
+    test('FIX-10c: ONE failed catalogue page while the server answers its probe never flips the status to offline', () async {
+      pages([null, null, null, null]);
+      final up = ReachabilityService(probe: (_) async => true);
+      final s = svc(reach: up);
+      for (var i = 0; i < 4; i++) {
+        await s.sync();
+      }
+      expect(up.isUp, isTrue, reason: 'the probe answered: a parse / 5xx on one route is not an outage');
+    });
+
+    test('FIX-10c: a failed page while the server really does not answer still goes offline', () async {
+      pages([null, null, null, null]);
+      var alive = true;
+      final r = ReachabilityService(probe: (_) async => alive);
+      await r.check();
+      alive = false;
+      final s = svc(reach: r);
+      for (var i = 0; i < 4; i++) {
+        await s.sync();
+      }
+      expect(r.isUp, isFalse);
+    });
+
     test('a product that stopped being sellable disappears (with its variants)', () async {
       pages([
         page(products: [prod('p1', 'Coffee'), prod('p2', 'Tea')], variants: [variant('p1', 'v1'), variant('p2', 'v2')]),

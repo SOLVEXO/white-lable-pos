@@ -51,6 +51,7 @@ import 'package:dio/dio.dart';
 import 'package:solvexo_pos/app/data/repositories/sale_payload_minor.dart';
 import 'package:solvexo_pos/utils/money_json.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:get/get.dart' hide Response, FormData, MultipartFile;
 
 /// L1: the answer for one sale of a batch (see [PosRepository.submitRawSalesBatch]).
@@ -2196,6 +2197,7 @@ class PosRepository {
   }
 
   Future<PosDailyReportModel?> getDailyReport(String storeId, {String? date, String? registerId}) async {
+    ReportFailureLog.last = ReportFailure.none;
     await ensureStoreCurrency(storeId);
     try {
       final res = await _client.get(
@@ -2212,10 +2214,12 @@ class PosRepository {
       return data != null ? PosDailyReportModel.fromJson(data) : null;
     } on DioException catch (e) {
       _logDioError('getDailyReport', e);
+      ReportFailureLog.last = ReportFailureLog.isPinRequired(e.response?.statusCode, e.response?.data) ? ReportFailure.pinRequired : ReportFailure.other;
       DioExceptionHandler.handleDioException(e);
       return null;
-    } catch (e) {
-      debugPrint('❌ getDailyReport: $e');
+    } catch (e, st) {
+      ReportFailureLog.last = ReportFailure.other; // a parse/data error is NOT a missing PIN
+      if (kDebugMode) debugPrint('❌ getDailyReport: $e\n$st');
       return null;
     }
   }

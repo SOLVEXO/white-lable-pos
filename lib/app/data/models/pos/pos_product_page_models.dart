@@ -8,7 +8,7 @@ class ProductPage {
   final String? categoryId, categoryName;
   final List<({String url, String thumbUrl})> images;
   final List<ProductPageVariant> variants;
-  final List<({String? locationId, String name, int stock})> stockByLocation;
+  final List<({String? locationId, String name, num stock})> stockByLocation;
   final InvCur? cur;
   final bool canEdit, costsHidden;
 
@@ -23,7 +23,7 @@ class ProductPage {
       status: p['status'] as String? ?? 'active',
       images: [for (final i in (p['images'] as List? ?? const [])) if (i is Map) (url: '${i['url']}', thumbUrl: '${i['thumbUrl'] ?? i['url']}')],
       variants: [for (final v in (p['variants'] as List? ?? const [])) if (v is Map) ProductPageVariant.fromJson(v.cast<String, dynamic>())],
-      stockByLocation: [for (final l in (p['stockByLocation'] as List? ?? const [])) if (l is Map) (locationId: l['locationId'] as String?, name: '${l['name'] ?? 'Location'}', stock: (l['stock'] as num?)?.toInt() ?? 0)],
+      stockByLocation: [for (final l in (p['stockByLocation'] as List? ?? const [])) if (l is Map) (locationId: l['locationId'] as String?, name: '${l['name'] ?? 'Location'}', stock: (l['stock'] as num?) ?? 0)],
       cur: InvCur.fromJson(d),
       canEdit: d['canEdit'] == true,
       costsHidden: d['costsHidden'] == true,
@@ -36,7 +36,8 @@ class ProductPageVariant {
   final String id;
   final String? sku, barcode;
   final List<String> options;
-  final int priceMinor, stock;
+  final int priceMinor;
+  final num stock;
   final int? costMinor, reorderPoint;
   final bool soldByWeight;
   final bool unlimitedStock, isDefault;
@@ -50,7 +51,7 @@ class ProductPageVariant {
     options: [for (final o in (v['options'] as List? ?? const [])) if (o is Map) '${o['value'] ?? ''}'].where((e) => e.isNotEmpty).toList(),
     priceMinor: (v['priceMinor'] as num?)?.toInt() ?? 0,
     costMinor: (v['costMinor'] as num?)?.toInt(),
-    stock: (v['stock'] as num?)?.toInt() ?? 0,
+    stock: (v['stock'] as num?) ?? 0,
     unlimitedStock: v['unlimitedStock'] == true,
     reorderPoint: (v['reorderPoint'] as num?)?.toInt(),
     soldByWeight: v['soldByWeight'] == true,

@@ -44,7 +44,7 @@ void main() {
     await t.pinLogin(managerEmail, managerPin);
     final v = await t.variantsBySku();
     for (final sku in ['DEV-LATTE', 'DEV-BEANS']) {
-      await owner.topUp(storeId, v[sku]!.variantId, v[sku]!.stock, 80);
+      await owner.topUp(storeId, v[sku]!.variantId, v[sku]!.stock.toInt(), 80);
     }
     await t.closeAnyOpenShift();
     await t.dispose();

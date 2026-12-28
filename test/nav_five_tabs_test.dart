@@ -174,12 +174,27 @@ void main() {
     });
 
     testWidgets('manager without a manager PIN session: a clear note, not an error', (t) async {
-      when(() => pos.getDailyReport(any())).thenAnswer((_) async => null);
+      when(() => pos.getDailyReport(any())).thenAnswer((_) async {
+        ReportFailureLog.last = ReportFailure.pinRequired; // what the repository records for a real 403 POS_PIN_REQUIRED
+        return null;
+      });
       when(() => pos.getRangeReport(any(), from: any(named: 'from'), to: any(named: 'to'))).thenAnswer((_) async => null);
       await mountHome(t, PosAccess.owner);
       expect(find.text('Manager PIN needed'), findsOneWidget);
       expect(find.textContaining('manager PIN'), findsWidgets);
       expect(find.text('Couldn\'t load your numbers'), findsNothing);
+    });
+
+    testWidgets('FIX-10c: a parse/data error is NOT a missing PIN: "Couldn\'t load the report"', (t) async {
+      when(() => pos.getDailyReport(any())).thenAnswer((_) async {
+        ReportFailureLog.last = ReportFailure.other;
+        return null;
+      });
+      when(() => pos.getRangeReport(any(), from: any(named: 'from'), to: any(named: 'to'))).thenAnswer((_) async => null);
+      await mountHome(t, PosAccess.owner);
+      expect(find.text('Manager PIN needed'), findsNothing);
+      expect(find.textContaining('manager PIN'), findsNothing);
+      expect(find.text('Couldn\'t load the report'), findsOneWidget);
     });
 
     testWidgets('error state with Try again; tapping reloads', (t) async {

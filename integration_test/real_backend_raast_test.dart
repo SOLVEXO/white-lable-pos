@@ -30,7 +30,7 @@ void main() {
     await t.setUpDevice(name: 'raast stock probe');
     await t.pinLogin(managerEmail, managerPin);
     final v = await t.variantsBySku();
-    await owner.topUp(storeId, v['DEV-LATTE']!.variantId, v['DEV-LATTE']!.stock, 60);
+    await owner.topUp(storeId, v['DEV-LATTE']!.variantId, v['DEV-LATTE']!.stock.toInt(), 60);
     await t.closeAnyOpenShift();
     await t.dispose();
   });

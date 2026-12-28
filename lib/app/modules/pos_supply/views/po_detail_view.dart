@@ -225,8 +225,8 @@ class PoDetailView extends StatelessWidget {
                           Text(
                             [
                               invDate(r.createdAt),
-                              '${r.lines.fold<int>(0, (s, l) => s + l.qtyGood)} good',
-                              '${r.lines.fold<int>(0, (s, l) => s + l.qtyDamaged)} damaged',
+                              '${r.lines.fold<num>(0, (s, l) => s + l.qtyGood)} good',
+                              '${r.lines.fold<num>(0, (s, l) => s + l.qtyDamaged)} damaged',
                             ].where((e) => e.isNotEmpty).join(' · '),
                             style: t.caption.copyWith(color: p.textMuted),
                           ),

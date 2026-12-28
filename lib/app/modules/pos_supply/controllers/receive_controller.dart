@@ -19,7 +19,7 @@ class ReceiveLine {
   final String? poItemId, variantId, sku;
 
   /// still due on the purchase order (null without a purchase order)
-  final int? remaining;
+  final num? remaining;
   final RxInt good = 0.obs;
   final RxInt damaged = 0.obs;
   final RxString lotNumber = ''.obs;
@@ -155,7 +155,7 @@ class ReceiveController extends GetxController {
   int? maxFor(ReceiveLine l, {required bool good}) {
     final rem = l.remaining;
     if (rem == null) return null;
-    return good ? (rem - l.damaged.value) : (rem - l.good.value);
+    return (good ? (rem - l.damaged.value) : (rem - l.good.value)).floor(); // the stepper counts whole units
   }
 
   bool get hasQuantity => lines.any((l) => l.total > 0);
@@ -277,7 +277,7 @@ class ReceiveController extends GetxController {
         sku: row?.sku.isNotEmpty == true ? row!.sku : (l.sku ?? ''),
         lot: l.lotNumber ?? '',
         expiry: l.expiryDate,
-        qty: l.qtyGood,
+        qty: l.qtyGood.ceil(), // labels are whole copies
         variantId: l.variantId,
       ));
     }
