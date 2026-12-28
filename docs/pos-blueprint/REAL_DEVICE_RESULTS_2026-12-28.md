@@ -157,3 +157,7 @@ Test push **not delivered**: the server cannot send, so foreground / background 
 
 ### Weight sheet
 Presets (100 g – 5 kg; tap sets, second tap / long-press adds), kg ±1 and g ±50/±100 steppers (min 0.001 kg, max 999 kg), own keypad with kg/g toggle (750 g ↔ 0.750 kg), By amount (rounded to 1 g, exact amount shown), live "0.750 kg × Rs200.00/kg = Rs150.00" line (always left-to-right), last 3 weights per product, disabled "Read from scale" wired to `ScaleHardware`. Also opens from the return / exchange weight fields. 12 widget tests (RTL, 360×800, tablet). Not yet viewed on the phone.
+
+### Weight sheet v2 layout (W-FIX-12c)
+No scrolling on a 360×800 phone: compact product·price line → large weight display with "= Rs150.00" directly above the controls → one row (Quick weight ▾ with presets + Recent, kg|g, By amount, small scale icon) → one row of steppers (−1 kg −100 g −50 g | +50 g +100 g +1 kg) → own keypad → Cancel + Add/Update always visible. Widget tests at 360×800, 411×731 and tablets at text scale 1.3: no overflow, no Scrollable, display above the keypad, dropdown sets the weight. Phone screenshot: `weight_sheet_v2.png` (Test Weighed Tomatoes, 0.75 kg = Rs150.00).
+Note: the test screenshots' status bars are now cropped (earlier kept images had notification icons in the status bar; cropped).
