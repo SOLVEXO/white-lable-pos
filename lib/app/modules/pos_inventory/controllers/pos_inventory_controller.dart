@@ -8,6 +8,7 @@ import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/services/owner_gate.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/modules/pos_products/widgets/open_stock_detail.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
 
 class PosInventoryController extends GetxController {
@@ -112,6 +113,18 @@ class PosInventoryController extends GetxController {
   /// PosHomeController._showVariantSheet's pattern).
   /// Row tap on "Stock on hand": the product's stock detail (reading is open to staff; the adjust button inside is owner-gated). Never silent.
   Future<void> openStockDetail(String productId, String productName) async {
+    // the till's own catalogue knows the variants (and works for a PIN session); the old seller-level variants call is only a fallback
+    try {
+      if (Get.isRegistered<CatalogSyncService>()) {
+        final sid = await AppPreferences.getStoreId() ?? '';
+        final all = await Get.find<CatalogSyncService>().loadAll(sid);
+        final p = all.firstWhereOrNull((x) => x.productId == productId);
+        if (p != null && p.variants.isNotEmpty) {
+          await openProductStockDetail(p);
+          return;
+        }
+      }
+    } catch (_) {}
     final variants = await _inventoryRepo.getProductVariants(productId);
     if (variants.isEmpty) {
       CustomAppSnackbar.error('Could not load stock details for this product.'.tr);
