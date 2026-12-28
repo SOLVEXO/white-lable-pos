@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:solvexo_pos/app/printing/transport/bluetooth_access.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/services/network_printer_transport.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
@@ -19,8 +21,12 @@ enum _Step { role, route, find, type, test }
 
 /// Add-printer wizard: role → connection (only routes possible on THIS platform; hidden ones explained) → find the printer → preset or custom →
 /// test / auto-detect language / calibrate → save. Nothing is saved until the last step.
+enum _BtProblem { denied, blocked, off, timeout, failed }
+
 class AddPrinterWizard extends StatefulWidget {
-  const AddPrinterWizard({super.key, required this.service, this.discovery, this.sizeLibrary});
+  const AddPrinterWizard({super.key, required this.service, this.discovery, this.sizeLibrary, this.btAccess = const DeviceBluetoothAccess(), this.btSearchTimeout = const Duration(seconds: 12)});
+  final BluetoothAccess btAccess;
+  final Duration btSearchTimeout;
   final ThermalPrinterService service;
   final NetworkPrinterDiscovery? discovery;
 
@@ -56,6 +62,8 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
   double _progress = 0;
   List<String>? _found;
   List<PosPrinterOption>? _devices;
+  bool _showAllDevices = false;
+  _BtProblem? _btProblem;
   late final NetworkPrinterDiscovery _discovery = widget.discovery ?? NetworkPrinterDiscovery();
 
   // test step
@@ -156,17 +164,68 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
     setState(() {
       _busy = true;
       _devices = null;
+      _btProblem = null;
+      _showAllDevices = false;
     });
     List<PosPrinterOption> list = const [];
+    _BtProblem? problem;
     try {
       final t = _svc.dispatcher.transportFor(_route!);
-      if (t != null && await t.bluetoothEnabled && await t.permissionGranted) list = await t.discover();
-    } catch (_) {}
+      if (t == null) {
+        problem = _BtProblem.failed;
+      } else {
+        // 1) the permission: ASK (Android 12+ nearby devices); never silently give an empty list
+        final access = await widget.btAccess.request();
+        if (access == BtAccess.blocked) {
+          problem = _BtProblem.blocked;
+        } else if (access == BtAccess.denied) {
+          problem = _BtProblem.denied;
+        } else if (!await t.bluetoothEnabled) {
+          problem = _BtProblem.off;
+        } else {
+          // 2) never an endless spinner: the search gives up after 12 s and says so
+          list = await t.discover().timeout(widget.btSearchTimeout);
+        }
+      }
+    } on TimeoutException {
+      problem = _BtProblem.timeout;
+    } catch (_) {
+      problem = _BtProblem.failed;
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;
       _devices = list;
+      _btProblem = problem;
     });
+  }
+
+  /// Likely printers by name; everything when the user asked, or when nothing looks like a printer (never hide the only choices).
+  List<PosPrinterOption> _visibleDevices() {
+    final all = _devices ?? const <PosPrinterOption>[];
+    if (_showAllDevices) return all;
+    final likely = all.where((o) => isLikelyPrinter(o.name)).toList();
+    return likely.isEmpty ? all : likely;
+  }
+
+  Widget _btProblemCard(_BtProblem pr) {
+    final p = context.palette;
+    final (title, body) = switch (pr) {
+      _BtProblem.denied => ('Bluetooth permission needed', 'To find your printer, allow "Nearby devices" (Bluetooth) for this app. It is only used to list and connect to printers.'),
+      _BtProblem.blocked => ('Bluetooth permission is off', 'Allow "Nearby devices" for this app in Settings → Permissions, then come back and search again.'),
+      _BtProblem.off => ('Bluetooth is off', 'Turn Bluetooth on in the phone\'s quick settings, then search again.'),
+      _BtProblem.timeout => ('The search took too long', 'No answer from Bluetooth after 12 seconds. Make sure the printer is on and paired, then search again.'),
+      _BtProblem.failed => ('Could not search for printers', 'Check Bluetooth and the printer, then search again.'),
+    };
+    return Column(key: const Key('btProblem'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(title.tr, style: context.type.subtitle.copyWith(color: p.textPrimary)),
+      const SizedBox(height: Space.s1),
+      Text(body.tr, style: context.type.body.copyWith(color: p.textSecondary)),
+      const SizedBox(height: Space.s3),
+      if (pr == _BtProblem.blocked) AppButton(key: const Key('btOpenSettings'), label: 'Open Settings'.tr, expand: true, onPressed: widget.btAccess.openSettings),
+      if (pr == _BtProblem.denied) AppButton(key: const Key('btAllow'), label: 'Allow'.tr, expand: true, onPressed: _loadDevices),
+      const SizedBox(height: Space.s2),
+    ]);
   }
 
   void _useNetwork() {
@@ -372,10 +431,12 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
           const SizedBox(height: Space.s2),
           if (_busy || _devices == null)
             Center(child: Padding(padding: const EdgeInsets.all(Space.s4), child: CircularProgressIndicator(color: p.accent)))
+          else if (_btProblem != null)
+            _btProblemCard(_btProblem!)
           else if (_devices!.isEmpty)
-            Text('No printers found. Is Bluetooth on, and permission allowed?'.tr, key: const Key('btNone'), style: context.type.body.copyWith(color: p.textPrimary))
-          else
-            for (final o in _devices!)
+            Text('No paired printers found. Pair the printer in the phone\'s Bluetooth settings, then search again.'.tr, key: const Key('btNone'), style: context.type.body.copyWith(color: p.textPrimary))
+          else ...[
+            for (final o in _visibleDevices())
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.s2),
                 child: AppListRow(
@@ -391,6 +452,9 @@ class _AddPrinterWizardState extends State<AddPrinterWizard> {
                   },
                 ),
               ),
+            if (!_showAllDevices && _devices!.length > _visibleDevices().length)
+              AppButton(key: const Key('btShowAll'), label: 'Show all devices (@a0)'.trParams({'a0': '${_devices!.length}'}), variant: AppButtonVariant.ghost, expand: true, onPressed: () => setState(() => _showAllDevices = true)),
+          ],
           AppButton(label: 'Search again'.tr, variant: AppButtonVariant.secondary, icon: Icons.refresh_rounded, expand: true, onPressed: _loadDevices),
         ]);
       case PrinterRoute.systemPrint:
