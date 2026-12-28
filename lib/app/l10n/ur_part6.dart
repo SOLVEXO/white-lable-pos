@@ -536,7 +536,6 @@ const Map<String, String> urduPart6 = {
   'No answer from Bluetooth after 12 seconds. Make sure the printer is on and paired, then search again.': '12 سیکنڈ بعد بھی بلوٹوتھ کا جواب نہیں آیا۔ یقینی بنائیں کہ پرنٹر آن اور پیئر ہے، پھر دوبارہ تلاش کریں۔',
   'Could not search for printers': 'پرنٹرز کی تلاش نہیں ہو سکی',
   'Check Bluetooth and the printer, then search again.': 'بلوٹوتھ اور پرنٹر چیک کریں، پھر دوبارہ تلاش کریں۔',
-  'Allow': 'اجازت دیں',
   'Show all devices (@a0)': 'تمام آلات دکھائیں (@a0)',
   'No paired printers found. Pair the printer in the phone\'s Bluetooth settings, then search again.': 'کوئی پیئر شدہ پرنٹر نہیں ملا۔ فون کی بلوٹوتھ سیٹنگز میں پرنٹر پیئر کریں، پھر دوبارہ تلاش کریں۔',
   'Follow the device setting': 'ڈیوائس کی سیٹنگ کے مطابق',

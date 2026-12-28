@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solvexo_pos/app/data/services/thermal_printer_service.dart';
 import 'package:solvexo_pos/app/printing/transport/route_availability.dart';
 import 'package:solvexo_pos/app/printing/transport/bluetooth_access.dart';
-import 'package:solvexo_pos/app/printing/transport/printer_transport.dart';
 import 'package:solvexo_pos/app/printing/ui/add_printer_wizard.dart';
 
 import 'framework_test.dart' show FakeTransport;
