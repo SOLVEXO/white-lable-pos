@@ -27,10 +27,16 @@ class DeviceBluetoothAccess implements BluetoothAccess {
   @override
   Future<BtAccess> request() async {
     if (!Platform.isAndroid) return BtAccess.granted;
-    final res = await [Permission.bluetoothScan, Permission.bluetoothConnect].request();
+    final perms = [Permission.bluetoothScan, Permission.bluetoothConnect];
+    final res = await perms.request();
     final all = res.values;
     if (all.every((s) => s.isGranted || s.isLimited)) return BtAccess.granted;
     if (all.any((s) => s.isPermanentlyDenied || s.isRestricted)) return BtAccess.blocked;
+    // Android reports a "denied twice" permission as plain `denied` and shows no dialog: after a refusal the system still offers a rationale only
+    // while it WOULD ask again — no rationale after a denial means it will not, so only Settings can change it.
+    for (final p in perms) {
+      if (!(res[p]?.isGranted ?? false) && !await p.shouldShowRequestRationale) return BtAccess.blocked;
+    }
     return BtAccess.denied;
   }
 
