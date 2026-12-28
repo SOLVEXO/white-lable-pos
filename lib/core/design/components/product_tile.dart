@@ -27,6 +27,7 @@ class ProductTile extends StatelessWidget {
     this.unlimited = false,
     this.cartKey,
     this.inCartQty = 0,
+    this.inCartLabel,
     this.onLongPress,
     this.tapWhenSoldOut = false,
   });
@@ -49,6 +50,9 @@ class ProductTile extends StatelessWidget {
   /// Shows an accent count badge when > 0.
   final int inCartQty;
 
+  /// What the in-cart badge says when it is not the plain count — a weighed item shows its weight ("0.300 kg")
+  final String? inCartLabel;
+
   bool get _soldOut => !unlimited && stock != null && stock! <= 0;
 
   @override
@@ -59,7 +63,7 @@ class ProductTile extends StatelessWidget {
       button: true,
       enabled: enabled,
       label:
-          '$name, $priceText${_soldOut ? ', sold out' : ''}${inCartQty > 0 ? ', $inCartQty in cart' : ''}',
+          '$name, $priceText${_soldOut ? ', sold out' : ''}${inCartQty > 0 ? ', ${inCartLabel ?? inCartQty} in cart' : ''}',
       excludeSemantics: true,
       onTap: enabled ? onAdd : null,
       child: PressScale(
@@ -141,7 +145,7 @@ class ProductTile extends StatelessWidget {
                                       borderRadius: Radii.rFull,
                                     ),
                                     child: Text(
-                                      '$inCartQty',
+                                      inCartLabel ?? '$inCartQty',
                                       style: context.type.amountMd.copyWith(
                                         fontSize: 13,
                                         color: p.onAccent,

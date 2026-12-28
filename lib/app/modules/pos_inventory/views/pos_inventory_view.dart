@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:solvexo_pos/app/data/models/inventory/inventory_models.dart';
 import 'package:solvexo_pos/app/modules/pos_inventory/controllers/pos_inventory_controller.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
@@ -186,7 +187,7 @@ class _InventoryTile extends StatelessWidget {
       title: product.name,
       subtitle: product.hasSingleVariant ? product.sku : '${product.sku} · ${product.variantCount} variants',
       badge: StatusBadge(
-        product.isUnlimited ? 'Unlimited' : (out ? 'Out of stock' : '${product.stock} in stock'),
+        product.isUnlimited ? 'Unlimited' : (out ? 'Out of stock' : '${formatQty(product.stock)} in stock'),
         tone: product.isUnlimited ? StatusTone.info : (out ? StatusTone.danger : _statusTone),
       ),
       trailing: Icon(Icons.chevron_right_rounded, color: p.textMuted),
@@ -252,7 +253,7 @@ class _LowStockList extends StatelessWidget {
             return _StockRow(
               onTap: () => c.openAdjustStock(item.productId, item.name),
               title: item.name,
-              badge: StatusBadge('${item.stock} left', tone: StatusTone.warning),
+              badge: StatusBadge('${formatQty(item.stock)} left', tone: StatusTone.warning),
                     );
           },
         ),

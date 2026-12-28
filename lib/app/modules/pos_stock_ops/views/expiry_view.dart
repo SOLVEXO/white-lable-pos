@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -171,7 +172,7 @@ class _LotRow extends StatelessWidget {
                 children: [
                   Text(lot.productName, style: t.subtitle.copyWith(color: p.textPrimary)),
                   Text(
-                    ['Lot ${lot.lotNumber}', if (lot.sku != null) lot.sku!, '${lot.remaining} left', if (lot.expiryDate != null) localDate(DateFormat('d MMM y').format(lot.expiryDate!))].join(' · '),
+                    ['Lot ${lot.lotNumber}', if (lot.sku != null) lot.sku!, '${formatQty(lot.remaining)} left', if (lot.expiryDate != null) localDate(DateFormat('d MMM y').format(lot.expiryDate!))].join(' · '),
                     style: t.caption.copyWith(color: p.textSecondary),
                   ),
                   if (money != null && lot.valueMinor != null) Text('@a0 at cost'.trParams({'a0': money!(lot.valueMinor!)}), style: t.caption.copyWith(color: p.textMuted)),

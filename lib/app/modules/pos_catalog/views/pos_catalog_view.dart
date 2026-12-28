@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:solvexo_pos/app/printing/ui/print_labels_sheet.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
 import 'package:flutter/material.dart';
@@ -68,7 +69,7 @@ class _Row extends StatelessWidget {
             const SizedBox(width: Space.s2),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               AmountText(Money.format(variant.price), style: t.amountMd, color: p.textPrimary, animate: false, alignment: MainAxisAlignment.end),
-              Text(variant.unlimitedStock ? 'Unlimited'.tr : '${variant.stock} in stock', style: t.caption.copyWith(color: p.textMuted)),
+              Text(variant.unlimitedStock ? 'Unlimited'.tr : '${formatQty(variant.stock, unit: variant.soldByWeight ? 'kg' : null)} in stock', style: t.caption.copyWith(color: p.textMuted)),
             ]),
             Icon(Icons.chevron_right_rounded, color: p.textMuted),
           ],

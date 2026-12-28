@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
@@ -64,7 +65,7 @@ class SupplyProductSearchSheet extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: t.subtitle.copyWith(color: p.textPrimary),
                           ),
-                          Text([if (r.sku.isNotEmpty) r.sku, if (r.optionsLabel.isNotEmpty) r.optionsLabel, '${r.stock} on hand'].join(' · '), style: t.caption.copyWith(color: p.textMuted)),
+                          Text([if (r.sku.isNotEmpty) r.sku, if (r.optionsLabel.isNotEmpty) r.optionsLabel, '${formatQty(r.stock)} on hand'].join(' · '), style: t.caption.copyWith(color: p.textMuted)),
                         ],
                       ),
                     ),

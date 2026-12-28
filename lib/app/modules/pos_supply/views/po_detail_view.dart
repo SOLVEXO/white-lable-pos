@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/components/costs_hidden_note.dart';
 import 'package:get/get.dart';
@@ -45,7 +46,7 @@ class _PoLineRow extends StatelessWidget {
                     key: Key('poLineQty_${line.id}'),
                     spacing: Space.s3,
                     children: [
-                      for (final q in ['Ordered ${line.ordered}', 'Received ${line.received}', 'Damaged ${line.damaged}', 'Remaining ${line.remaining}'])
+                      for (final q in ['Ordered ${formatQty(line.ordered)}', 'Received ${formatQty(line.received)}', 'Damaged ${formatQty(line.damaged)}', 'Remaining ${formatQty(line.remaining)}'])
                         Text(q, style: t.bodySmall.copyWith(color: p.textSecondary)),
                     ],
                   ),

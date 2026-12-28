@@ -96,6 +96,7 @@ class ProductTileObx extends StatelessWidget {
         stock: product.hasUnlimitedStock ? null : product.totalStock,
         unlimited: product.hasUnlimitedStock,
         inCartQty: c.cartQtyFor(product),
+        inCartLabel: c.cartWeightLabelFor(product),
         // a multi-variant product opens the variant picker instead of adding straight away: no fly-to-cart then
         cartKey: product.hasMultipleVariants ? null : cartKey,
         onAdd: () => c.addToCart(product),

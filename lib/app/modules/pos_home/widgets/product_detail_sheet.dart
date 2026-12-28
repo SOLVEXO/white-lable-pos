@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_product_model.dart';
@@ -52,7 +53,7 @@ class ProductDetailSheet extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(v.label, style: t.subtitle.copyWith(color: v.isAvailable ? p.textPrimary : p.textMuted)),
-                            Text(v.unlimitedStock ? 'Unlimited stock'.tr : (v.isAvailable ? '${v.stock} in stock' : 'Sold out'.tr), style: t.caption.copyWith(color: p.textMuted)),
+                            Text(v.unlimitedStock ? 'Unlimited stock'.tr : (v.isAvailable ? '${formatQty(v.stock, unit: v.soldByWeight ? 'kg' : null)} in stock' : 'Sold out'.tr), style: t.caption.copyWith(color: p.textMuted)),
                           ],
                         ),
                       ),

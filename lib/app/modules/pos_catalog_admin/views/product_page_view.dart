@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/services/server_capabilities.dart';
@@ -58,12 +59,12 @@ class ProductPageView extends StatelessWidget {
                   title: v.label,
                   subtitle: [if (v.sku != null) v.sku!, if (v.barcode != null) v.barcode!, if (v.status == 'archived') 'archived'].join(' · '),
                   value: p.cur == null ? '' : invMoney(v.priceMinor, p.cur!),
-                  detail: [v.unlimitedStock ? 'unlimited' : '${v.stock} in stock', if (v.costMinor != null && p.cur != null) 'cost ${invMoney(v.costMinor!, p.cur!)}', if (v.reorderPoint != null) 'reorder at ${v.reorderPoint}'].join(' · '),
+                  detail: [v.unlimitedStock ? 'unlimited' : '${formatQty(v.stock, unit: v.soldByWeight ? 'kg' : null)} in stock', if (v.costMinor != null && p.cur != null) 'cost ${invMoney(v.costMinor!, p.cur!)}', if (v.reorderPoint != null) 'reorder at ${v.reorderPoint}'].join(' · '),
                   onTap: p.canEdit ? () => _editVariant(p, v) : null,
                 ),
             ]),
             if (p.stockByLocation.isNotEmpty)
-              HubSection('Stock by location', [for (final l in p.stockByLocation) ReportRow(title: l.name, value: '${l.stock}')]),
+              HubSection('Stock by location', [for (final l in p.stockByLocation) ReportRow(title: l.name, value: formatQty(l.stock))]),
           ],
         ],
       );
