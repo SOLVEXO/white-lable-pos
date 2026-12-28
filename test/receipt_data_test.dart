@@ -182,5 +182,27 @@ void main() {
       expect([d.cashier, d.customer], [null, null]);
       expect(const ReceiptOptions().showCustomerName, isTrue);
     });
+
+    test('a weighed line reads "0.600 kg × Rs200.00/kg = Rs120.00", never "1 × Rs120.00" (offline)', () {
+      final d = ReceiptData.forOfflineSale(
+        provisionalNumber: 'OFF-2',
+        madeAt: DateTime(2026, 11, 2, 14),
+        currency: 'PKR',
+        exponent: 2,
+        items: const [(name: 'Apples', qty: 1, unitPrice: 120.0), (name: 'Tea', qty: 2, unitPrice: 5.0)],
+        weighed: const [(kg: 0.6, perKg: 200.0), null],
+        subtotal: 130,
+        discount: 0,
+        tax: 0,
+        total: 130,
+        payments: const [(method: 'cash', amount: 130.0, reference: null)],
+        change: 0,
+      );
+      expect(d.lines[0].name, 'Apples');
+      expect(d.lines[0].qtyAndPrice, '0.600 kg × Rs200.00/kg = Rs120.00');
+      expect(d.lines[0].total, 'Rs120.00');
+      expect(d.lines[1].qtyAndPrice, '2 × Rs5.00');
+      expect(d.lines[0].qtyAndPrice.contains('1 ×'), isFalse);
+    });
   });
 }

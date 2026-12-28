@@ -59,12 +59,9 @@ class _PoFormLineCardState extends State<_PoFormLineCard> {
               if (l.optionsLabel.isNotEmpty || l.sku != null)
                 Text([if (l.sku != null) l.sku!, if (l.optionsLabel.isNotEmpty) l.optionsLabel].join(' · '), style: t.caption.copyWith(color: p.textMuted)),
               const SizedBox(height: Space.s2),
-              Row(
-                children: [
-                  QuantityStepper(key: Key('poLineQty_${l.variantId}'), value: l.qty.value, min: 1, max: 1000000, onChanged: (v) => l.qty.value = v),
-                  const SizedBox(width: Space.s3),
-                  Expanded(
-                    child: AppTextField(
+              () {
+                  final qty = QtyInput(key: Key('poLineQty_${l.variantId}'), weighed: l.weighed, value: l.qty.value, min: l.weighed ? 0.001 : 1, max: 1000000, onChanged: (v) => l.qty.value = v);
+                  final cost = AppTextField(
                       key: Key('poLineCost_${l.variantId}'),
                       label: '${'Unit cost'.tr}${c.cur.value == null ? '' : ' (${Money.symbol(c.cur.value!.code)})'}',
                       controller: _cost,
@@ -73,10 +70,12 @@ class _PoFormLineCardState extends State<_PoFormLineCard> {
                       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
                       errorText: l.costText.value.isNotEmpty && c.unitCostMinor(l) == null ? 'Check the cost' : null,
                       onChanged: (s) => l.costText.value = s,
-                    ),
-                  ),
-                ],
-              ),
+                    );
+                  // a kg item's input (type, kg / g, ±0.1) is wide: it gets its own row above the cost
+                  return l.weighed
+                      ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Align(alignment: AlignmentDirectional.centerStart, child: qty), const SizedBox(height: Space.s2), cost])
+                      : Row(children: [qty, const SizedBox(width: Space.s3), Expanded(child: cost)]);
+                }(),
             ],
           ),
         ),

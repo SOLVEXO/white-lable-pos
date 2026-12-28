@@ -3,6 +3,7 @@ import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_home/widgets/manager_approval_sheet.dart';
 import 'package:solvexo_pos/app/modules/pos_inventory/controllers/inv_common.dart';
+import 'package:solvexo_pos/utils/qty_format.dart';
 
 typedef InvApprovalRequester = Future<String?> Function({required String reason, PosRepository? repository});
 
@@ -10,12 +11,15 @@ typedef InvApprovalRequester = Future<String?> Function({required String reason,
 /// this asks a manager's PIN (the existing [ManagerApproval] sheet) and sends the SAME change again with the approver token.
 /// One request in flight at a time (double-tap safe, the approval sheet included).
 class InvAdjustController extends GetxController {
-  InvAdjustController({required this.variantId, required this.currentStock, PosRepository? repository, String? storeId, this.locationId, InvApprovalRequester? approval})
+  InvAdjustController({required this.variantId, required this.currentStock, PosRepository? repository, String? storeId, this.locationId, this.weighed = false, InvApprovalRequester? approval})
     : _repo = repository ?? PosRepository(),
       _storeIdOverride = storeId,
       _approval = approval ?? ManagerApproval.request;
   final String variantId;
   final num currentStock;
+
+  /// a kg item: the change takes up to 3 decimals
+  final bool weighed;
   final String? locationId;
   final PosRepository _repo;
   final String? _storeIdOverride;
@@ -23,7 +27,7 @@ class InvAdjustController extends GetxController {
 
   static const reasons = <(String, String)>[('restocked', 'Restocked'), ('damaged', 'Damaged'), ('correction', 'Correction'), ('other', 'Other')];
 
-  final RxInt delta = 0.obs;
+  final Rx<num> delta = Rx<num>(0);
   final RxnString reason = RxnString();
   final RxString note = ''.obs;
   final RxBool busy = false.obs;
@@ -37,12 +41,13 @@ class InvAdjustController extends GetxController {
   String get preview {
     final d = delta.value;
     if (d == 0) return '';
-    if (reason.value == 'damaged') return 'Marked damaged: ${d.abs()} unit${d.abs() == 1 ? '' : 's'} move to the damaged pool.';
-    return 'Stock goes from $currentStock to ${currentStock + d}.';
+    final u = weighed ? 'kg' : null;
+    if (reason.value == 'damaged') return weighed ? 'Marked damaged: ${formatQty(d.abs(), unit: u)} move to the damaged pool.' : 'Marked damaged: ${d.abs()} unit${d.abs() == 1 ? '' : 's'} move to the damaged pool.';
+    return 'Stock goes from ${formatQty(currentStock, unit: u)} to ${formatQty(addQty(currentStock, d), unit: u)}.';
   }
 
-  void setDelta(int v) => delta.value = v;
-  void step(int by) => delta.value += by;
+  void setDelta(num v) => delta.value = v;
+  void step(num by) => delta.value = addQty(delta.value, by);
   void pickReason(String r) => reason.value = r;
 
   Future<bool> submit() async {

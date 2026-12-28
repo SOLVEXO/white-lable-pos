@@ -522,4 +522,7 @@ const Map<String, String> urduPart6 = {
   'Couldn\'t load the report': 'رپورٹ لوڈ نہیں ہو سکی',
   'Couldn\'t load the report.': 'رپورٹ لوڈ نہیں ہو سکی۔',
   'Pull down to try again.': 'دوبارہ کوشش کے لیے نیچے کھینچیں۔',
+  'Reports need an internet connection': 'رپورٹس کے لیے انٹرنیٹ کنکشن درکار ہے',
+  '@a0 good': '@a0 اچھے',
+  '@a0 damaged': '@a0 خراب',
 };

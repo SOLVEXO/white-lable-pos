@@ -6,6 +6,7 @@ import 'package:solvexo_pos/app/modules/pos_supply/controllers/supplier_return_c
 import 'package:solvexo_pos/app/modules/pos_supply/controllers/supply_common.dart';
 import 'package:solvexo_pos/app/modules/pos_supply/views/supply_widgets.dart';
 import 'package:solvexo_pos/core/design/design.dart';
+import 'package:solvexo_pos/utils/qty_format.dart';
 
 /// One receipt line of a supplier return: how many go back, and whether they come from the damaged pool. The Obx lives in this widget.
 class _ReturnLineRow extends StatelessWidget {
@@ -23,11 +24,13 @@ class _ReturnLineRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(line.name, style: t.subtitle.copyWith(color: p.textPrimary)),
-            Text([if (line.lotNumber != null) 'Lot ${line.lotNumber}', '${line.max} received'].join(' · '), style: t.caption.copyWith(color: p.textMuted)),
+            Text([if (line.lotNumber != null) 'Lot ${line.lotNumber}', '${formatQty(line.max, unit: line.weighed ? 'kg' : null)} received'].join(' · '), style: t.caption.copyWith(color: p.textMuted)),
             const SizedBox(height: Space.s1),
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: Space.s2,
               children: [
-                QuantityStepper(key: Key('retQty_${line.variantId}'), value: line.qty.value, min: 0, max: line.max, onChanged: (v) => line.qty.value = v),
+                QtyInput(key: Key('retQty_${line.variantId}'), weighed: line.weighed, value: line.qty.value, min: 0, max: line.max, onChanged: (v) => line.qty.value = v),
                 const SizedBox(width: Space.s3),
                 FilterChip(key: Key('retDamaged_${line.variantId}'), label: Text('From damaged'.tr), selected: line.fromDamaged.value, onSelected: (v) => line.fromDamaged.value = v),
               ],

@@ -1,5 +1,6 @@
 import 'package:solvexo_pos/app/data/scale/scale_barcode.dart';
 import 'package:solvexo_pos/app/data/scale/scale_rules_cache.dart';
+import 'package:solvexo_pos/utils/qty_format.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
@@ -23,7 +24,7 @@ class InvCountController extends GetxController {
 
   /// The line being counted (from a scan / typed code / a tap on the list) and the quantity typed for it.
   final Rxn<InvCountItem> current = Rxn<InvCountItem>();
-  final RxInt qty = 0.obs; // the stepper counts whole units
+  final Rx<num> qty = Rx<num>(0); // whole units, or up to 3 decimals for a kg item
   final RxBool notOnCount = false.obs;
   final RxnString lastSaved = RxnString();
 
@@ -90,7 +91,7 @@ class InvCountController extends GetxController {
     notOnCount.value = false;
     lastSaved.value = null;
     current.value = item;
-    qty.value = (item.countedQty ?? 0).round();
+    qty.value = item.countedQty ?? 0; // a kg count keeps its decimals; the entry rounds a unit item itself
   }
 
   void clearCurrent() {
@@ -98,7 +99,7 @@ class InvCountController extends GetxController {
     notOnCount.value = false;
   }
 
-  void setQty(int v) => qty.value = v < 0 ? 0 : v;
+  void setQty(num v) => qty.value = v < 0 ? 0 : v;
 
   /// Resolve a scanned / typed barcode or SKU to its line on this count.
   Future<bool> find(String code) async {
@@ -143,8 +144,8 @@ class InvCountController extends GetxController {
         return false;
       }
       count.value =
-          r.count ?? c.copyWithItem(InvCountItem(id: it.id, variantId: it.variantId, productName: it.productName, sku: it.sku, barcode: it.barcode, systemQty: it.systemQty, countedQty: qty.value));
-      lastSaved.value = '${it.productName}: counted ${qty.value}';
+          r.count ?? c.copyWithItem(InvCountItem(id: it.id, variantId: it.variantId, productName: it.productName, sku: it.sku, barcode: it.barcode, systemQty: it.systemQty, countedQty: qty.value, soldByWeight: it.soldByWeight));
+      lastSaved.value = '${it.productName}: counted ${formatQty(qty.value, unit: it.soldByWeight ? 'kg' : null)}';
       current.value = null;
       return true;
     } finally {

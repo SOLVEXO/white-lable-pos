@@ -1,6 +1,8 @@
 // G1a navigation: the blueprint's five tabs (Home, Sell, Orders, Stock, More) and what each role is shown inside them.
 // A cashier never sees a "coming soon" placeholder; managers / owners do. The server enforces the rules — this only decides what is shown.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:solvexo_pos/app/data/services/network_status_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:mocktail/mocktail.dart';
@@ -183,6 +185,44 @@ void main() {
       expect(find.text('Manager PIN needed'), findsOneWidget);
       expect(find.textContaining('manager PIN'), findsWidgets);
       expect(find.text('Couldn\'t load your numbers'), findsNothing);
+    });
+
+    testWidgets('FIX-10d: offline till → "Reports need an internet connection", never "Manager PIN needed"', (t) async {
+      Get.put<NetworkStatusService>(NetworkStatusService()..isOnline.value = false);
+      when(() => pos.getDailyReport(any())).thenAnswer((_) async {
+        ReportFailureLog.last = ReportFailure.pinRequired;
+        return null;
+      });
+      when(() => pos.getRangeReport(any(), from: any(named: 'from'), to: any(named: 'to'))).thenAnswer((_) async => null);
+      await mountHome(t, PosAccess.owner);
+      expect(find.text('Reports need an internet connection'), findsWidgets);
+      expect(find.text('Manager PIN needed'), findsNothing);
+      expect(find.textContaining('manager PIN'), findsNothing);
+    });
+
+    testWidgets('FIX-10d: an offline-PIN session (capped to cashier) says reports need a connection even when online', (t) async {
+      final store = <String, String>{'pos_employee_token': 'offlogin.abc.def'};
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
+        (call) async {
+          final a = (call.arguments as Map?)?.cast<String, dynamic>() ?? {};
+          if (call.method == 'read') return store[a['key']];
+          if (call.method == 'readAll') return store;
+          return null;
+        },
+      );
+      addTearDown(() async {
+        await AppPreferences.clearPosEmployee(); // the secure-storage cache must not leak into the next test
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'), (call) async => null);
+      });
+      when(() => pos.getDailyReport(any())).thenAnswer((_) async {
+        ReportFailureLog.last = ReportFailure.pinRequired;
+        return null;
+      });
+      when(() => pos.getRangeReport(any(), from: any(named: 'from'), to: any(named: 'to'))).thenAnswer((_) async => null);
+      await mountHome(t, PosAccess.owner);
+      expect(find.text('Reports need an internet connection'), findsWidgets);
+      expect(find.text('Manager PIN needed'), findsNothing);
     });
 
     testWidgets('FIX-10c: a parse/data error is NOT a missing PIN: "Couldn\'t load the report"', (t) async {

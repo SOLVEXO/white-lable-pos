@@ -3,13 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/modules/pos_inventory/controllers/inv_adjust_controller.dart';
 import 'package:solvexo_pos/core/design/design.dart';
+import 'package:solvexo_pos/utils/qty_format.dart';
 
 /// Adjust stock: a − / + stepper or a typed number, a reason, a note (required for "Other") and Confirm. The server decides whether it is
 /// allowed; a change above a cashier's limit asks a manager's PIN and is sent again with their approval.
 class InvAdjustSheet extends StatefulWidget {
-  const InvAdjustSheet({super.key, required this.variantId, required this.currentStock, this.productName, this.controller});
+  const InvAdjustSheet({super.key, required this.variantId, required this.currentStock, this.productName, this.controller, this.weighed = false});
   final String variantId;
   final num currentStock;
+
+  /// a kg item: the change is typed / stepped in kg (up to 3 decimals), with Add / Remove
+  final bool weighed;
   final String? productName;
   final InvAdjustController? controller;
 
@@ -18,7 +22,7 @@ class InvAdjustSheet extends StatefulWidget {
 }
 
 class _InvAdjustSheetState extends State<InvAdjustSheet> {
-  late final InvAdjustController c = widget.controller ?? InvAdjustController(variantId: widget.variantId, currentStock: widget.currentStock);
+  late final InvAdjustController c = widget.controller ?? InvAdjustController(variantId: widget.variantId, currentStock: widget.currentStock, weighed: widget.weighed);
   final _delta = TextEditingController(text: '0');
   final _note = TextEditingController();
   Worker? _sync;
@@ -27,7 +31,7 @@ class _InvAdjustSheetState extends State<InvAdjustSheet> {
   void initState() {
     super.initState();
     // the stepper and the typed number are one value
-    _sync = ever<int>(c.delta, (v) {
+    _sync = ever<num>(c.delta, (v) {
       if ((int.tryParse(_delta.text) ?? 0) != v) _delta.text = '$v';
     });
   }
@@ -60,11 +64,36 @@ class _InvAdjustSheetState extends State<InvAdjustSheet> {
             overflow: TextOverflow.ellipsis,
             style: t.subtitle.copyWith(color: p.textPrimary),
           ),
-        Text('@a0 on hand'.trParams({'a0': '${widget.currentStock}'}), style: t.bodySmall.copyWith(color: p.textMuted)),
+        Text('@a0 on hand'.trParams({'a0': formatQty(widget.currentStock, unit: widget.weighed ? 'kg' : null)}), style: t.bodySmall.copyWith(color: p.textMuted)),
         const SizedBox(height: Space.s4),
+        if (widget.weighed)
+          Obx(
+            () => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: Space.s2,
+                  children: [
+                    ChoiceChip(key: const Key('invAdjustAdd'), label: Text('Add'.tr), selected: c.delta.value >= 0, onSelected: (_) => c.setDelta(c.delta.value.abs())),
+                    ChoiceChip(key: const Key('invAdjustRemove'), label: Text('Remove'.tr), selected: c.delta.value < 0, onSelected: (_) => c.setDelta(-c.delta.value.abs())),
+                  ],
+                ),
+                const SizedBox(height: Space.s2),
+                QtyInput(
+                  key: const Key('invAdjustWeighed'),
+                  weighed: true,
+                  value: c.delta.value.abs(),
+                  min: 0,
+                  max: 1000000,
+                  onChanged: (v) => c.setDelta(c.delta.value < 0 ? -v : v),
+                ),
+              ],
+            ),
+          )
+        else
         Row(
           children: [
-            Obx(() => QuantityStepper(key: const Key('invAdjustStepper'), value: c.delta.value, min: -1000000, max: 1000000, onChanged: c.setDelta)),
+            Obx(() => QuantityStepper(key: const Key('invAdjustStepper'), value: c.delta.value.round(), min: -1000000, max: 1000000, onChanged: c.setDelta)),
             const SizedBox(width: Space.s3),
             Expanded(
               child: AppTextField(

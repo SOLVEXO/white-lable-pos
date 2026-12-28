@@ -169,6 +169,7 @@ class PoLine {
     this.lineTotalMinor,
     this.trackLots = false,
     this.trackSerials = false,
+    this.soldByWeight = false,
   });
   final String id, variantId, productId, name;
   final String? sku;
@@ -183,6 +184,9 @@ class PoLine {
 
   /// G5.2: serial-tracked — one serial number per unit when received
   final bool trackSerials;
+
+  /// a kg item: quantities take up to 3 decimals (the server states it on the PO detail)
+  final bool soldByWeight;
 
   String get optionsLabel => options.join(' · ');
 
@@ -203,6 +207,7 @@ class PoLine {
     remaining: _numQ(j['quantityRemaining']) ?? 0,
     unitCostMinor: _int(j['unitCostMinor']),
     lineTotalMinor: _int(j['lineTotalMinor']),
+    soldByWeight: j['soldByWeight'] == true,
     trackLots: j['trackLots'] == true,
     trackSerials: j['trackSerials'] == true,
   );

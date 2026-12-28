@@ -78,28 +78,24 @@ class _ReceiveLineCardState extends State<ReceiveLineCard> {
                 style: t.caption.copyWith(color: p.textMuted),
               ),
               const SizedBox(height: Space.s2),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
+              () {
+                final good = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Good'.tr, style: t.caption.copyWith(color: p.textSecondary)),
-                        QuantityStepper(key: Key('recvGood_$key'), value: l.good.value, min: 0, max: maxGood, onChanged: (v) => l.good.value = v),
+                        QtyInput(key: Key('recvGood_$key'), weighed: l.weighed, value: l.good.value, min: 0, max: maxGood, onChanged: (v) => l.good.value = v),
                       ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
+                    );
+                final damaged = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Damaged'.tr, style: t.caption.copyWith(color: p.textSecondary)),
-                        QuantityStepper(key: Key('recvDamaged_$key'), value: l.damaged.value, min: 0, max: maxDamaged, onChanged: (v) => l.damaged.value = v),
+                        QtyInput(key: Key('recvDamaged_$key'), weighed: l.weighed, value: l.damaged.value, min: 0, max: maxDamaged, onChanged: (v) => l.damaged.value = v),
                       ],
-                    ),
-                  ),
-                ],
-              ),
+                    );
+                // a kg item's input (type, kg / g, ±0.1) is wide: good and damaged stack instead of sitting side by side
+                return l.weighed ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [good, const SizedBox(height: Space.s2), damaged]) : Row(children: [Expanded(child: good), Expanded(child: damaged)]);
+              }(),
               if (c.direct) ...[
                 const SizedBox(height: Space.s3),
                 AppTextField(
@@ -357,7 +353,7 @@ class _ReceiveViewState extends State<ReceiveView> {
                       ],
                     ),
                   ),
-                  Text('${l.qtyGood} good${l.qtyDamaged > 0 ? ' · ${l.qtyDamaged} damaged' : ''}', style: t.bodySmall.copyWith(color: p.textSecondary)),
+                  Text([ '@a0 good'.trParams({'a0': formatQty(l.qtyGood)}), if (l.qtyDamaged > 0) '@a0 damaged'.trParams({'a0': formatQty(l.qtyDamaged)})].join(' · '), style: t.bodySmall.copyWith(color: p.textSecondary)),
                 ],
               ),
             ),

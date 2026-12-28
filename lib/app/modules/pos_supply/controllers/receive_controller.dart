@@ -6,22 +6,25 @@ import 'package:solvexo_pos/app/data/models/pos/pos_supply_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_supply/controllers/supply_common.dart';
 import 'package:solvexo_pos/app/printing/labels/label_template.dart';
+import 'package:solvexo_pos/utils/qty_format.dart';
 
 /// One line being received: how many arrived good and how many damaged, plus the lot number / expiry when the product tracks lots.
 class ReceiveLine {
-  ReceiveLine({required this.name, this.poItemId, this.variantId, this.sku, this.optionsLabel = '', this.remaining, bool showLot = false, this.costText = '', this.trackSerials = false}) : showLot = showLot.obs;
+  ReceiveLine({required this.name, this.poItemId, this.variantId, this.sku, this.optionsLabel = '', this.remaining, bool showLot = false, this.costText = '', this.trackSerials = false, this.weighed = false}) : showLot = showLot.obs;
 
   /// G5.2: serial-tracked — one serial number per unit (good first, then damaged), typed or scanned one per line
   final bool trackSerials;
   final RxString serialsText = ''.obs;
   List<String> get serials => serialsText.value.split(RegExp(r'[\n,]')).map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+  /// a kg item: good / damaged take up to 3 decimals (a whole-number stepper would round them)
+  final bool weighed;
   final String name, optionsLabel;
   final String? poItemId, variantId, sku;
 
   /// still due on the purchase order (null without a purchase order)
   final num? remaining;
-  final RxInt good = 0.obs;
-  final RxInt damaged = 0.obs;
+  final Rx<num> good = Rx<num>(0);
+  final Rx<num> damaged = Rx<num>(0);
   final RxString lotNumber = ''.obs;
   final Rxn<DateTime> expiry = Rxn<DateTime>();
 
@@ -31,7 +34,7 @@ class ReceiveLine {
   /// direct receiving only: the unit cost typed in the currency's own units
   final RxString costTextRx = ''.obs;
   final String costText;
-  int get total => good.value + damaged.value;
+  num get total => addQty(good.value, damaged.value);
 }
 
 /// Receiving stock. Against an approved purchase order (everyone the server allows; a cashier sends NO cost, the purchase-order cost is
@@ -112,7 +115,7 @@ class ReceiveController extends GetxController {
         cur.value = d.order.cur ?? d.cur;
         lines.assignAll([
           for (final i in d.order.items)
-            if (i.remaining > 0) ReceiveLine(name: i.name, poItemId: i.id, variantId: i.variantId, sku: i.sku, optionsLabel: i.optionsLabel, remaining: i.remaining, showLot: i.trackLots, trackSerials: i.trackSerials),
+            if (i.remaining > 0) ReceiveLine(name: i.name, poItemId: i.id, variantId: i.variantId, sku: i.sku, optionsLabel: i.optionsLabel, remaining: i.remaining, showLot: i.trackLots, trackSerials: i.trackSerials, weighed: i.soldByWeight),
         ]);
       }
     }
@@ -124,7 +127,7 @@ class ReceiveController extends GetxController {
   /// Direct receiving: add an existing product as a line (the search tells us whether it tracks lots).
   void addProduct(InvRow row) {
     if (lines.any((l) => l.variantId == row.variantId)) return;
-    final l = ReceiveLine(name: row.productName, variantId: row.variantId, sku: row.sku.isEmpty ? null : row.sku, optionsLabel: row.optionsLabel, showLot: row.trackLots, trackSerials: row.trackSerials);
+    final l = ReceiveLine(name: row.productName, variantId: row.variantId, sku: row.sku.isEmpty ? null : row.sku, optionsLabel: row.optionsLabel, showLot: row.trackLots, trackSerials: row.trackSerials, weighed: row.soldByWeight);
     if (row.costMinor != null && exponent != null) l.costTextRx.value = supplyMinorToText(row.costMinor!, exponent!);
     l.good.value = 1;
     lines.add(l);
@@ -144,18 +147,20 @@ class ReceiveController extends GetxController {
       return 'Added ${row.productName} — 1';
     }
     final max = maxFor(line, good: true);
-    if (max != null && line.good.value >= max) return '${line.name}: all ${line.remaining} already counted';
-    line.good.value += 1;
-    return '${line.name} — ${line.good.value}${line.remaining != null ? ' of ${line.remaining}' : ''}';
+    if (max != null && line.good.value >= max) return '${line.name}: all ${formatQty(line.remaining!, unit: line.weighed ? 'kg' : null)} already counted';
+    line.good.value = addQty(line.good.value, 1);
+    final u = line.weighed ? 'kg' : null;
+    return '${line.name} — ${formatQty(line.good.value, unit: u)}${line.remaining != null ? ' of ${formatQty(line.remaining!, unit: u)}' : ''}';
   }
 
   void removeLine(ReceiveLine l) => lines.remove(l);
 
   /// Quantities are capped by the stepper at what is still due; the server enforces it anyway (OVER_RECEIPT).
-  int? maxFor(ReceiveLine l, {required bool good}) {
+  num? maxFor(ReceiveLine l, {required bool good}) {
     final rem = l.remaining;
     if (rem == null) return null;
-    return (good ? (rem - l.damaged.value) : (rem - l.good.value)).floor(); // the stepper counts whole units
+    final left = addQty(rem, -(good ? l.damaged.value : l.good.value));
+    return l.weighed ? left : left.floor(); // a unit stepper counts whole units; a kg item keeps its decimals
   }
 
   bool get hasQuantity => lines.any((l) => l.total > 0);

@@ -3,13 +3,16 @@ import 'package:solvexo_pos/app/data/models/pos/pos_inventory_models.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_supply_models.dart';
 import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/modules/pos_supply/controllers/supply_common.dart';
+import 'package:solvexo_pos/utils/qty_format.dart';
 
 /// One line of the purchase order being written: an existing variant, how many, and the unit cost typed in the currency's own units.
 class PoFormLine {
-  PoFormLine({required this.variantId, required this.name, this.sku, this.optionsLabel = '', int qty = 1, String costText = ''}) : qty = qty.obs, costText = costText.obs;
+  PoFormLine({required this.variantId, required this.name, this.sku, this.optionsLabel = '', num qty = 1, this.weighed = false, String costText = ''}) : qty = Rx<num>(qty), costText = costText.obs;
   final String variantId, name, optionsLabel;
   final String? sku;
-  final RxInt qty;
+  /// a kg item: the quantity takes up to 3 decimals and is never rounded to a whole
+  final bool weighed;
+  final Rx<num> qty;
   final RxString costText;
 }
 
@@ -85,7 +88,7 @@ class PoFormController extends GetxController {
       final ex = cur.value?.exponent ?? 2;
       lines.assignAll([
         for (final i in o.items)
-          PoFormLine(variantId: i.variantId, name: i.name, sku: i.sku, optionsLabel: i.optionsLabel, qty: i.ordered.round(), costText: i.unitCostMinor == null ? '' : supplyMinorToText(i.unitCostMinor!, ex)),
+          PoFormLine(variantId: i.variantId, name: i.name, sku: i.sku, optionsLabel: i.optionsLabel, qty: i.ordered, weighed: i.soldByWeight, costText: i.unitCostMinor == null ? '' : supplyMinorToText(i.unitCostMinor!, ex)),
       ]);
     } else if (presetSupplierId != null && supplier.value == null) {
       supplier.value = suppliers.firstWhereOrNull((s) => s.id == presetSupplierId);
@@ -99,7 +102,7 @@ class PoFormController extends GetxController {
   void addProduct(InvRow row) {
     final existing = lines.firstWhereOrNull((l) => l.variantId == row.variantId);
     if (existing != null) {
-      existing.qty.value += 1;
+      existing.qty.value = addQty(existing.qty.value, 1);
       return;
     }
     final ex = exponent ?? 2;
@@ -109,6 +112,7 @@ class PoFormController extends GetxController {
         name: row.productName,
         sku: row.sku.isEmpty ? null : row.sku,
         optionsLabel: row.optionsLabel,
+        weighed: row.soldByWeight,
         costText: row.costMinor == null || exponent == null ? '' : supplyMinorToText(row.costMinor!, ex),
       ),
     );
@@ -122,7 +126,7 @@ class PoFormController extends GetxController {
     final row = rows.first;
     addProduct(row);
     final n = lines.firstWhereOrNull((l) => l.variantId == row.variantId)?.qty.value ?? 1;
-    return 'Added ${row.productName}${row.optionsLabel.isEmpty ? '' : ' (${row.optionsLabel})'} — $n';
+    return 'Added ${row.productName}${row.optionsLabel.isEmpty ? '' : ' (${row.optionsLabel})'} — ${formatQty(n, unit: lines.firstWhereOrNull((l) => l.variantId == row.variantId)?.weighed == true ? 'kg' : null)}';
   }
 
   void removeLine(PoFormLine l) => lines.remove(l);
@@ -135,7 +139,7 @@ class PoFormController extends GetxController {
     for (final l in lines) {
       final c = unitCostMinor(l);
       if (c == null) return null;
-      t += c * l.qty.value;
+      t += (c * l.qty.value).round();
     }
     return t;
   }
@@ -149,7 +153,7 @@ class PoFormController extends GetxController {
     final items = <Map<String, dynamic>>[];
     for (final l in lines) {
       final c = unitCostMinor(l);
-      if (c == null || l.qty.value < 1) return null;
+      if (c == null || l.qty.value < (l.weighed ? 0.001 : 1)) return null;
       items.add({'variantId': l.variantId, 'quantityOrdered': l.qty.value, 'unitCostMinor': c});
     }
     return {

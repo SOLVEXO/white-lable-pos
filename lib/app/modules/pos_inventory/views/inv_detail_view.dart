@@ -38,7 +38,7 @@ class InvDetailView extends StatelessWidget {
 
   Future<void> _adjust(InvDetail d) async {
     final ok = await AppBottomSheet.showGet<bool>(
-      InvAdjustSheet(variantId: d.row.variantId, currentStock: d.row.stock, productName: d.row.productName),
+      InvAdjustSheet(variantId: d.row.variantId, currentStock: d.row.stock, productName: d.row.productName, weighed: d.row.soldByWeight),
       title: 'Adjust stock'.tr,
     );
     if (ok == true) await c.load();
