@@ -40,24 +40,29 @@ class WeightSheet {
 
   static Future<int?> open(PosProductModel product, PosProductVariant variant, {int? initialGrams}) async {
     final recent = await RecentWeights.load(variant.variantId);
-    final g = await AppBottomSheet.showGet<int>(
+    final g = await _show(
       WeightEntrySheet(
-        heading: '@a0 · @a1 per kg'.trParams({'a0': product.name, 'a1': Money.format(variant.price)}),
+        heading: '@a0 · @a1/kg'.trParams({'a0': product.name, 'a1': Money.format(variant.price)}),
         pricePerKg: variant.price,
         initialGrams: initialGrams,
         recentGrams: recent,
-        confirmLabel: initialGrams == null ? 'Add to sale'.tr : 'Save'.tr,
+        confirmLabel: initialGrams == null ? 'Add'.tr : 'Update'.tr,
       ),
-      title: 'Weight'.tr,
     );
     if (g != null && g > 0) await RecentWeights.record(variant.variantId, g);
     return g;
   }
 
   /// The same sheet for a return / exchange: no price, capped at what can still come back.
-  static Future<int?> openForReturn({required String heading, required int maxGrams, int? initialGrams}) => AppBottomSheet.showGet<int>(
-    WeightEntrySheet(heading: heading, maxGrams: maxGrams, initialGrams: initialGrams, confirmLabel: 'Use this weight'.tr),
-    title: 'Weight'.tr,
+  static Future<int?> openForReturn({required String heading, required int maxGrams, int? initialGrams}) =>
+      _show(WeightEntrySheet(heading: heading, maxGrams: maxGrams, initialGrams: initialGrams, confirmLabel: 'Use this weight'.tr));
+
+  /// No title bar and no scrolling: the whole sheet (line, display, controls, keypad, buttons) fits a 360×800 phone.
+  static Future<int?> _show(Widget sheet) => Get.bottomSheet<int>(
+    AppSheetSurface(scrollable: false, padding: const EdgeInsets.fromLTRB(Space.s4, 0, Space.s4, Space.s2), child: sheet),
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: (Get.theme.extension<AppPalette>() ?? AppPalette.light).scrim,
   );
 }
 
@@ -104,7 +109,6 @@ class _WeightEntrySheetState extends State<WeightEntrySheet> {
   bool _grams = false; // unit of the typed entry in weight mode
   String _entry = '';
   int _g = 0;
-  int? _lastPreset;
   bool _atLimit = false;
   String? _scaleMsg;
   bool _reading = false;
@@ -132,11 +136,10 @@ class _WeightEntrySheetState extends State<WeightEntrySheet> {
   String _unitLabel(int g) => g >= 1000 && g % 1000 == 0 ? '${g ~/ 1000} ${'kg'.tr}' : (g >= 1000 ? '${_trim(_kg(g))} ${'kg'.tr}' : '$g ${'g'.tr}');
 
   // ── state changes ─────────────────────────────────────────────────────────────────────────────
-  void _setG(int g, {bool keepPreset = false}) {
+  void _setG(int g) {
     _g = g.clamp(0, _max);
     _atLimit = g >= _max;
     _entry = _entryFor(_g);
-    if (!keepPreset) _lastPreset = null;
   }
 
   void _add(int delta) => setState(() {
@@ -144,17 +147,6 @@ class _WeightEntrySheetState extends State<WeightEntrySheet> {
     final next = _g + delta;
     _atLimit = next > _max;
     _setG(next < WeightEntrySheet.minGrams ? WeightEntrySheet.minGrams : next);
-  });
-
-  void _preset(int g, {required bool add}) => setState(() {
-    if (add || _lastPreset == g) {
-      final next = _g + g;
-      _atLimit = next > _max;
-      _setG(next, keepPreset: true);
-    } else {
-      _setG(g, keepPreset: true);
-    }
-    _lastPreset = g;
   });
 
   int _gramsOfEntry(String e) {
@@ -187,7 +179,6 @@ class _WeightEntrySheetState extends State<WeightEntrySheet> {
     _atLimit = false;
     _entry = e;
     _g = g;
-    _lastPreset = null;
   });
 
   void _setMode(_Mode m) => setState(() {
@@ -226,34 +217,39 @@ class _WeightEntrySheetState extends State<WeightEntrySheet> {
     final price = _price;
     final g = _g;
     final total = price == null ? null : price * g / 1000;
-    final live = g <= 0
+    final sub = g <= 0
         ? (_mode == _Mode.amount ? 'Enter the amount.'.tr : 'Enter the weight.'.tr)
+        : _mode == _Mode.amount
+        ? '= @a0 kg'.trParams({'a0': _kg(g)})
         : total == null
-        ? '@a0 kg'.trParams({'a0': _kg(g)})
-        : '@a0 kg × @a1/kg = @a2'.trParams({'a0': _kg(g), 'a1': Money.format(price!), 'a2': Money.format(total)});
+        ? '= @a0 kg'.trParams({'a0': _kg(g)})
+        : '= @a0'.trParams({'a0': Money.format(total)});
     final unit = _mode == _Mode.amount ? Money.currency : (_grams ? 'g'.tr : 'kg'.tr);
     final other = g <= 0
         ? ''
         : _mode == _Mode.amount
-        ? '@a0 kg · exact @a1'.trParams({'a0': _kg(g), 'a1': Money.format(total ?? 0)})
-        : (_grams ? '= @a0 kg'.trParams({'a0': _kg(g)}) : '= @a0 g'.trParams({'a0': '$g'}));
+        ? 'exact @a0'.trParams({'a0': Money.format(total ?? 0)})
+        : (_grams ? '@a0 kg'.trParams({'a0': _kg(g)}) : '@a0 g'.trParams({'a0': '$g'}));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(widget.heading, style: t.subtitle.copyWith(color: p.textPrimary)),
-        const SizedBox(height: Space.s3),
+        // 1. one compact line
+        Text(widget.heading, key: const Key('weightHeading'), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.label.copyWith(color: p.textSecondary)),
+        const SizedBox(height: Space.s2),
         Directionality(
           textDirection: TextDirection.ltr,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // live line + the typed value
+              // 2. the display, directly above the keypad's controls
               Container(
-                padding: const EdgeInsets.all(Space.s3),
+                key: const Key('weightDisplay'),
+                padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
                 decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(Radii.md)),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -261,93 +257,120 @@ class _WeightEntrySheetState extends State<WeightEntrySheet> {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Flexible(
-                          child: Text(_entry.isEmpty ? '0' : _entry, key: const Key('weightEntry'), maxLines: 1, overflow: TextOverflow.ellipsis, style: t.amountXl.copyWith(color: _entry.isEmpty ? p.textMuted : p.textPrimary)),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(_entry.isEmpty ? '0' : _entry, key: const Key('weightEntry'), maxLines: 1, style: t.amountXl.copyWith(color: _entry.isEmpty ? p.textMuted : p.textPrimary)),
+                          ),
                         ),
                         const SizedBox(width: Space.s2),
                         Text(unit, key: const Key('weightEntryUnit'), style: t.subtitle.copyWith(color: p.textSecondary)),
                       ],
                     ),
-                    if (other.isNotEmpty) Text(other, key: const Key('weightOther'), style: t.caption.copyWith(color: p.textSecondary)),
-                    const SizedBox(height: Space.s1),
-                    Text(live, key: const Key('weightTotal'), textAlign: TextAlign.center, style: t.body.copyWith(color: p.textPrimary, fontWeight: FontWeight.w600)),
-                    if (_atLimit)
-                      Padding(
-                        padding: const EdgeInsets.only(top: Space.s1),
-                        child: Text('Maximum @a0 kg'.trParams({'a0': _trim(_kg(_max))}), key: const Key('weightLimit'), style: t.caption.copyWith(color: p.dangerFg)),
-                      ),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Space.s2,
+                      children: [
+                        Text(sub, key: const Key('weightTotal'), style: t.body.copyWith(color: p.textPrimary, fontWeight: FontWeight.w600)),
+                        if (other.isNotEmpty) Text('· $other', key: const Key('weightOther'), style: t.caption.copyWith(color: p.textSecondary)),
+                        if (_atLimit) Text('Maximum @a0 kg'.trParams({'a0': _trim(_kg(_max))}), key: const Key('weightLimit'), style: t.caption.copyWith(color: p.dangerFg)),
+                        if (_scaleMsg != null) Text(_scaleMsg!, key: const Key('weightScaleMsg'), style: t.caption.copyWith(color: p.dangerFg)),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: Space.s3),
+              const SizedBox(height: Space.s2),
+              // 3. one thin control row: Quick weight ▾ · kg|g · By amount · scale
               Row(
                 children: [
-                  if (price != null) ...[
-                    Expanded(child: _Pick(key: const Key('wMode_weight'), label: 'By weight'.tr, selected: _mode == _Mode.weight, onTap: () => _setMode(_Mode.weight))),
-                    const SizedBox(width: Space.s2),
-                    Expanded(child: _Pick(key: const Key('wMode_amount'), label: 'By amount'.tr, selected: _mode == _Mode.amount, onTap: () => _setMode(_Mode.amount))),
-                  ],
-                  if (price != null && _mode == _Mode.weight) const SizedBox(width: Space.s4),
+                  Expanded(flex: 5, child: _quickMenu(context)),
+                  const SizedBox(width: Space.s1),
                   if (_mode == _Mode.weight) ...[
-                    _Pick(key: const Key('weightUnit_kg'), label: 'kg'.tr, selected: !_grams, onTap: () => _setUnit(false), width: 64),
-                    const SizedBox(width: Space.s2),
-                    _Pick(key: const Key('weightUnit_g'), label: 'g'.tr, selected: _grams, onTap: () => _setUnit(true), width: 64),
+                    _Pick(key: const Key('weightUnit_kg'), label: 'kg'.tr, selected: !_grams, onTap: () => _setUnit(false), width: 40),
+                    _Pick(key: const Key('weightUnit_g'), label: 'g'.tr, selected: _grams, onTap: () => _setUnit(true), width: 40),
+                    const SizedBox(width: Space.s1),
                   ],
+                  if (price != null) Expanded(flex: 4, child: _Pick(key: const Key('wMode_amount'), label: 'By amount'.tr, selected: _mode == _Mode.amount, onTap: () => _setMode(_mode == _Mode.amount ? _Mode.weight : _Mode.amount))),
+                  if (price != null) const SizedBox(width: Space.s1),
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: IconButton(
+                      key: const Key('weightScale'),
+                      padding: EdgeInsets.zero,
+                      tooltip: 'Read from scale'.tr,
+                      icon: _reading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.scale_rounded),
+                      onPressed: _scale.available && !_reading ? _readScale : null,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: Space.s3),
-              _label(context, 'Quick weights'.tr),
-              Wrap(
-                spacing: Space.s2,
-                runSpacing: Space.s2,
+              const SizedBox(height: Space.s2),
+              // 4. compact steppers
+              Row(
                 children: [
-                  for (final w in WeightEntrySheet.presets)
-                    _Chip(key: Key('wp_$w'), label: _unitLabel(w), selected: _lastPreset == w, onTap: () => _preset(w, add: false), onLongPress: () => _preset(w, add: true)),
+                  _step('ws_kg_minus1', '−1 ${'kg'.tr}', -1000),
+                  _step('ws_g_minus100', '−100 ${'g'.tr}', -100),
+                  _step('ws_g_minus50', '−50 ${'g'.tr}', -50),
+                  const SizedBox(width: Space.s2),
+                  _step('ws_g_plus50', '+50 ${'g'.tr}', 50),
+                  _step('ws_g_plus100', '+100 ${'g'.tr}', 100),
+                  _step('ws_kg_plus1', '+1 ${'kg'.tr}', 1000),
                 ],
               ),
-              if (widget.recentGrams.isNotEmpty) ...[
-                const SizedBox(height: Space.s3),
-                _label(context, 'Recent'.tr),
-                Wrap(spacing: Space.s2, runSpacing: Space.s2, children: [for (final w in widget.recentGrams.take(3)) _Chip(key: Key('wr_$w'), label: _unitLabel(w), onTap: () => setState(() => _setG(w)))]),
-              ],
-              const SizedBox(height: Space.s3),
-              Row(children: [_step('ws_kg_minus1', '−1 ${'kg'.tr}', -1000), _step('ws_kg_plus1', '+1 ${'kg'.tr}', 1000)]),
               const SizedBox(height: Space.s2),
-              Row(children: [_step('ws_g_minus100', '−100 ${'g'.tr}', -100), _step('ws_g_plus100', '+100 ${'g'.tr}', 100)]),
-              const SizedBox(height: Space.s2),
-              Row(children: [_step('ws_g_minus50', '−50 ${'g'.tr}', -50), _step('ws_g_plus50', '+50 ${'g'.tr}', 50)]),
-              const SizedBox(height: Space.s3),
+              // 5. our own keypad
               _Keypad(onKey: _key, decimalEnabled: !(_mode == _Mode.weight && _grams) && !(_mode == _Mode.amount && Money.exponent == 0)),
             ],
           ),
         ),
-        const SizedBox(height: Space.s3),
-        AppButton(
-          key: const Key('weightScale'),
-          label: _reading ? 'Reading the scale…'.tr : 'Read from scale'.tr,
-          icon: Icons.scale_rounded,
-          variant: AppButtonVariant.secondary,
-          onPressed: _scale.available && !_reading ? _readScale : null,
+        // 6. always visible
+        const SizedBox(height: Space.s1),
+        Row(
+          children: [
+            Expanded(child: AppButton(key: const Key('weightCancel'), label: 'Cancel'.tr, variant: AppButtonVariant.secondary, onPressed: () => Get.back())),
+            const SizedBox(width: Space.s2),
+            Expanded(flex: 2, child: AppButton(key: const Key('weightAdd'), label: widget.confirmLabel ?? 'Add'.tr, icon: Icons.check_rounded, onPressed: g >= WeightEntrySheet.minGrams ? () => Get.back(result: g) : null)),
+          ],
         ),
-        if (_scaleMsg != null)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s1),
-            child: Text(_scaleMsg!, key: const Key('weightScaleMsg'), style: t.caption.copyWith(color: p.dangerFg)),
-          ),
-        const SizedBox(height: Space.s3),
-        AppButton(key: const Key('weightAdd'), label: widget.confirmLabel ?? 'Add to sale'.tr, icon: Icons.check_rounded, onPressed: g >= WeightEntrySheet.minGrams ? () => Get.back(result: g) : null),
       ],
     );
   }
 
-  Widget _label(BuildContext context, String s) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.s1),
-    child: Align(alignment: AlignmentDirectional.centerStart, child: Text(s, style: context.type.caption.copyWith(color: context.palette.textSecondary))),
-  );
+  /// "Quick weight ▾": the presets, then (when there are any) a Recent section with this product's last weights.
+  Widget _quickMenu(BuildContext context) {
+    final p = context.palette;
+    return PopupMenuButton<int>(
+      key: const Key('wQuick'),
+      tooltip: 'Quick weight'.tr,
+      onSelected: (w) => setState(() => _setG(w)),
+      itemBuilder: (_) => [
+        for (final w in WeightEntrySheet.presets) PopupMenuItem<int>(key: Key('wp_$w'), value: w, child: Directionality(textDirection: TextDirection.ltr, child: Text(_unitLabel(w)))),
+        if (widget.recentGrams.isNotEmpty) ...[
+          const PopupMenuDivider(),
+          PopupMenuItem<int>(enabled: false, height: 32, child: Text('Recent'.tr, style: context.type.caption.copyWith(color: p.textSecondary))),
+          for (final w in widget.recentGrams.take(3)) PopupMenuItem<int>(key: Key('wr_$w'), value: w, child: Directionality(textDirection: TextDirection.ltr, child: Text(_unitLabel(w)))),
+        ],
+      ],
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: Space.s2),
+        decoration: BoxDecoration(color: p.fill, borderRadius: BorderRadius.circular(Radii.md), border: Border.all(color: p.border)),
+        child: Row(
+          children: [
+            Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('Quick weight'.tr, maxLines: 1, style: context.type.label.copyWith(color: p.textPrimary)))),
+            Icon(Icons.arrow_drop_down_rounded, color: p.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _step(String key, String label, int delta) => Expanded(
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.s1),
-      child: _Chip(key: Key(key), label: label, big: true, onTap: () => _add(delta)),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: _Chip(key: Key(key), label: label, onTap: () => _add(delta)),
     ),
   );
 }
@@ -364,44 +387,40 @@ class _Pick extends StatelessWidget {
     final p = context.palette;
     return SizedBox(
       width: width,
-      height: 48,
+      height: 40,
       child: Material(
         color: selected ? p.accentFill : p.fill,
         borderRadius: BorderRadius.circular(Radii.md),
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.md),
           onTap: onTap,
-          child: Center(child: Text(label, style: context.type.label.copyWith(color: selected ? p.onAccentFill : p.textPrimary))),
+          child: Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: Space.s1), child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: context.type.label.copyWith(color: selected ? p.onAccentFill : p.textPrimary))))),
         ),
       ),
     );
   }
 }
 
-/// A tappable preset / recent / stepper chip with a 48 px minimum touch target.
+/// A compact stepper chip (44 px touch target).
 class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label, required this.onTap, this.onLongPress, this.selected = false, this.big = false});
+  const _Chip({super.key, required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
-  final bool selected;
-  final bool big;
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     return Material(
-      color: selected ? p.accentFill : p.fill,
+      color: p.fill,
       borderRadius: BorderRadius.circular(Radii.md),
       child: InkWell(
         borderRadius: BorderRadius.circular(Radii.md),
         onTap: onTap,
-        onLongPress: onLongPress,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: big ? 52 : 48, minWidth: 72),
+        child: SizedBox(
+          height: 44,
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.s3),
-              child: Text(label, maxLines: 1, style: context.type.label.copyWith(color: selected ? p.onAccentFill : p.textPrimary)),
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: context.type.label.copyWith(color: p.textPrimary))),
             ),
           ),
         ),
@@ -429,7 +448,7 @@ class _Keypad extends StatelessWidget {
       children: [
         for (final r in rows)
           Padding(
-            padding: const EdgeInsets.only(bottom: Space.s2),
+            padding: const EdgeInsets.only(bottom: Space.s1),
             child: Row(
               children: [
                 for (final k in r)
@@ -437,7 +456,7 @@ class _Keypad extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: Space.s1),
                       child: SizedBox(
-                        height: 56,
+                        height: 46,
                         child: Material(
                           color: p.fill,
                           borderRadius: BorderRadius.circular(Radii.md),
