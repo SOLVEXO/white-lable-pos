@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:solvexo_pos/app/components/custom_app_snack_bar.dart';
 import 'package:solvexo_pos/app/components/custom_confirm_dialog.dart';
 import 'package:solvexo_pos/app/data/models/inventory/inventory_models.dart';
@@ -7,6 +8,7 @@ import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/services/owner_gate.dart';
 import 'package:get/get.dart';
+import 'package:solvexo_pos/app/routes/app_pages.dart';
 
 class PosInventoryController extends GetxController {
   PosInventoryController({InventoryRepository? inventoryRepository})
@@ -108,6 +110,43 @@ class PosInventoryController extends GetxController {
   /// variants are fetched first, then either the single variant is adjusted
   /// directly or the cashier picks which one (mirrors
   /// PosHomeController._showVariantSheet's pattern).
+  /// Row tap on "Stock on hand": the product's stock detail (reading is open to staff; the adjust button inside is owner-gated). Never silent.
+  Future<void> openStockDetail(String productId, String productName) async {
+    final variants = await _inventoryRepo.getProductVariants(productId);
+    if (variants.isEmpty) {
+      CustomAppSnackbar.error('Could not load stock details for this product.'.tr);
+      return;
+    }
+    if (variants.length == 1) {
+      await Get.toNamed<void>(Routes.posStockDetail, arguments: {'variantId': variants.first.variantId});
+      return;
+    }
+    await AppBottomSheet.showGet<void>(
+      Builder(builder: (context) {
+        final p = context.palette;
+        final t = context.type;
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final v in variants)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s2),
+              child: AppCard(
+                radius: Radii.rMd,
+                onTap: () {
+                  Get.back<void>();
+                  Get.toNamed<void>(Routes.posStockDetail, arguments: {'variantId': v.variantId});
+                },
+                child: Row(children: [
+                  Expanded(child: Text(v.label, style: t.body.copyWith(color: p.textPrimary))),
+                  Text('@a0 in stock'.trParams({'a0': '${v.stock}'}), style: t.caption.copyWith(color: p.textMuted)),
+                ]),
+              ),
+            ),
+        ]);
+      }),
+      title: productName,
+    );
+  }
+
   Future<void> openAdjustStock(String productId, String productName) async {
     // Adjusting stock changes the store's books — the owner's on a registered device (viewing stock is open to staff).
     if (!await OwnerGate.ensure()) return;
@@ -240,6 +279,7 @@ class PosInventoryController extends GetxController {
         reason: adjustReason.value,
       );
       if (result.success) {
+        refreshSellCatalogAfterStockChange();
         CustomAppSnackbar.success('Stock updated.'.tr);
       } else {
         CustomAppSnackbar.error(result.message ?? 'Could not update stock.');

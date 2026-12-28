@@ -197,3 +197,11 @@ class CatalogSyncService extends GetxController with WidgetsBindingObserver {
     super.onClose();
   }
 }
+
+/// Stock just changed on the server (a count, a receive, an adjustment): pull the delta now so the Sell grid shows the new numbers
+/// instead of the old ones until the next background pass. Never throws, never waits.
+void refreshSellCatalogAfterStockChange() {
+  try {
+    if (Get.isRegistered<CatalogSyncService>()) unawaited(Get.find<CatalogSyncService>().sync());
+  } catch (_) {}
+}

@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'package:solvexo_pos/app/data/scale/scale_barcode.dart';
 import 'package:solvexo_pos/app/data/scale/scale_rules_cache.dart';
 import 'package:solvexo_pos/utils/qty_format.dart';
@@ -174,6 +175,7 @@ class InvCountController extends GetxController {
       }
       result.value = r.result;
       count.value = null;
+      refreshSellCatalogAfterStockChange();
       await _refreshHistory();
       return true;
     } finally {

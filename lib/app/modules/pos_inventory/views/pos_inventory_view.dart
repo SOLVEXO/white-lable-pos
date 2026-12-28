@@ -183,7 +183,7 @@ class _InventoryTile extends StatelessWidget {
     // an offline oversell can leave stock at or below zero — that is simply out of stock
     final out = !product.isUnlimited && (product.stock <= 0 || product.stockStatus == 'out_of_stock');
     return _StockRow(
-      onTap: () => c.openAdjustStock(product.productId, product.name),
+      onTap: () => c.openStockDetail(product.productId, product.name),
       title: product.name,
       subtitle: product.hasSingleVariant ? product.sku : '${product.sku} · ${product.variantCount} variants',
       badge: StatusBadge(
@@ -251,7 +251,7 @@ class _LowStockList extends StatelessWidget {
           itemBuilder: (_, i) {
             final item = c.lowStockItems[i];
             return _StockRow(
-              onTap: () => c.openAdjustStock(item.productId, item.name),
+              onTap: () => c.openStockDetail(item.productId, item.name),
               title: item.name,
               badge: StatusBadge('${formatQty(item.stock)} left', tone: StatusTone.warning),
                     );

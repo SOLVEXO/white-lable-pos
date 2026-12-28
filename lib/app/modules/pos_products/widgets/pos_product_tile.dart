@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:solvexo_pos/app/data/models/pos/pos_product_model.dart';
+import 'package:solvexo_pos/app/modules/pos_products/widgets/open_stock_detail.dart';
 import 'package:solvexo_pos/app/modules/pos_products/widgets/pos_stock_badge.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/utils/money.dart';
@@ -17,6 +18,7 @@ class PosProductTile extends StatelessWidget {
     final t = context.type;
     return AppCard(
       radius: Radii.rMd,
+      onTap: () => openProductStockDetail(product),
       child: Row(
         children: [
           ClipRRect(

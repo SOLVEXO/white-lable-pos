@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/data/services/catalog_sync_service.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -267,6 +268,7 @@ class PosCatalogItemController extends GetxController {
         error.value = r.message;
         return false;
       }
+      refreshSellCatalogAfterStockChange();
       final after = (r.data?['after'] as num?)?.toInt();
       if (after != null) stock.value = after;
       stockDelta.clear();
