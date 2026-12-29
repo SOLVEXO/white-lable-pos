@@ -161,3 +161,8 @@ Presets (100 g – 5 kg; tap sets, second tap / long-press adds), kg ±1 and g �
 ### Weight sheet v2 layout (W-FIX-12c)
 No scrolling on a 360×800 phone: compact product·price line → large weight display with "= Rs150.00" directly above the controls → one row (Quick weight ▾ with presets + Recent, kg|g, By amount, small scale icon) → one row of steppers (−1 kg −100 g −50 g | +50 g +100 g +1 kg) → own keypad → Cancel + Add/Update always visible. Widget tests at 360×800, 411×731 and tablets at text scale 1.3: no overflow, no Scrollable, display above the keypad, dropdown sets the weight. Phone screenshot: `weight_sheet_v2.png` (Test Weighed Tomatoes, 0.75 kg = Rs150.00).
 Note: the test screenshots' status bars are now cropped (earlier kept images had notification icons in the status bar; cropped).
+
+## Round 5 — push flow + Lock till (2026-12-29)
+- Real COD courier order → push "New online order #…" posted within ~13 s on the locked-background till; tapping it opened that order. Server push log for it: `pos_online_order targeted=1 accepted=1 errors=-`.
+- Lock till on the phone: lock button in the Home header (`lock_button_header.png`), overlay "Locked" with the PIN pad and "Switch user" (`lock_overlay.png`, name line redacted); the same PIN returned to the same screen.
+- Landscape side rail: the destinations now scroll, so the Lock footer no longer overflows on short landscape heights (test: `lock_till_button_test.dart`, 720×360 / 800×360 / 1024×600 at text scale 1.0 and 1.3). Auto-rotate turned back on.
