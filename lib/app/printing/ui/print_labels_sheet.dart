@@ -46,11 +46,11 @@ class PrintLabelsBody extends StatelessWidget {
                 child: KeyedSubtree(
                   key: const Key('labelTemplatePicker'),
                   child: DropdownButtonFormField<String>(
-                  key: ValueKey('tpl:${c.template.value.id}'),
+                  key: ValueKey('tpl:${c.template.value.id}:${c.effectiveSizeMm}'),
                   initialValue: c.templates.any((e) => e.id == c.template.value.id) ? c.template.value.id : null,
                   isExpanded: true,
                   decoration: InputDecoration(labelText: 'Template'.tr),
-                  items: [for (final e in c.templates) DropdownMenuItem(value: e.id, child: Text('${e.name} · ${mmText(e.widthMm)} × ${mmText(e.heightMm)} mm', overflow: TextOverflow.ellipsis))],
+                  items: [for (final e in c.templates) DropdownMenuItem(value: e.id, child: Text('${_plainName(e.name)} · ${mmText(c.effectiveSizeMm.$1)} × ${mmText(c.effectiveSizeMm.$2)} mm', overflow: TextOverflow.ellipsis))],
                   onChanged: (id) {
                     final e = c.templates.firstWhereOrNull((x) => x.id == id);
                     if (e != null) c.pickTemplate(e);
@@ -285,4 +285,11 @@ class _ItemRow extends StatelessWidget {
       );
     });
   }
+}
+
+/// A template's name without a size typed into it ("Standard 50 × 30 mm" → "Standard"): the size shown next to the name is the one that will
+/// really print (the printer's or the sheet's), so a name must not claim another.
+String _plainName(String name) {
+  final n = name.replaceFirst(RegExp(r'\s*\d+(\.\d+)?\s*[×xX]\s*\d+(\.\d+)?\s*(mm|in)?\s*$'), '').trim();
+  return n.isEmpty ? name : n;
 }
