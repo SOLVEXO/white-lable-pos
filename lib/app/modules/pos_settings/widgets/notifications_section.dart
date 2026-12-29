@@ -58,6 +58,12 @@ class _NotificationsSectionState extends State<NotificationsSection> {
     return (text: 'Push: ready'.tr, tone: StatusTone.success);
   }
 
+  String _lastPushText(PushLogEntry e) {
+    final who = e.orderNumber == null ? e.type : '#${e.orderNumber}';
+    final errs = e.errorCodes.isEmpty ? '' : ' · ${e.errorCodes.join(', ')}';
+    return '@a0 · @a1 of @a2 tills accepted@a3'.trParams({'a0': who, 'a1': '${e.accepted}', 'a2': '${e.targeted}', 'a3': errs});
+  }
+
   Future<void> _sendTest() async {
     final before = PushService.maybe?.testReceived.value ?? 0;
     setState(() {
@@ -98,6 +104,14 @@ class _NotificationsSectionState extends State<NotificationsSection> {
         trailing: widget.canManage ? StatusBadge(line.text, tone: line.tone, key: const Key('notifStatusBadge')) : null,
         onTap: widget.canManage ? _load : null,
       ),
+      if (widget.canManage && (_status?.recent.isNotEmpty ?? false))
+        AppListRow(
+          key: const Key('notifLastPush'),
+          icon: Icons.history_rounded,
+          title: 'Last push from the server'.tr,
+          subtitle: _lastPushText(_status!.recent.first),
+          onTap: _load,
+        ),
       if (widget.canManage)
         AppListRow(
           key: const Key('notifTest'),

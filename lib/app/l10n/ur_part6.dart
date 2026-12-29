@@ -590,4 +590,6 @@ const Map<String, String> urduPart6 = {
   'Straight to the PIN login for someone else': 'سیدھا کسی اور کے PIN لاگ اِن پر',
   'Lock when the app goes to the background': 'ایپ پس منظر میں جانے پر لاک کریں',
   'The till asks for the PIN as soon as someone switches app or the screen turns off. The cart and offline sales stay.': 'کوئی ایپ بدلتے یا اسکرین بند ہوتے ہی ٹِل PIN مانگتا ہے۔ کارٹ اور آف لائن سیلز محفوظ رہتی ہیں۔',
+  'Last push from the server': 'سرور کی آخری پش',
+  '@a0 · @a1 of @a2 tills accepted@a3': '@a0 · @a2 میں سے @a1 ٹِل نے قبول کی@a3',
 };
