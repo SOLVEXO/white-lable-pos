@@ -11,6 +11,7 @@ import 'package:solvexo_pos/app/printing/labels/label_template.dart';
 import 'package:solvexo_pos/app/printing/models/label_job.dart';
 import 'package:solvexo_pos/app/printing/models/printer_profile.dart';
 import 'package:solvexo_pos/app/printing/printer_setup.dart';
+import 'package:solvexo_pos/app/printing/raster/label_rasterizer.dart';
 import 'package:solvexo_pos/app/printing/ui/label_position_controls.dart';
 
 PrinterProfile _p({PrinterLanguage lang = PrinterLanguage.tspl, PrintMode mode = PrintMode.native, double ox = 0, double oy = 0, int dir = 1}) => PrinterProfile(
@@ -120,6 +121,23 @@ void main() {
       expect(top.x + top.widthDots, 406 - 8);
     });
 
+    test('the border lines are 3 dots thick (a 1–2 dot line did not show on the DT-150LP) and reach the printed TSPL and raster output', () async {
+      for (final b in bars.take(4)) {
+        expect(b.widthDots >= 3 && b.heightDots >= 3, isTrue);
+      }
+      final tspl = _s(const TsplDriver().nativeLabel(job, p));
+      expect(tspl, allOf(contains('BAR 8,8,390,3'), contains('BAR 8,192,390,3'), contains('BAR 8,8,3,187'), contains('BAR 395,8,3,187')));
+      final bmp = await PrintRasterizer.label(job, dpi: 203);
+      bool black(int x, int y) => (bmp.bits[y * bmp.bytesPerRow + (x >> 3)] >> (7 - (x & 7))) & 1 == 1;
+      for (var t = 0; t < 3; t++) {
+        expect(black(200, 8 + t), isTrue, reason: 'top line row $t');
+        expect(black(200, 192 + t), isTrue, reason: 'bottom line row $t');
+        expect(black(8 + t, 100), isTrue, reason: 'left line col $t');
+        expect(black(395 + t, 100), isTrue, reason: 'right line col $t');
+      }
+      expect(black(200, 4), isFalse); // nothing outside the border
+    });
+
     test('the cross is centred on the label', () {
       final h = bars[4], v = bars[5];
       expect(h.x + h.widthDots / 2, closeTo(203, 1));
@@ -182,14 +200,14 @@ void main() {
       expect(LabelTemplate.fromJson(t.toJson()).widthMm, 50.8);
     });
 
-    test('the default template laid out for 50.8 x 25.4: name + price + barcode with digits, everything inside, nothing under 6 mm of barcode', () {
+    test('the default template laid out for 50.8 x 25.4: name + price + barcode with digits, everything inside, nothing under 5 mm of barcode', () {
       const item = LabelItem(name: 'Organic Coffee Beans 1kg', variant: 'Dark roast', priceMinor: 125000, barcode: '2000000000015');
       final j = LabelLayout.build(LabelTemplate.builtinDefault, item, dpi: 203, currency: 'PKR', exponent: 2, storeName: 'Corner Cafe', widthMm: 50.8, heightMm: 25.4);
       expect((j.widthMm, j.heightMm), (50.8, 25.4));
       expect(j.elements.whereType<LabelText>().any((e) => e.bold && e.text.startsWith('Organic')), isTrue);
       expect(j.elements.whereType<LabelText>().any((e) => e.bold && e.text.contains('1,250')), isTrue);
       final bc = j.elements.whereType<LabelBarcode>().single;
-      expect(bc.heightDots, greaterThanOrEqualTo((6 * 203 / 25.4).round() - 1));
+      expect(bc.heightDots, greaterThanOrEqualTo((5 * 203 / 25.4).round() - 1));
       expect(bc.y + bc.heightDots + 2 + 18, lessThanOrEqualTo(203)); // the digits under the bars are inside the label
       for (final e in j.elements.whereType<LabelText>()) {
         expect(e.y + e.heightDots, lessThanOrEqualTo(bc.y));

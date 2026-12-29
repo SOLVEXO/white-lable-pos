@@ -31,10 +31,14 @@ ResolvedBarcode resolveBarcode(LabelTemplate t, LabelItem i) {
 /// line first, then store name, then the variant) — never the name, the price or the barcode.
 class LabelLayout {
   LabelLayout._();
-  static const minBarcodeMm = 6.0;
+  static const minBarcodeMm = 5.0;
 
-  /// The default inner margin of every label design (mm from the sticker edge): the minimum, never 0.
-  static const minMarginMm = 0.5;
+  /// The inner margin of every label design (mm from the sticker edge), on ALL four edges: nothing is drawn in the last 1.5 mm. Real printers
+  /// drift ±1 mm and the DT-150LP cut the barcode digits at the bottom edge with 0.5 mm.
+  static const minMarginMm = 1.5;
+
+  /// Height reserved under the bars for the human-readable digits (the raster draws them 18 dots tall + 2 dots below the bars; the native font 7 is similar).
+  static const digitsMm = 2.8;
 
   static int dots(double mm, int dpi) => (mm * dpi / 25.4).round();
 
@@ -71,7 +75,7 @@ class LabelLayout {
       if (bc.x + modules * bc.moduleDots > w) return 'Too narrow: the barcode would run past the edge of the label.';
       if (bc.moduleDots < 2 && dpi <= 203) return 'Too narrow for a reliable barcode: the bars would be very thin and may not scan.';
       if (bc.heightDots < dots(minBarcodeMm, dpi) - 1) return 'Too short: the barcode would be under ${mmTextShort(minBarcodeMm)} mm tall and may not scan.';
-      if (bc.y + bc.heightDots > h) return 'Too short: the barcode would run past the bottom of the label.';
+      if (bc.y + bc.heightDots + dots(digitsMm, dpi) > h - dots(minMarginMm, dpi)) return 'Too short: the barcode and its digits would run past the bottom of the label.';
     }
     final wanted = 1 + (t.showStoreName ? 1 : 0) + (t.showVariant ? 1 : 0) + (t.showPrice ? 1 : 0);
     if (j.elements.whereType<LabelText>().length < wanted) return 'Not everything fits: some rows (store name or variant) are left out to keep the barcode readable.';
@@ -87,7 +91,7 @@ class LabelLayout {
     final double hMm = heightMm ?? t.heightMm.toDouble();
     final w = dots(wMm, dpi);
     final h = dots(hMm, dpi);
-    final m = dots(minMarginMm, dpi).clamp(4, 40); // 0.5 mm: never 0 (printers drift ±0.5–1 mm and a 0 mm border gets cut)
+    final m = dots(minMarginMm, dpi).clamp(8, 40); // 1.5 mm on every edge: printers drift ±0.5–1 mm and anything in the last millimetre gets cut
     final avail = w - 2 * m;
     final gap = dots(0.5, dpi).clamp(2, 12);
     final fName = dots(3.2, dpi);
@@ -105,7 +109,7 @@ class LabelLayout {
     var showVariant = t.showVariant && item.variant.trim().isNotEmpty;
     final showPrice = t.showPrice && item.priceMinor != null;
     final bc = resolveBarcode(t, item);
-    final hr = dots(2.0, dpi); // the digits under the bars
+    final hr = dots(digitsMm, dpi); // the digits under the bars
     final minBar = dots(minBarcodeMm, dpi);
 
     int textHeight() =>
