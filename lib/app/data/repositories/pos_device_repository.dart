@@ -90,7 +90,11 @@ class PosDeviceRepository {
     try {
       final r = await _client.get(ApiConstants.posPushStatus, requiresAuth: true, headers: await _managerHeaders());
       final d = r.data is Map ? (r.data as Map)['data'] : null;
-      return d is Map ? PushStatus.fromJson(Map<String, dynamic>.from(d)) : null;
+      final st = d is Map ? PushStatus.fromJson(Map<String, dynamic>.from(d)) : null;
+      for (final e in st?.recent ?? const <PushLogEntry>[]) {
+        debugPrint('📣 push log: $e'); // the server's last pushes (no tokens / customer data)
+      }
+      return st;
     } catch (e) {
       debugPrint('⚠️ push status: $e');
       return null;
@@ -116,12 +120,15 @@ class PosDeviceRepository {
 
 /// What the server says about push. `ready` = credentials parsed and name a project. Never carries key contents.
 class PushStatus {
-  const PushStatus({required this.configured, required this.ready, this.projectId, this.problem, this.deviceRegistered = false});
+  const PushStatus({required this.configured, required this.ready, this.projectId, this.problem, this.deviceRegistered = false, this.recent = const []});
   final bool configured;
   final bool ready;
   final String? projectId;
   final String? problem;
   final bool deviceRegistered;
+
+  /// The server's last pushes (newest first): order number, tills targeted / accepted, FCM error codes. No tokens, no customer data.
+  final List<PushLogEntry> recent;
 
   factory PushStatus.fromJson(Map<String, dynamic> j) => PushStatus(
     configured: j['configured'] == true,
@@ -129,5 +136,28 @@ class PushStatus {
     projectId: j['projectId']?.toString(),
     problem: j['problem']?.toString(),
     deviceRegistered: j['deviceRegistered'] == true,
+    recent: [for (final e in (j['recentPushes'] as List? ?? const [])) if (e is Map) PushLogEntry.fromJson(Map<String, dynamic>.from(e))],
   );
+}
+
+class PushLogEntry {
+  const PushLogEntry({required this.at, required this.type, this.orderNumber, required this.targeted, required this.accepted, this.errorCodes = const []});
+  final String at;
+  final String type;
+  final String? orderNumber;
+  final int targeted;
+  final int accepted;
+  final List<String> errorCodes;
+
+  factory PushLogEntry.fromJson(Map<String, dynamic> j) => PushLogEntry(
+    at: '${j['at']}',
+    type: '${j['type']}',
+    orderNumber: j['orderNumber']?.toString(),
+    targeted: (j['targeted'] as num?)?.toInt() ?? 0,
+    accepted: (j['accepted'] as num?)?.toInt() ?? 0,
+    errorCodes: [for (final c in (j['errorCodes'] as List? ?? const [])) '$c'],
+  );
+
+  @override
+  String toString() => '$at $type order=${orderNumber ?? '-'} targeted=$targeted accepted=$accepted errors=${errorCodes.isEmpty ? '-' : errorCodes.join(',')}';
 }

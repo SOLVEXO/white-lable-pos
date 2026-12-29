@@ -7,9 +7,9 @@ import 'package:solvexo_pos/app/modules/pos_settings/widgets/notifications_secti
 import 'package:solvexo_pos/core/design/design.dart';
 
 class _Repo extends PosDeviceRepository {
-  _Repo(this.status, {this.sent = true, this.error});
+  _Repo(this.status);
   PushStatus? status;
-  bool sent;
+  bool sent = true;
   String? error;
   int tests = 0;
   @override
@@ -79,6 +79,10 @@ void main() {
     expect(find.text('Test notification received'), findsOneWidget);
     await t.pump(const Duration(seconds: 31));
     Get.reset();
+  });
+  testWidgets('shows the server\'s last push for an order: how many tills accepted, and FCM errors', (t) async {
+    await _pump(t, _Repo(const PushStatus(configured: true, ready: true, projectId: 'proj-a', deviceRegistered: true, recent: [PushLogEntry(at: '2026-12-29T06:00:46Z', type: 'pos_online_order', orderNumber: 'ORD-9', targeted: 2, accepted: 1, errorCodes: ['messaging/third-party-auth-error'])])));
+    expect(find.text('#ORD-9 · 1 of 2 tills accepted · messaging/third-party-auth-error'), findsOneWidget);
   });
   testWidgets('a cashier sees the plain explanation and no status / test button', (t) async {
     await _pump(t, _Repo(null), manage: false);
