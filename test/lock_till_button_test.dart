@@ -191,6 +191,38 @@ void main() {
     });
   }
 
+  for (final size in [const Size(720, 360), const Size(800, 360), const Size(1024, 600)]) {
+    testWidgets('landscape ${size.width.toInt()}×${size.height.toInt()}: the side rail with the Lock footer does not overflow', (t) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      for (final scale in [1.0, 1.3]) {
+        await t.pumpWidget(ResponsiveSizer(
+          builder: (_, __, ___) => GetMaterialApp(
+            theme: AppTheme.light,
+            builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
+            home: AppShell(
+              destinations: const [
+                AppDestination(icon: Icons.home, label: 'Home'),
+                AppDestination(icon: Icons.point_of_sale, label: 'Sell'),
+                AppDestination(icon: Icons.receipt, label: 'Orders'),
+                AppDestination(icon: Icons.inventory, label: 'Stock'),
+                AppDestination(icon: Icons.more_horiz, label: 'More'),
+              ],
+              currentIndex: 0,
+              onDestinationSelected: (_) {},
+              body: const SizedBox.expand(),
+              railFooter: (extended) => extended ? const PosLockButton(extended: true) : const PosLockButton(),
+            ),
+          ),
+        ));
+        await t.pump(const Duration(milliseconds: 400));
+        expect(t.takeException(), isNull, reason: 'scale $scale');
+        expect(find.byKey(const Key('posLockButton')), findsOneWidget);
+      }
+    });
+  }
+
   testWidgets('RTL (Urdu): the button and the overlay render without overflow', (t) async {
     await pump(t, locale: const Locale('ur'));
     await t.tap(find.byKey(const Key('posLockButton')));

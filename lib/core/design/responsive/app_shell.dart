@@ -270,14 +270,24 @@ class _Rail extends StatelessWidget {
                       child: header!(extended),
                     ),
                   const SizedBox(height: Space.s3),
-                  for (var i = 0; i < destinations.length; i++)
-                    _RailItem(
-                      d: destinations[i],
-                      selected: i == index,
-                      extended: extended,
-                      onTap: () => onTap(i),
+                  // Destinations scroll when the screen is short (phone
+                  // landscape) so the footer and collapse row never overflow.
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var i = 0; i < destinations.length; i++)
+                            _RailItem(
+                              d: destinations[i],
+                              selected: i == index,
+                              extended: extended,
+                              onTap: () => onTap(i),
+                            ),
+                        ],
+                      ),
                     ),
-                  const Spacer(),
+                  ),
                   if (footer != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: Space.s3),

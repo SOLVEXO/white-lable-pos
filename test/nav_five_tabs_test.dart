@@ -14,7 +14,6 @@ import 'package:solvexo_pos/app/modules/pos/controllers/pos_bottom_nav_controlle
 import 'package:solvexo_pos/app/modules/pos/controllers/pos_home_tab_controller.dart';
 import 'package:solvexo_pos/app/modules/pos/utils/pos_access.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_home_tab_view.dart';
-import 'package:solvexo_pos/app/modules/pos/views/pos_hub_widgets.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_more_hub_view.dart';
 import 'package:solvexo_pos/app/modules/pos/views/pos_stock_hub_view.dart';
 import 'package:solvexo_pos/app/routes/app_pages.dart';
