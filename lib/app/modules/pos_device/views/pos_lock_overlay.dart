@@ -4,9 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:get/get.dart';
-import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/idle_lock_service.dart';
-import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 
@@ -85,13 +83,7 @@ class _PosLockScreenState extends State<PosLockScreen> {
 
   /// Someone else takes over: a proper PIN logout (their token dies server-side) and the PIN screen. The cart snapshot and the
   /// offline queue are untouched; each queued sale keeps the cashier who rang it.
-  Future<void> _switchUser() async {
-    final storeId = await AppPreferences.getStoreId() ?? '';
-    if (storeId.isNotEmpty) await PosRepository().pinLogout(storeId);
-    await AppPreferences.clearPosEmployee();
-    widget.service.releaseWithoutPin();
-    Get.offAllNamed(Routes.posPinLogin);
-  }
+  Future<void> _switchUser() => widget.service.switchUser();
 
   // The on-screen pad edits the same controller the (hidden) field uses, then runs the same
   // "4 digits -> unlock" step the field's onChanged does.

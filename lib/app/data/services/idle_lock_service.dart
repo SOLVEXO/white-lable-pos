@@ -6,6 +6,7 @@ import 'package:solvexo_pos/app/data/repositories/pos_repository.dart';
 import 'package:solvexo_pos/app/data/services/network_status_service.dart';
 import 'package:solvexo_pos/app/data/services/offline_approval_service.dart';
 import 'package:solvexo_pos/app/data/services/owner_session.dart';
+import 'package:solvexo_pos/app/routes/app_pages.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
 
 enum UnlockResult { ok, wrongPin, differentEmployee, failed }
@@ -22,7 +23,9 @@ class IdleLockService extends GetxController with WidgetsBindingObserver {
     DateTime Function()? clock,
     bool Function()? employeeSignedIn,
     Duration checkEvery = const Duration(seconds: 10),
+    Future<void> Function()? goToPinLogin,
   })  : _repo = posRepository,
+        _goToPinLogin = goToPinLogin ?? (() async { await Get.offAllNamed(Routes.posPinLogin); }),
         _clock = clock ?? DateTime.now,
         _employeeSignedIn = employeeSignedIn ?? (() => AppPreferences.cachedHasPosSession),
         _checkEvery = checkEvery;
@@ -32,6 +35,7 @@ class IdleLockService extends GetxController with WidgetsBindingObserver {
   final DateTime Function() _clock;
   final bool Function() _employeeSignedIn;
   final Duration _checkEvery;
+  final Future<void> Function() _goToPinLogin;
 
   final RxBool locked = false.obs;
   final RxInt minutes = 5.obs;
@@ -145,6 +149,24 @@ class IdleLockService extends GetxController with WidgetsBindingObserver {
     _lastActivity = _clock();
     locked.value = false;
     return UnlockResult.ok;
+  }
+
+  /// Someone else takes over: a proper PIN logout (their token dies server-side) and the PIN screen. The cart snapshot and the
+  /// offline queue are untouched; each queued sale keeps the cashier who rang it.
+  Future<void> switchUser() async {
+    final storeId = await AppPreferences.getStoreId() ?? '';
+    if (storeId.isNotEmpty) await _posRepo.pinLogout(storeId);
+    await AppPreferences.clearPosEmployee();
+    releaseWithoutPin();
+    await _goToPinLogin();
+  }
+
+  /// The Lock button's long-press: end the owner's elevated session and go straight to the PIN login for a different person. No overlay
+  /// in between (it would only ask for the same employee's PIN); the cart is parked exactly as in "Switch user".
+  Future<void> lockAndSwitchUser() async {
+    if (locked.value) return;
+    OwnerSession.end();
+    await switchUser();
   }
 
   /// Dismisses the overlay without a PIN — only for flows that already ended the employee's session (switch user / sign out).

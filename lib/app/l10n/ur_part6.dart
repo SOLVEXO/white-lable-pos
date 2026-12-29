@@ -582,4 +582,12 @@ const Map<String, String> urduPart6 = {
   'Alerts arrive on this till when an online order comes in.': 'آن لائن آرڈر آنے پر اس ٹِل پر اطلاع آتی ہے۔',
   'Tells this till when a new online order arrives, even when the app is in the background. No customer details are in the notification.': 'نیا آن لائن آرڈر آنے پر اس ٹِل کو بتاتا ہے، چاہے ایپ پس منظر میں ہو۔ نوٹیفکیشن میں گاہک کی کوئی تفصیل نہیں ہوتی۔',
   'New online orders still appear in Orders → Online orders when you open the app, but you will not be alerted.': 'نئے آن لائن آرڈر ایپ کھولنے پر آرڈرز ← آن لائن آرڈرز میں نظر آتے ہیں، مگر آپ کو اطلاع نہیں ملے گی۔',
+  'Lock till': 'ٹِل لاک کریں',
+  'Lock till — hold to switch user': 'ٹِل لاک کریں — صارف بدلنے کے لیے دبائے رکھیں',
+  'Till locked': 'ٹِل لاک ہو گیا',
+  'Lock & switch user': 'لاک کریں اور صارف بدلیں',
+  'Locks now. The cart and offline sales stay': 'ابھی لاک ہو جاتا ہے۔ کارٹ اور آف لائن سیلز محفوظ رہتی ہیں',
+  'Straight to the PIN login for someone else': 'سیدھا کسی اور کے PIN لاگ اِن پر',
+  'Lock when the app goes to the background': 'ایپ پس منظر میں جانے پر لاک کریں',
+  'The till asks for the PIN as soon as someone switches app or the screen turns off. The cart and offline sales stay.': 'کوئی ایپ بدلتے یا اسکرین بند ہوتے ہی ٹِل PIN مانگتا ہے۔ کارٹ اور آف لائن سیلز محفوظ رہتی ہیں۔',
 };

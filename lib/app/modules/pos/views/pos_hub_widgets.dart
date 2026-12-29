@@ -20,13 +20,16 @@ class HubRow extends StatelessWidget {
 
 /// A hub tab root — the design system's [AppTabPage].
 class HubScaffold extends StatelessWidget {
-  const HubScaffold({super.key, required this.title, required this.children, this.listKey});
+  const HubScaffold({super.key, required this.title, required this.children, this.listKey, this.trailing});
+
+  /// Top-right of the header (the Lock button on the Stock / More tabs).
+  final Widget? trailing;
   final String title;
   final List<Widget> children;
   final Key? listKey;
 
   @override
-  Widget build(BuildContext context) => AppTabPage(title: title, listKey: listKey, children: children);
+  Widget build(BuildContext context) => AppTabPage(title: title, listKey: listKey, trailing: trailing, children: children);
 }
 
 /// A titled group of hub rows — the design system's [AppSection].

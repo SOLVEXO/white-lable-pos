@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/modules/pos/widgets/pos_lock_button.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/modules/pos/utils/pos_access.dart';
@@ -21,6 +22,7 @@ class PosStockHubView extends StatelessWidget {
         return HubScaffold(
           title: 'Stock'.tr,
           listKey: const Key('stockHub'),
+          trailing: const PosLockButton(),
           children: [
             HubSection('Catalogue', [
               HubRow(icon: Icons.inventory_2_outlined, title: 'Products'.tr, subtitle: 'Search the catalogue and see prices'.tr, onTap: () => Get.toNamed(Routes.posProducts)),

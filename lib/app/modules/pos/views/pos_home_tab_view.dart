@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/modules/pos/widgets/pos_lock_button.dart';
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -194,6 +195,7 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Space.s2),
+        const PosLockButton(),
         StatusBadge(role, key: const Key('homeRole'), tone: access.canManage ? StatusTone.accent : StatusTone.neutral),
       ],
     );

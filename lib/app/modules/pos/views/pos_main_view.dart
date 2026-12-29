@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/modules/pos/widgets/pos_lock_button.dart';
 import 'package:solvexo_pos/app/components/store_brand_logo.dart';
 import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
 import 'package:flutter/material.dart';
@@ -44,6 +45,7 @@ class PosMainView extends StatelessWidget {
             ],
           ],
         ),
+        railFooter: (extended) => extended ? const PosLockButton(extended: true) : const PosLockButton(),
         body: controller.screens[controller.selectedIndex.value],
       );
     });
