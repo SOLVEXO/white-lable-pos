@@ -207,6 +207,15 @@ class PrintLabelsController extends GetxController {
     unawaited(refreshPreview());
   }
 
+  /// The size a label really prints at: the A4 sheet's cell, or the label printer profile's size (which wins over the template's own size —
+  /// see [LabelPrintService.jobs]); the template's own size only when there is no printer size. The preview, the template list and the print
+  /// all use this one answer.
+  (double, double) get effectiveSizeMm {
+    if (destination.value == LabelDestination.sheet) return (sheetLayout.value.labelWmm.round().toDouble(), sheetLayout.value.labelHmm.round().toDouble());
+    final p = profile.value;
+    return (p != null && p.widthMm > 0 ? p.widthMm : template.value.widthMm.toDouble(), p != null && p.heightMm > 0 ? p.heightMm : template.value.heightMm.toDouble());
+  }
+
   /// The label exactly as it will print (the same layout and the same 1-bit dots), for the first item with a quantity.
   Future<void> refreshPreview() async {
     final seq = ++_previewSeq;
@@ -226,8 +235,8 @@ class PrintLabelsController extends GetxController {
         currency: currency,
         exponent: exponent,
         storeName: storeName,
-        widthMm: toSheet ? sheetLayout.value.labelWmm.round().toDouble() : (p != null && p.widthMm > 0 ? p.widthMm : null),
-        heightMm: toSheet ? sheetLayout.value.labelHmm.round().toDouble() : (p != null && p.heightMm > 0 ? p.heightMm : null),
+        widthMm: effectiveSizeMm.$1,
+        heightMm: effectiveSizeMm.$2,
         native: !toSheet && p?.mode == PrintMode.native,
       );
       final bmp = await PrintRasterizer.label(job, dpi: dpi, nativeFonts: !toSheet && p?.mode == PrintMode.native);

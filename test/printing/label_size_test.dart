@@ -479,6 +479,34 @@ void main() {
       expect(net.writes, isNotEmpty);
       expect(dumpBytes(net.writes.first), contains('SIZE 50.8 mm,25.4 mm'));
     });
+    testWidgets('Print labels sheet: the template list and the preview always show the size that will print (printer profile size, live)', (t) async {
+      final net = FakeTransport();
+      final svc = printerService(net, profiles: [_label().copyWith(widthMm: 50.8, heightMm: 25.4)]);
+      final out = PdfFallbackOutput(systemPrint: (pdf, name) async => true, share: (pdf, name) async {});
+      final c = PrintLabelsController(
+        items: const [LabelItem(name: 'Tea', variant: 'Large', priceMinor: 1250, barcode: '2000000000015', sku: 'TEA-L', qty: 1, variantId: 'v1')],
+        printer: svc, output: out, storeId: 'st1', storeName: 'Corner Cafe', currency: 'PKR', exponent: 2, templateStore: LabelTemplateStore(repository: repo), repository: repo, isManager: true, online: () => true,
+      )..onInit();
+      await pumpApp(t, Scaffold(body: SingleChildScrollView(child: PrintLabelsBody(controller: c, sizeLibrary: lib()))));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pump();
+      // the template's own size differs from the printer's 2 × 1 in: the list says what will print, and the preview is 2 × 1 in
+      expect(c.effectiveSizeMm, (50.8, 25.4));
+      expect((c.preview.value!.width, c.preview.value!.height), (408, 203));
+      expect(find.byKey(const Key('labelTemplatePicker')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('labelTemplatePicker')), matching: find.textContaining('50.8 × 25.4 mm')), findsWidgets);
+      expect(find.descendant(of: find.byKey(const Key('labelTemplatePicker')), matching: find.textContaining('50 × 30 mm')), findsNothing);
+      // another size for this run: the text and the preview follow at once
+      await tapKey(t, 'size_p40x30');
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await t.pump();
+      expect(c.effectiveSizeMm, (40.0, 30.0));
+      expect(find.descendant(of: find.byKey(const Key('labelTemplatePicker')), matching: find.textContaining('40 × 30 mm')), findsWidgets);
+      expect((c.preview.value!.width, c.preview.value!.height), (320, 240)); // 40 × 30 mm at 203 dpi
+      // the A4 sheet shows the sheet cell instead
+      c.setDestination(LabelDestination.sheet);
+      expect(c.effectiveSizeMm, (c.sheetLayout.value.labelWmm.round().toDouble(), c.sheetLayout.value.labelHmm.round().toDouble()));
+    });
   });
 
   group('layout scales with the label size', () {
