@@ -41,14 +41,14 @@ class PrinterSetup {
   /// "2x1 in" for the 2″ × 1″ stock, otherwise "W x H mm".
   static String sizeName(double wMm, double hMm) => (wMm - 50.8).abs() < 0.05 && (hMm - 25.4).abs() < 0.05 ? '2x1 in' : '${mmText(wMm)}x${mmText(hMm)} mm';
 
-  /// The test / alignment label: a border 1 mm inside the label edge (so a label printed too high, low, left or right shows at once which
+  /// The test / alignment label: a border 3 dots thick, 1 mm inside the label edge (so a label printed too high, low, left or right shows at once which
   /// side is cut), a cross in the centre, the label size centred as text, and a sample EAN-13 with its digits (a fixed GS1 in-store sample with
   /// a valid check digit). Everything is placed from the label's own size, so it fits any stock and stays inside the edge.
   static LabelJob testLabel(PrinterProfile p) {
     final wMm = p.widthMm, hMm = p.heightMm == 0 ? 30.0 : p.heightMm;
     int d(double mm) => (mm * p.dpi / 25.4).round();
     final w = d(wMm), h = d(hMm);
-    final inset = d(1), t = d(0.25).clamp(2, 6);
+    final inset = d(1), t = d(0.4).clamp(3, 6); // 3 dots (0.37 mm) thick: a 2-dot line did not show on the DT-150LP
     final cx = w ~/ 2, cy = h ~/ 2, arm = d(3);
     final textH = d(2.8), textY = inset + t + d(1);
     const digits = 20; // the human-readable line under the bars

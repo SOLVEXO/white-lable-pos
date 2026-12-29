@@ -93,7 +93,7 @@ void main() {
 
   group('layout (same code draws the preview and the print)', () {
     for (final (w, h) in [for (final s in LabelSizes.presets.where((s) => s.heightMm <= 60)) (s.widthMm, s.heightMm)]) {
-      test('$w × $h mm default template: elements stay inside the label and the barcode keeps ≥ 6 mm', () {
+      test('$w × $h mm default template: nothing in the last 1.5 mm of any edge and the barcode keeps ≥ 5 mm', () {
         final j = _build(LabelTemplate.builtinDefault.copyWith(widthMm: w, heightMm: h, showSku: true, showLot: true));
         final wd = (w * 203 / 25.4).round(), hd = (h * 203 / 25.4).round();
         for (final e in j.elements) {
@@ -103,8 +103,21 @@ void main() {
             final mods = e.type == LabelBarcodeType.ean13 ? 95 : 100;
             expect(e.x + (e.type == LabelBarcodeType.ean13 ? mods * e.moduleDots : 0), lessThanOrEqualTo(wd));
             expect(e.y + e.heightDots, lessThan(hd));
-            expect(e.heightDots, greaterThanOrEqualTo((6 * 203 / 25.4).round() - 1));
+            expect(e.heightDots, greaterThanOrEqualTo((5 * 203 / 25.4).round() - 1));
           }
+        }
+        // the safe area: 1.5 mm = 12 dots from every edge, including the human-readable digits under the bars (20 dots) and the text rows
+        const safe = 12;
+        for (final e in j.elements) {
+          expect(e.x, greaterThanOrEqualTo(safe), reason: '${e.runtimeType} left');
+          expect(e.y, greaterThanOrEqualTo(safe), reason: '${e.runtimeType} top');
+          final (right, bottom) = switch (e) {
+            LabelText() => (e.x + (e.maxWidthDots ?? 0), e.y + e.heightDots),
+            LabelBarcode() => (e.x + (e.type == LabelBarcodeType.ean13 ? 95 : 100) * e.moduleDots, e.y + e.heightDots + 2 + 18),
+            LabelBar() => (e.x + e.widthDots, e.y + e.heightDots),
+          };
+          expect(right, lessThanOrEqualTo(wd - safe), reason: '${e.runtimeType} right');
+          expect(bottom, lessThanOrEqualTo(hd - safe), reason: '${e.runtimeType} bottom');
         }
         expect(j.elements.whereType<LabelBarcode>(), hasLength(1));
         expect(j.elements.whereType<LabelText>().any((e) => e.bold && e.text.startsWith('Organic')), isTrue);
