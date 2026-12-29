@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:solvexo_pos/app/components/network_status_banner.dart' show kStatusPillClearance;
 import 'package:solvexo_pos/app/components/store_brand_logo.dart';
 import 'package:solvexo_pos/app/data/services/store_branding_service.dart';
+import 'package:solvexo_pos/app/modules/pos/widgets/pos_lock_button.dart';
 import 'package:solvexo_pos/config/app_brand.dart';
 import 'package:solvexo_pos/core/design/design.dart';
 import 'package:solvexo_pos/shared_prefrences/app_prefrences.dart';
@@ -55,6 +56,7 @@ class PosAppBar extends StatelessWidget {
                 ],
               ),
             ),
+            const PosLockButton(),
             FutureBuilder<String?>(
               future: AppPreferences.getPosEmployeeName(),
               builder: (context, snapshot) {

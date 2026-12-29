@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/modules/pos/widgets/pos_lock_button.dart';
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'dart:async';
 
@@ -84,6 +85,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          const PosLockButton(),
           IconButton(
             key: const Key('heldSalesButton'),
             tooltip: 'Held sales'.tr,

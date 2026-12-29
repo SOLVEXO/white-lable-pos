@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/modules/pos/widgets/pos_lock_button.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:solvexo_pos/app/modules/pos_team/controllers/team_common.dart';
@@ -44,7 +45,12 @@ class PosMoreHubView extends StatelessWidget {
     return HubScaffold(
       title: 'More'.tr,
       listKey: const Key('moreHub'),
+      trailing: const PosLockButton(),
       children: [
+        _g('Till', [
+          HubRow(key: const Key('hubLockTill'), icon: Icons.lock_outline_rounded, title: 'Lock till'.tr, subtitle: 'Locks now. The cart and offline sales stay'.tr, onTap: lockTillNow),
+          HubRow(key: const Key('hubLockSwitch'), icon: Icons.swap_horiz_rounded, title: 'Lock & switch user'.tr, subtitle: 'Straight to the PIN login for someone else'.tr, onTap: lockAndSwitchUserNow),
+        ]),
         _g('This shift', [
           HubRow(icon: Icons.schedule_rounded, title: 'Shift summary'.tr, subtitle: 'Sales, cash and card for the open shift'.tr, onTap: () => Get.toNamed(Routes.posSessionReport)),
           HubRow(icon: Icons.pause_circle_outline_rounded, title: 'Held sales'.tr, subtitle: 'Resume or discard parked sales'.tr, onTap: () => Get.toNamed(Routes.posHeldSales)),

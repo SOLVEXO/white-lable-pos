@@ -1,3 +1,4 @@
+import 'package:solvexo_pos/app/modules/pos/widgets/pos_lock_button.dart';
 import 'package:solvexo_pos/app/l10n/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -67,6 +68,7 @@ class OnlineOrdersView extends StatelessWidget {
                   ),
                   const SizedBox(width: Space.s2),
                   IconButton(key: const Key('onlineScan'), tooltip: 'Scan the order QR'.tr, icon: const Icon(Icons.qr_code_scanner_rounded), onPressed: _scan),
+                  const PosLockButton(),
                 ]),
               ),
               SizedBox(

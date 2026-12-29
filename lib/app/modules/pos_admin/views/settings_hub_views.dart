@@ -439,6 +439,14 @@ class SecuritySettingsView extends StatelessWidget {
         final cur = s.security.autoLockMinutes;
         return [
           const InvSectionTitle('Auto-lock'),
+          _Switch(
+            key: const Key('lockOnBackground'),
+            title: 'Lock when the app goes to the background'.tr,
+            subtitle: 'The till asks for the PIN as soon as someone switches app or the screen turns off. The cart and offline sales stay.'.tr,
+            value: s.security.lockOnBackground,
+            onChanged: edit ? c.setLockOnBackground : null,
+          ),
+          const SizedBox(height: Space.s3),
           Text('Every till goes back to the PIN screen after this long without a touch. The cart and offline sales stay.'.tr, style: context.type.bodySmall.copyWith(color: context.palette.textSecondary)),
           const SizedBox(height: Space.s2),
           Wrap(
@@ -451,13 +459,6 @@ class SecuritySettingsView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.s3),
-          _Switch(
-            key: const Key('lockOnBackground'),
-            title: 'Lock when the app is left'.tr,
-            subtitle: 'Locks as soon as someone switches app or the screen turns off'.tr,
-            value: s.security.lockOnBackground,
-            onChanged: edit ? c.setLockOnBackground : null,
-          ),
           const InvSectionTitle('Reprints & costs'),
           _Switch(
             key: const Key('requirePinForReprint'),

@@ -327,7 +327,8 @@ void main() {
     }
     testWidgets('the unresolved offline-sales count is a badge on its row', (t) async {
       await mountHub(t, const PosMoreHubView(access: PosAccess.cashier, unresolvedOverride: 4));
-      expect(find.descendant(of: find.byType(AppHubTile).at(2), matching: find.text('4')), findsOneWidget);
+      final sync = find.ancestor(of: find.text('Sync & attention'), matching: find.byType(AppHubTile));
+      expect(find.descendant(of: sync, matching: find.text('4')), findsOneWidget);
     });
     testWidgets('rows open the existing screens (held sales, settings)', (t) async {
       await mountHub(t, const PosMoreHubView(access: PosAccess.cashier, unresolvedOverride: 0));

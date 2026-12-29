@@ -132,3 +132,11 @@ Reachability: shared keep-alive probe, adaptive timeout (4–8 s), any answer = 
 - Not converted (101, listed in `test/fixtures/untranslated_baseline.txt`): strings whose values are built with nested quotes / plural conditionals — TO ADD LATER, mostly plural suffixes.
 - Urdu digits (۰-۹): `Money.format` (all on-screen amounts) and every `DateFormat(...).format(...)` in the screens (44 sites) go through `localDigits` when Urdu + the digit switch are on. Receipts/labels keep their own formatters (image mode prints Urdu receipts — round 1).
 - Guard tests: `w_l10n_guard_test` fails on (a) a new bare `Text('…')`/label/title/hint/tooltip/snackbar string, (b) a `.tr` string with no Urdu entry. `w_l10n_rtl_test` mounts the sale screen in Urdu at phone + tablet size (RTL, Urdu words, no overflow) and checks Urdu digits.
+
+## Standing rule — driving the phone with adb (2026-12-28, from the owner)
+Before EVERY tap / type / keyevent batch, check the foreground app: `adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'`. Continue ONLY if it is the POS app (`com.solvexo.solvexo_pos`).
+- If anything else is in front (Instagram, WhatsApp, the dialer, the launcher, a system dialog): STOP at once. Do not tap or type anything. Tell the owner.
+- To bring the POS app forward: `adb shell monkey -p com.solvexo.solvexo_pos 1` (or `am start`), then re-check the foreground before acting.
+- Never type credentials via adb unless the POS login screen is confirmed in front (take a screenshot and look first).
+- Reason: on 2026-12-28 an `adb install` left Instagram in front; the login script's taps and typing went into it and a screenshot showed the owner's feed.
+- Enforced in the helper scripts (`fg.sh` guard called by `tap.sh` and `login.sh`; `login.sh` also needs `CONFIRMED_LOGIN_SCREEN=1`); on-device scripts (`sales.sh`, `one.sh`) must be preceded by a manual `fg.sh` check.
